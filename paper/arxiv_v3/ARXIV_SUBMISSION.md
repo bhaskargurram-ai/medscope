@@ -19,7 +19,7 @@ Bhaskar Gurram, Yoshitha Challagulla, Jyothirmaye Challagulla, Samir C. Grover
 
 v3: new title and authors. Adds results from board-certified specialist readers, unedited same-patient colonoscopy pairs, a post hoc model trained on unedited images, and the full dated analysis plan. 65 pages (main text 20, supplement 45), 5 figures. Code and analysis plan: https://github.com/bhaskargurram-ai/medscope
 
-## Categories (as v1; the primary cannot be changed in a replacement)
+## Categories (keep the primary of v1; suggested cross-lists)
 
 Primary cs.CV; cross-lists cs.CL, cs.AI, eess.IV
 
