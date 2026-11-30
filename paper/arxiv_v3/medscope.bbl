@@ -1,0 +1,574 @@
+\begin{thebibliography}{63}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Adewole et~al.(2023)Adewole, Rudie, Gbadamosi, Toyobo, Raymond, Zhang,
+  Omidiji, Akinola, Suwaid, Emegoakor, et~al.]{adewole2023bratsafrica}
+Maruf Adewole, Jeffrey~D. Rudie, Anu Gbadamosi, Oluyemisi Toyobo, Confidence
+  Raymond, Dong Zhang, Olubukola Omidiji, Rachel Akinola, Mohammad~Abba Suwaid,
+  Adaobi Emegoakor, et~al.
+\newblock The {Brain Tumor Segmentation} ({BraTS}) challenge 2023: Glioma
+  segmentation in {Sub-Saharan Africa} patient population ({BraTS-Africa}).
+\newblock \emph{arXiv preprint arXiv:2305.19369}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2305.19369}.
+\newblock Journal version: Neuro-Oncology Advances 8(1):vdag082, 2026.
+
+\bibitem[Agarwal et~al.(2020)Agarwal, Shetty, and Fritz]{agarwal2020towards}
+Vedika Agarwal, Rakshith Shetty, and Mario Fritz.
+\newblock Towards causal {VQA}: Revealing and reducing spurious correlations by
+  invariant and covariant semantic editing.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pages 9690--9698, 2020.
+
+\bibitem[Al-Dhabyani et~al.(2020)Al-Dhabyani, Gomaa, Khaled, and
+  Fahmy]{al2020dataset}
+Walid Al-Dhabyani, Mohammed Gomaa, Hussien Khaled, and Aly Fahmy.
+\newblock Dataset of breast ultrasound images.
+\newblock \emph{Data in Brief}, 28:\penalty0 104863, 2020.
+\newblock \doi{10.1016/j.dib.2019.104863}.
+
+\bibitem[Bai et~al.(2025)Bai, Chen, Liu, Wang, Ge, Song, Dang, Wang, Wang,
+  Tang, et~al.]{bai2025qwen25vl}
+Shuai Bai, Keqin Chen, Xuejing Liu, Jialin Wang, Wenbin Ge, Sibo Song, Kai
+  Dang, Peng Wang, Shijie Wang, Jun Tang, et~al.
+\newblock {Qwen2.5-VL} technical report.
+\newblock \emph{arXiv preprint arXiv:2502.13923}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2502.13923}.
+
+\bibitem[Bernal et~al.(2015)Bernal, S{\'a}nchez, Fern{\'a}ndez-Esparrach, Gil,
+  Rodr{\'\i}guez, and Vilari{\~n}o]{bernal2015cvc}
+Jorge Bernal, F.~Javier S{\'a}nchez, Gloria Fern{\'a}ndez-Esparrach, Debora
+  Gil, Cristina Rodr{\'\i}guez, and Fernando Vilari{\~n}o.
+\newblock {WM-DOVA} maps for accurate polyp highlighting in colonoscopy:
+  Validation vs. saliency maps from physicians.
+\newblock \emph{Computerized Medical Imaging and Graphics}, 43:\penalty0
+  99--111, 2015.
+\newblock \doi{10.1016/j.compmedimag.2015.02.007}.
+
+\bibitem[Biffi et~al.(2024)Biffi, Antonelli, Bernhofer, Hassan, Hirata,
+  Iwatate, Maieron, Salvagnini, and Cherubini]{biffi2024realcolon}
+Carlo Biffi, Giulio Antonelli, Sebastian Bernhofer, Cesare Hassan, Daizen
+  Hirata, Mineo Iwatate, Andreas Maieron, Pietro Salvagnini, and Andrea
+  Cherubini.
+\newblock {REAL-Colon}: A dataset for developing real-world {AI} applications
+  in colonoscopy.
+\newblock \emph{Scientific Data}, 11\penalty0 (1):\penalty0 539, 2024.
+\newblock \doi{10.1038/s41597-024-03359-0}.
+
+\bibitem[Borgli et~al.(2020)Borgli, Thambawita, Smedsrud, Hicks, Jha, Eskeland,
+  Randel, Pogorelov, Lux, Nguyen, et~al.]{borgli2020hyperkvasir}
+Hanna Borgli, Vajira Thambawita, Pia~H. Smedsrud, Steven Hicks, Debesh Jha,
+  Sigrun~L. Eskeland, Kristin~Ranheim Randel, Konstantin Pogorelov, Mathias
+  Lux, Duc Tien~Dang Nguyen, et~al.
+\newblock {HyperKvasir}, a comprehensive multi-class image and video dataset
+  for gastrointestinal endoscopy.
+\newblock \emph{Scientific Data}, 7\penalty0 (1):\penalty0 283, 2020.
+\newblock \doi{10.1038/s41597-020-00622-y}.
+
+\bibitem[Buckley et~al.(2026)Buckley, Diao, Srivastava, Brodeur, Rajpurkar,
+  Rodman, and Manrai]{buckley2026text}
+Thomas~A. Buckley, James~A. Diao, Cam~N. Srivastava, Peter~G. Brodeur, Pranav
+  Rajpurkar, Adam Rodman, and Arjun~K. Manrai.
+\newblock Multimodal foundation models exploit text to make medical image
+  predictions.
+\newblock \emph{Nature Communications}, 17\penalty0 (1):\penalty0 7475, 2026.
+\newblock \doi{10.1038/s41467-026-74207-5}.
+
+\bibitem[Buda et~al.(2019)Buda, Saha, and Mazurowski]{buda2019association}
+Mateusz Buda, Ashirbani Saha, and Maciej~A. Mazurowski.
+\newblock Association of genomic subtypes of lower-grade gliomas with shape
+  features automatically extracted by a deep learning algorithm.
+\newblock \emph{Computers in Biology and Medicine}, 109:\penalty0 218--225,
+  2019.
+\newblock \doi{10.1016/j.compbiomed.2019.05.002}.
+
+\bibitem[Chambon et~al.(2024)Chambon, Delbrouck, Sounack, Huang, Chen, Varma,
+  Truong, Chuong, and Langlotz]{chambon2024chexpertplus}
+Pierre Chambon, Jean-Benoit Delbrouck, Thomas Sounack, Shih-Cheng Huang,
+  Zhihong Chen, Maya Varma, Steven Q.~H. Truong, Chu~The Chuong, and Curtis~P.
+  Langlotz.
+\newblock {CheXpert Plus}: Augmenting a large chest {X}-ray dataset with text
+  radiology reports, patient demographics and additional image formats.
+\newblock \emph{arXiv preprint arXiv:2405.19538}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2405.19538}.
+
+\bibitem[Chang et~al.(2025)Chang, Huang, Bhatia, Kass-Hout, Ma, and
+  Xiao]{chang2024medheval}
+Aofei Chang, Le~Huang, Parminder Bhatia, Taha Kass-Hout, Fenglong Ma, and Cao
+  Xiao.
+\newblock {MedHEval}: Benchmarking hallucinations and mitigation strategies in
+  medical large vision-language models.
+\newblock \emph{arXiv preprint arXiv:2503.02157}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2503.02157}.
+
+\bibitem[Chen et~al.(2024{\natexlab{a}})Chen, Yang, Wu, Jiang, Hou, Li, Wang,
+  Xiao, Li, and Zhang]{chen2024medhallmark}
+Jiawei Chen, Dingkang Yang, Tong Wu, Yue Jiang, Xiaolu Hou, Mingcheng Li,
+  Shunli Wang, Dongling Xiao, Ke~Li, and Lihua Zhang.
+\newblock Detecting and evaluating medical hallucinations in large vision
+  language models.
+\newblock \emph{arXiv preprint arXiv:2406.10185}, 2024{\natexlab{a}}.
+\newblock URL \url{https://arxiv.org/abs/2406.10185}.
+
+\bibitem[Chen et~al.(2024{\natexlab{b}})Chen, Gui, Ouyang, Gao, Chen, Chen,
+  Wang, Cai, Ji, Wan, et~al.]{chen2024huatuogpt}
+Junying Chen, Chi Gui, Ruyi Ouyang, Anningzhe Gao, Shunian Chen, Guiming~Hardy
+  Chen, Xidong Wang, Zhenyang Cai, Ke~Ji, Xiang Wan, et~al.
+\newblock Towards injecting medical visual knowledge into multimodal {LLMs} at
+  scale.
+\newblock In \emph{Conference on Empirical Methods in Natural Language
+  Processing (EMNLP)}, pages 7346--7370, 2024{\natexlab{b}}.
+\newblock \doi{10.18653/v1/2024.emnlp-main.418}.
+\newblock Preprint ({HuatuoGPT-Vision}): arXiv:2406.19280.
+
+\bibitem[Degerli et~al.(2021)Degerli, Ahishali, Yamac, Kiranyaz, Chowdhury,
+  Hameed, Hamid, Mazhar, and Gabbouj]{degerli2022qata}
+Aysen Degerli, Mete Ahishali, Mehmet Yamac, Serkan Kiranyaz, Muhammad E.~H.
+  Chowdhury, Khalid Hameed, Tahir Hamid, Rashid Mazhar, and Moncef Gabbouj.
+\newblock {COVID}-19 infection map generation and detection from chest {X}-ray
+  images.
+\newblock \emph{Health Information Science and Systems}, 9\penalty0
+  (1):\penalty0 15, 2021.
+\newblock \doi{10.1007/s13755-021-00146-8}.
+
+\bibitem[DeGrave et~al.(2021)DeGrave, Janizek, and Lee]{degrave2021shortcuts}
+Alex~J. DeGrave, Joseph~D. Janizek, and Su-In Lee.
+\newblock {AI} for radiographic {COVID}-19 detection selects shortcuts over
+  signal.
+\newblock \emph{Nature Machine Intelligence}, 3\penalty0 (7):\penalty0
+  610--619, 2021.
+\newblock \doi{10.1038/s42256-021-00338-7}.
+
+\bibitem[Geirhos et~al.(2020)Geirhos, Jacobsen, Michaelis, Zemel, Brendel,
+  Bethge, and Wichmann]{geirhos2020shortcut}
+Robert Geirhos, J{\"o}rn-Henrik Jacobsen, Claudio Michaelis, Richard Zemel,
+  Wieland Brendel, Matthias Bethge, and Felix~A. Wichmann.
+\newblock Shortcut learning in deep neural networks.
+\newblock \emph{Nature Machine Intelligence}, 2\penalty0 (11):\penalty0
+  665--673, 2020.
+\newblock \doi{10.1038/s42256-020-00257-z}.
+
+\bibitem[G{\'o}mez-Flores et~al.(2024)G{\'o}mez-Flores, Gregorio-Calas, and
+  {Coelho de Albuquerque Pereira}]{gomez2024busbra}
+Wilfrido G{\'o}mez-Flores, Maria~Julia Gregorio-Calas, and Wagner {Coelho de
+  Albuquerque Pereira}.
+\newblock {BUS-BRA}: A breast ultrasound dataset for assessing computer-aided
+  diagnosis systems.
+\newblock \emph{Medical Physics}, 51\penalty0 (4):\penalty0 3110--3123, 2024.
+\newblock \doi{10.1002/mp.16812}.
+
+\bibitem[Gu et~al.(2025)Gu, Fu, Liu, Valanarasu, Codella, Tan, Liu, Jin, Zhang,
+  Wang, et~al.]{gu2025illusion}
+Yu~Gu, Jingjing Fu, Xiaodong Liu, Jeya Maria~Jose Valanarasu, Noel C.~F.
+  Codella, Reuben Tan, Qianchu Liu, Ying Jin, Sheng Zhang, Jinyu Wang, et~al.
+\newblock The illusion of readiness in health {AI}.
+\newblock \emph{arXiv preprint arXiv:2509.18234}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2509.18234}.
+
+\bibitem[Gu et~al.(2024)Gu, Yin, Liu, and Zhang]{gu2024medvh}
+Zishan Gu, Changchang Yin, Fenglin Liu, and Ping Zhang.
+\newblock {MedVH}: Towards systematic evaluation of hallucination for large
+  vision language models in the medical context.
+\newblock \emph{arXiv preprint arXiv:2407.02730}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2407.02730}.
+
+\bibitem[Guan et~al.(2024)Guan, Liu, Wu, Xian, Li, Liu, Wang, Chen, Huang,
+  Yacoob, et~al.]{guan2024hallusionbench}
+Tianrui Guan, Fuxiao Liu, Xiyang Wu, Ruiqi Xian, Zongxia Li, Xiaoyu Liu, Xijun
+  Wang, Lichang Chen, Furong Huang, Yaser Yacoob, et~al.
+\newblock {HallusionBench}: An advanced diagnostic suite for entangled language
+  hallucination and visual illusion in large vision-language models.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pages 14375--14385, 2024.
+
+\bibitem[Gurram(2026)]{gurram2026medscope}
+Bhaskar Gurram.
+\newblock Measuring and attributing evidence sensitivity in medical
+  vision-language models via symmetric counterfactual controls.
+\newblock \emph{arXiv preprint arXiv:2611.13006}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2611.13006}.
+
+\bibitem[He et~al.(2020)He, Zhang, Mou, Xing, and Xie]{he2020pathvqa}
+Xuehai He, Yichen Zhang, Luntian Mou, Eric Xing, and Pengtao Xie.
+\newblock {PathVQA}: 30000+ questions for medical visual question answering.
+\newblock \emph{arXiv preprint arXiv:2003.10286}, 2020.
+\newblock URL \url{https://arxiv.org/abs/2003.10286}.
+
+\bibitem[Hu et~al.(2022)Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and
+  Chen]{hu2022lora}
+Edward~J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+  Wang, Lu~Wang, and Weizhu Chen.
+\newblock {LoRA}: Low-rank adaptation of large language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+\newblock Preprint: arXiv:2106.09685.
+
+\bibitem[Huang et~al.(2026)Huang, Zhu, Huang, Zhang, Zhang, and
+  Wu]{huang2026medcap}
+Zaiqiang Huang, Zhihong Zhu, Zixuan Huang, Yunyan Zhang, Hui Zhang, and Xian
+  Wu.
+\newblock {Med-CAP}: Counterfactual evidence and adaptive prior suppression for
+  robust medical visual question answering.
+\newblock In \emph{Medical Image Computing and Computer Assisted Intervention
+  (MICCAI)}, volume 16878 of \emph{Lecture Notes in Computer Science}, pages
+  313--323. Springer, 2026.
+\newblock \doi{10.1007/978-3-032-38059-3_30}.
+
+\bibitem[Jha et~al.(2020)Jha, Smedsrud, Riegler, Halvorsen, de~Lange, Johansen,
+  and Johansen]{jha2020kvasir}
+Debesh Jha, Pia~H. Smedsrud, Michael~A. Riegler, P{\aa}l Halvorsen, Thomas
+  de~Lange, Dag Johansen, and H{\aa}vard~D. Johansen.
+\newblock {Kvasir-SEG}: A segmented polyp dataset.
+\newblock In \emph{International Conference on Multimedia Modeling (MMM)},
+  volume 11962 of \emph{Lecture Notes in Computer Science}, pages 451--462.
+  Springer, 2020.
+\newblock \doi{10.1007/978-3-030-37734-2_37}.
+
+\bibitem[Jiang et~al.(2025)Jiang, Zhang, Chen, Hu, Jin, He, Feng, Wu, and
+  Liu]{jiang2025mfpo}
+Songtao Jiang, Yan Zhang, Ruizhe Chen, Tianxiang Hu, Yeying Jin, Qinglin He,
+  Yang Feng, Jian Wu, and Zuozhu Liu.
+\newblock Modality-fair preference optimization for trustworthy {MLLM}
+  alignment.
+\newblock In \emph{International Joint Conference on Artificial Intelligence
+  (IJCAI)}, pages 403--411, 2025.
+\newblock \doi{10.24963/ijcai.2025/46}.
+
+\bibitem[Jin et~al.(2024)Jin, Chen, Zhou, Xu, Cheung, Chen, Summers, Rousseau,
+  Ni, Landsman, et~al.]{jin2024hidden}
+Qiao Jin, Fangyuan Chen, Yiliang Zhou, Ziyang Xu, Justin~M. Cheung, Robert
+  Chen, Ronald~M. Summers, Justin~F. Rousseau, Peiyun Ni, Marc~J. Landsman,
+  et~al.
+\newblock Hidden flaws behind expert-level accuracy of multimodal {GPT-4}
+  vision in medicine.
+\newblock \emph{npj Digital Medicine}, 7\penalty0 (1):\penalty0 190, 2024.
+\newblock \doi{10.1038/s41746-024-01185-7}.
+
+\bibitem[LaBella et~al.(2023)LaBella, Adewole, Alonso-Basanta, Altes, Anwar,
+  Baid, Bergquist, Bhalerao, Chen, Chung, et~al.]{labella2023meningioma}
+Dominic LaBella, Maruf Adewole, Michelle Alonso-Basanta, Talissa Altes,
+  Syed~Muhammad Anwar, Ujjwal Baid, Timothy Bergquist, Radhika Bhalerao, Sully
+  Chen, Verena Chung, et~al.
+\newblock The {ASNR-MICCAI} {Brain Tumor Segmentation} ({BraTS}) challenge
+  2023: Intracranial meningioma.
+\newblock \emph{arXiv preprint arXiv:2305.07642}, 2023.
+\newblock URL \url{https://arxiv.org/abs/2305.07642}.
+
+\bibitem[Lau et~al.(2018)Lau, Gayen, Ben~Abacha, and
+  Demner-Fushman]{lau2018vqarad}
+Jason~J. Lau, Soumya Gayen, Asma Ben~Abacha, and Dina Demner-Fushman.
+\newblock A dataset of clinically generated visual questions and answers about
+  radiology images.
+\newblock \emph{Scientific Data}, 5:\penalty0 180251, 2018.
+\newblock \doi{10.1038/sdata.2018.251}.
+
+\bibitem[Li et~al.(2023)Li, Du, Zhou, Wang, Zhao, and Wen]{li2023pope}
+Yifan Li, Yifan Du, Kun Zhou, Jinpeng Wang, Wayne~Xin Zhao, and Ji-Rong Wen.
+\newblock Evaluating object hallucination in large vision-language models.
+\newblock In \emph{Conference on Empirical Methods in Natural Language
+  Processing (EMNLP)}, pages 292--305, 2023.
+\newblock \doi{10.18653/v1/2023.emnlp-main.20}.
+
+\bibitem[Lian et~al.(2021)Lian, Liu, Zhang, Gao, Liu, Zhang, and
+  Yu]{liu2020chestxdet}
+Jie Lian, Jingyu Liu, Shu Zhang, Kai Gao, Xiaoqing Liu, Dingwen Zhang, and
+  Yizhou Yu.
+\newblock A structure-aware relation network for thoracic diseases detection
+  and segmentation.
+\newblock \emph{IEEE Transactions on Medical Imaging}, 40\penalty0
+  (8):\penalty0 2042--2052, 2021.
+\newblock \doi{10.1109/TMI.2021.3070847}.
+
+\bibitem[Lin et~al.(2026)Lin, Zhu, Kneuertz, Bai, and Xue]{lin2026medcausalx}
+Jianxin Lin, Chunzheng Zhu, Peter~J. Kneuertz, Yunfei Bai, and Yuan Xue.
+\newblock When models learn to ask why: Adaptive causal reasoning for
+  trustworthy medical vision-language models.
+\newblock \emph{arXiv preprint arXiv:2603.23085}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2603.23085}.
+
+\bibitem[Liu et~al.(2021)Liu, Zhan, Xu, Ma, Yang, and Wu]{liu2021slake}
+Bo~Liu, Li-Ming Zhan, Li~Xu, Lin Ma, Yan Yang, and Xiao-Ming Wu.
+\newblock {SLAKE}: A semantically-labeled knowledge-enhanced dataset for
+  medical visual question answering.
+\newblock In \emph{IEEE International Symposium on Biomedical Imaging (ISBI)},
+  pages 1650--1654, 2021.
+\newblock \doi{10.1109/ISBI48211.2021.9434010}.
+
+\bibitem[Lotfinia et~al.(2026)Lotfinia, Ziegelmayer, Adams, Nguyen, Truhn,
+  Maier, and {Tayebi Arasteh}]{lotfinia2026image}
+Mahshad Lotfinia, Sebastian Ziegelmayer, Lisa Adams, Tri-Thien Nguyen, Daniel
+  Truhn, Andreas Maier, and Soroosh {Tayebi Arasteh}.
+\newblock Vision-language models for chest radiography do not always need the
+  image.
+\newblock \emph{arXiv preprint arXiv:2606.17710}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2606.17710}.
+
+\bibitem[Ma et~al.(2021)Ma, Chen, Cheng, Li, and Sun]{ma2021ldpolyp}
+Yiting Ma, Xuejin Chen, Kai Cheng, Yang Li, and Bin Sun.
+\newblock {LDPolypVideo} benchmark: A large-scale colonoscopy video dataset of
+  diverse polyps.
+\newblock In \emph{Medical Image Computing and Computer Assisted Intervention
+  (MICCAI)}, volume 12905 of \emph{Lecture Notes in Computer Science}, pages
+  387--396. Springer, 2021.
+\newblock \doi{10.1007/978-3-030-87240-3_37}.
+
+\bibitem[Mongan et~al.(2020)Mongan, Moy, and Kahn]{mongan2020claim}
+John Mongan, Linda Moy, and Charles~E. Kahn, Jr.
+\newblock Checklist for artificial intelligence in medical imaging ({CLAIM}): A
+  guide for authors and reviewers.
+\newblock \emph{Radiology: Artificial Intelligence}, 2\penalty0 (2):\penalty0
+  e200029, 2020.
+\newblock \doi{10.1148/ryai.2020200029}.
+
+\bibitem[Nguyen et~al.(2025)Nguyen, Ho, Ta, Nguyen, Chen, Rav, Dang,
+  Ramchandre, Phung, Liao, et~al.]{healmedvqa2024}
+Dung Nguyen, Minh~Khoi Ho, Huy Ta, Thanh~Tam Nguyen, Qi~Chen, Kumar Rav,
+  Quy~Duong Dang, Satwik Ramchandre, Son~Lam Phung, Zhibin Liao, et~al.
+\newblock Localizing before answering: A benchmark for grounded medical visual
+  question answering.
+\newblock In \emph{International Joint Conference on Artificial Intelligence
+  (IJCAI)}, pages 7670--7678, 2025.
+\newblock \doi{10.24963/ijcai.2025/853}.
+\newblock Preprint: arXiv:2505.00744.
+
+\bibitem[Oakden-Rayner et~al.(2020)Oakden-Rayner, Dunnmon, Carneiro, and
+  R{\'e}]{oakden2020hidden}
+Luke Oakden-Rayner, Jared Dunnmon, Gustavo Carneiro, and Christopher R{\'e}.
+\newblock Hidden stratification causes clinically meaningful failures in
+  machine learning for medical imaging.
+\newblock In \emph{ACM Conference on Health, Inference, and Learning (CHIL)},
+  pages 151--159, 2020.
+\newblock \doi{10.1145/3368555.3384468}.
+
+\bibitem[P{\'e}rez-Garc{\'\i}a et~al.(2024)P{\'e}rez-Garc{\'\i}a, Bond-Taylor,
+  Sanchez, van Breugel, Castro, Sharma, Salvatelli, Wetscherek, Richardson,
+  Lungren, et~al.]{perez2024radedit}
+Fernando P{\'e}rez-Garc{\'\i}a, Sam Bond-Taylor, Pedro~P. Sanchez, Boris van
+  Breugel, Daniel~C. Castro, Harshita Sharma, Valentina Salvatelli, Maria T.~A.
+  Wetscherek, Hannah Richardson, Matthew~P. Lungren, et~al.
+\newblock {RadEdit}: Stress-testing biomedical vision models via diffusion
+  image editing.
+\newblock In \emph{European Conference on Computer Vision (ECCV)}, pages
+  358--376. Springer, 2024.
+\newblock \doi{10.1007/978-3-031-73254-6_21}.
+
+\bibitem[Rafailov et~al.(2023)Rafailov, Sharma, Mitchell, Manning, Ermon, and
+  Finn]{rafailov2023dpo}
+Rafael Rafailov, Archit Sharma, Eric Mitchell, Christopher~D. Manning, Stefano
+  Ermon, and Chelsea Finn.
+\newblock Direct preference optimization: Your language model is secretly a
+  reward model.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~36, pages 53728--53741, 2023.
+
+\bibitem[Rombach et~al.(2022)Rombach, Blattmann, Lorenz, Esser, and
+  Ommer]{rombach2022high}
+Robin Rombach, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Bj{\"o}rn
+  Ommer.
+\newblock High-resolution image synthesis with latent diffusion models.
+\newblock In \emph{IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR)}, pages 10684--10695, 2022.
+
+\bibitem[Rong et~al.(2022)Rong, Leemann, Borisov, Kasneci, and
+  Kasneci]{rong2022road}
+Yao Rong, Tobias Leemann, Vadim Borisov, Gjergji Kasneci, and Enkelejda
+  Kasneci.
+\newblock A consistent and efficient evaluation strategy for attribution
+  methods.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, volume
+  162 of \emph{Proceedings of Machine Learning Research}, pages 18770--18795,
+  2022.
+
+\bibitem[Sellergren et~al.(2025)Sellergren, Kazemzadeh, Jaroensri, Kiraly,
+  Traverse, Kohlberger, Xu, Jamil, Hughes, Lau, et~al.]{sellergren2025medgemma}
+Andrew Sellergren, Sahar Kazemzadeh, Tiam Jaroensri, Atilla Kiraly, Madeleine
+  Traverse, Timo Kohlberger, Shawn Xu, Fayaz Jamil, C{\'\i}an Hughes, Charles
+  Lau, et~al.
+\newblock {MedGemma} technical report.
+\newblock \emph{arXiv preprint arXiv:2507.05201}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2507.05201}.
+\newblock Journal version: Nature Medicine, 2026,
+  doi:10.1038/s41591-026-04626-w.
+
+\bibitem[Shao et~al.(2024)Shao, Wang, Zhu, Xu, Song, Bi, Zhang, Zhang, Li, Wu,
+  et~al.]{shao2024deepseekmath}
+Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei
+  Zhang, Mingchuan Zhang, Y.~K. Li, Y.~Wu, et~al.
+\newblock {DeepSeekMath}: Pushing the limits of mathematical reasoning in open
+  language models.
+\newblock \emph{arXiv preprint arXiv:2402.03300}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2402.03300}.
+
+\bibitem[Sharma et~al.(2026)Sharma, Long, Shih, Eid, Bluethgen, Jacobson, Tsai,
+  {Global Radiology Consortium}, Alaa, and Langlotz]{sharma2026chexthought}
+Sonali Sharma, Jin Long, George Shih, Sarah Eid, Christian Bluethgen,
+  Francine~L. Jacobson, Emily~B. Tsai, {Global Radiology Consortium}, Ahmed~M.
+  Alaa, and Curtis~P. Langlotz.
+\newblock {CheXthought}: A global multimodal dataset of clinical
+  chain-of-thought reasoning and visual attention for chest {X}-ray
+  interpretation.
+\newblock \emph{arXiv preprint arXiv:2604.26288}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2604.26288}.
+
+\bibitem[Silva et~al.(2014)Silva, Histace, Romain, Dray, and
+  Granado]{silva2014etis}
+Juan Silva, Aymeric Histace, Olivier Romain, Xavier Dray, and Bertrand Granado.
+\newblock Toward embedded detection of polyps in {WCE} images for early
+  diagnosis of colorectal cancer.
+\newblock \emph{International Journal of Computer Assisted Radiology and
+  Surgery}, 9\penalty0 (2):\penalty0 283--293, 2014.
+\newblock \doi{10.1007/s11548-013-0926-3}.
+
+\bibitem[Sun et~al.(2026)Sun, Tu, Xue, Jiang, Xu, Yao, Qian, Sun, Zhou, Sun,
+  et~al.]{sun2026prive}
+Jingyu Sun, Jiachen Tu, Yuyang Xue, Yaoxin Jiang, Guoyi Xu, Zhengtao Yao, Rui
+  Qian, Yizheng Sun, Hongpeng Zhou, Jingyuan Sun, et~al.
+\newblock Seeing what is actually there: {PriVE-Bench} and {PriVE-Tools} for
+  counterfactual evaluation of agentic visual evidence in {VLMs}.
+\newblock \emph{arXiv preprint arXiv:2607.16311}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2607.16311}.
+
+\bibitem[Suvorov et~al.(2022)Suvorov, Logacheva, Mashikhin, Remizova, Ashukha,
+  Silvestrov, Kong, Goka, Park, and Lempitsky]{suvorov2022lama}
+Roman Suvorov, Elizaveta Logacheva, Anton Mashikhin, Anastasia Remizova,
+  Arsenii Ashukha, Aleksei Silvestrov, Naejin Kong, Harshith Goka, Kiwoong
+  Park, and Victor Lempitsky.
+\newblock Resolution-robust large mask inpainting with {Fourier} convolutions.
+\newblock In \emph{IEEE/CVF Winter Conference on Applications of Computer
+  Vision (WACV)}, pages 2149--2159, 2022.
+
+\bibitem[Tejani et~al.(2024)Tejani, Klontzas, Gatti, Mongan, Moy, Park, Kahn,
+  and {CLAIM 2024 Update Panel}]{tejani2024claim}
+Ali~S. Tejani, Michail~E. Klontzas, Anthony~A. Gatti, John~T. Mongan, Linda
+  Moy, Seong~Ho Park, Charles~E. Kahn, Jr., and {CLAIM 2024 Update Panel}.
+\newblock Checklist for artificial intelligence in medical imaging ({CLAIM}):
+  2024 update.
+\newblock \emph{Radiology: Artificial Intelligence}, 6\penalty0 (4):\penalty0
+  e240300, 2024.
+\newblock \doi{10.1148/ryai.240300}.
+
+\bibitem[Telea(2004)]{telea2004image}
+Alexandru Telea.
+\newblock An image inpainting technique based on the {Fast Marching Method}.
+\newblock \emph{Journal of Graphics Tools}, 9\penalty0 (1):\penalty0 23--34,
+  2004.
+
+\bibitem[Vallez et~al.(2025)Vallez, Bueno, Deniz, Rienda, and
+  Pastor]{vallez2025busuclm}
+Noelia Vallez, Gloria Bueno, Oscar Deniz, Miguel~Angel Rienda, and Carlos
+  Pastor.
+\newblock {BUS-UCLM}: Breast ultrasound lesion segmentation dataset.
+\newblock \emph{Scientific Data}, 12\penalty0 (1):\penalty0 242, 2025.
+\newblock \doi{10.1038/s41597-025-04562-3}.
+
+\bibitem[Wang et~al.(2017)Wang, Peng, Lu, Lu, Bagheri, and
+  Summers]{wang2017chestx}
+Xiaosong Wang, Yifan Peng, Le~Lu, Zhiyong Lu, Mohammadhadi Bagheri, and
+  Ronald~M. Summers.
+\newblock {ChestX-ray8}: Hospital-scale chest {X}-ray database and benchmarks
+  on weakly-supervised classification and localization of common thorax
+  diseases.
+\newblock In \emph{IEEE Conference on Computer Vision and Pattern Recognition
+  (CVPR)}, pages 2097--2106, 2017.
+
+\bibitem[Winkler et~al.(2019)Winkler, Fink, Toberer, Enk, Deinlein,
+  Hofmann-Wellenhof, Thomas, Lallas, Blum, Stolz, et~al.]{winkler2019markings}
+Julia~K. Winkler, Christine Fink, Ferdinand Toberer, Alexander Enk, Teresa
+  Deinlein, Rainer Hofmann-Wellenhof, Luc Thomas, Aimilios Lallas, Andreas
+  Blum, Wilhelm Stolz, et~al.
+\newblock Association between surgical skin markings in dermoscopic images and
+  diagnostic performance of a deep learning convolutional neural network for
+  melanoma recognition.
+\newblock \emph{JAMA Dermatology}, 155\penalty0 (10):\penalty0 1135--1141,
+  2019.
+\newblock \doi{10.1001/jamadermatol.2019.1735}.
+
+\bibitem[Wu et~al.(2025{\natexlab{a}})Wu, Shi, Wang, Huang, Yin, Yan, Cao, and
+  Zhang]{wu2025empo}
+Jiulong Wu, Zhengliang Shi, Shuaiqiang Wang, Jizhou Huang, Dawei Yin, Lingyong
+  Yan, Min Cao, and Min Zhang.
+\newblock Mitigating hallucinations in large vision-language models via
+  entity-centric multimodal preference optimization.
+\newblock In \emph{Conference on Empirical Methods in Natural Language
+  Processing (EMNLP)}, pages 19445--19461, 2025{\natexlab{a}}.
+\newblock \doi{10.18653/v1/2025.emnlp-main.982}.
+
+\bibitem[Wu et~al.(2025{\natexlab{b}})Wu, Sun, Wen, and Haber]{svco2024}
+Shengguang Wu, Fan-Yun Sun, Kaiyue Wen, and Nick Haber.
+\newblock Symmetrical visual contrastive optimization: Aligning vision-language
+  models with minimal contrastive images.
+\newblock In \emph{Annual Meeting of the Association for Computational
+  Linguistics (ACL)}, pages 30284--30297, 2025{\natexlab{b}}.
+\newblock \doi{10.18653/v1/2025.acl-long.1462}.
+
+\bibitem[Xia et~al.(2024)Xia, Chen, Tian, Gong, Hou, Xu, Wu, Fan, Zhou, Zhu,
+  et~al.]{xia2024cares}
+Peng Xia, Ze~Chen, Juanxi Tian, Yangrui Gong, Ruibo Hou, Yue Xu, Zhenbang Wu,
+  Zhiyuan Fan, Yiyang Zhou, Kangyu Zhu, et~al.
+\newblock {CARES}: A comprehensive benchmark of trustworthiness in medical
+  vision language models.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~37, pages 140334--140365, 2024.
+
+\bibitem[Xu et~al.(2025)Xu, Chan, Li, Aljunied, Yuan, Wang, Xiao, Chen, Liu,
+  Li, et~al.]{xu2025lingshu}
+Weiwen Xu, Hou~Pong Chan, Long Li, Mahani Aljunied, Ruifeng Yuan, Jianyu Wang,
+  Chenghao Xiao, Guizhen Chen, Chaoqun Liu, Zhaodonghui Li, et~al.
+\newblock {Lingshu}: A generalist foundation model for unified multimodal
+  medical understanding and reasoning.
+\newblock \emph{arXiv preprint arXiv:2506.07044}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2506.07044}.
+
+\bibitem[Yan et~al.(2025)Yan, He, Yue, and Wang]{yan2024probmed}
+Qianqi Yan, Xuehai He, Xiang Yue, and Xin~Eric Wang.
+\newblock Worse than random? {An} embarrassingly simple probing evaluation of
+  large multimodal models in medical {VQA}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2025}, pages 19188--19205, 2025.
+\newblock \doi{10.18653/v1/2025.findings-acl.981}.
+
+\bibitem[Youden(1950)]{youden1950index}
+W.~J. Youden.
+\newblock Index for rating diagnostic tests.
+\newblock \emph{Cancer}, 3\penalty0 (1):\penalty0 32--35, 1950.
+
+\bibitem[Zafar et~al.(2026)Zafar, Murali, Bharadwaj, Vashist, and
+  Wu]{zafar2026coral}
+Anas Zafar, Leema~Krishna Murali, Siddhant Bharadwaj, Ashish Vashist, and Jia
+  Wu.
+\newblock Do medical vision language models actually see? {A} counterfactual
+  grounding framework and hard-negative contrastive training for
+  visually-reliant medical {VLMs}.
+\newblock \emph{arXiv preprint arXiv:2607.03647}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2607.03647}.
+
+\bibitem[Zawacki et~al.(2019)Zawacki, Wu, Shih, Elliott, Fomitchev, Hussain,
+  Lakhani, Culliton, and Bao]{siim2019pneumothorax}
+Anna Zawacki, Carol Wu, George Shih, Julia Elliott, Mikhail Fomitchev, Mohannad
+  Hussain, Paras Lakhani, Phil Culliton, and Shunxing Bao.
+\newblock {SIIM-ACR} pneumothorax segmentation.
+\newblock Kaggle competition, 2019.
+\newblock URL
+  \url{https://www.kaggle.com/competitions/siim-acr-pneumothorax-segmentation}.
+
+\bibitem[Zech et~al.(2018)Zech, Badgeley, Liu, Costa, Titano, and
+  Oermann]{zech2018variable}
+John~R. Zech, Marcus~A. Badgeley, Manway Liu, Anthony~B. Costa, Joseph~J.
+  Titano, and Eric~Karl Oermann.
+\newblock Variable generalization performance of a deep learning model to
+  detect pneumonia in chest radiographs: A cross-sectional study.
+\newblock \emph{PLOS Medicine}, 15\penalty0 (11):\penalty0 e1002683, 2018.
+\newblock \doi{10.1371/journal.pmed.1002683}.
+
+\bibitem[Zhu et~al.(2025)Zhu, Xia, Li, Zhu, Wang, and Yao]{zhu2024mmedpo}
+Kangyu Zhu, Peng Xia, Yun Li, Hongtu Zhu, Sheng Wang, and Huaxiu Yao.
+\newblock {MMedPO}: Aligning medical vision-language models with clinical-aware
+  multimodal preference optimization.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, volume
+  267 of \emph{Proceedings of Machine Learning Research}, pages 80207--80222,
+  2025.
+
+\end{thebibliography}
