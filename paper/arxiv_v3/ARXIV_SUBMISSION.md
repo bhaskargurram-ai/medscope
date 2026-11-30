@@ -17,7 +17,7 @@ Bhaskar Gurram, Yoshitha Challagulla, Jyothirmaye Challagulla, Samir C. Grover
 
 ## Comments
 
-65 pages (main text 18 pages, supplement), 5 figures. Code and dated analysis plan: https://github.com/bhaskargurram-ai/medscope
+65 pages (main text and references 20 pages, supplement 45 pages), 5 figures. Code and dated analysis plan: https://github.com/bhaskargurram-ai/medscope
 
 ## Abstract (plain text, 1538 characters; arXiv limit 1,920)
 
