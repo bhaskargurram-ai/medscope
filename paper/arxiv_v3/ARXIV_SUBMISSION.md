@@ -17,7 +17,11 @@ Bhaskar Gurram, Yoshitha Challagulla, Jyothirmaye Challagulla, Samir C. Grover
 
 ## Comments
 
-65 pages (main text and references 20 pages, supplement 45 pages), 5 figures. Code and dated analysis plan: https://github.com/bhaskargurram-ai/medscope
+v3: new title and authors. Adds results from board-certified specialist readers, unedited same-patient colonoscopy pairs, a post hoc model trained on unedited images, and the full dated analysis plan. 65 pages (main text 20, supplement 45), 5 figures. Code and analysis plan: https://github.com/bhaskargurram-ai/medscope
+
+## Categories (as v1; the primary cannot be changed in a replacement)
+
+Primary cs.CV; cross-lists cs.CL, cs.AI, eess.IV
 
 ## Abstract (plain text, 1538 characters; arXiv limit 1,920)
 
