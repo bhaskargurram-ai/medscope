@@ -2315,3 +2315,220 @@ are 0.1%, 0.3% and 0.4% as stated. Under the highest reasoning setting (345 view
 the finding 0.57 on 105 images (images with a "cannot tell" answer left out); on "edited" 0.10 on 128 images, as before.
 The 13 Nov entry (L1158-1159) gives 0.47 on the finding without saying how "cannot tell" was handled, and the script of
 that day is not recoverable from the entry; the manuscript now uses the reproducible 0.57 with its definition.
+
+## 2026-12-05 — R33 answers by type; specialists' "cannot tell" answers; co-author review (stored answers only)
+
+Prompted by the review of the manuscript by a co-author (M.S.M., radiologist reader of the specialist round), who asked
+for explicit detection, negative answers and uncertain answers to be reported separately, and for the specialists'
+uncertain assessments to be separated. Descriptive; no decision rule (`docs/REVIEW_EXPERIMENTS.md` Amendment 11).
+`scripts/answer_breakdown.py` on the stored `scored.jsonl` of each run; no model was run. Checks: the "present" counts on
+erased images equal the erased-lesion claims of the main table (for example gemini-4-argon 90/219 = 41.1%, MedScope-4B
+21/219 = 9.6%), the fresh-external rates (8.3%, 22.0%, 31.5%, 42.3%, 35.7%) and the unedited-pair shares
+(REAL-Colon MedScope-4B "found" 39/103 = 36 present + 3 better-image requests; LDPolypVideo MedScope-4B-N 72/116).
+
+Cells below: reported present / reported absent / referred / asked for a better image, number (percent).
+"Present" is an answer that does not deny the finding; on lesion images of the main test 1 to 13 such answers per model
+and kind of image did not match the reference answer and are scored incorrect (gemini-3.1-pro-preview 9 and 13).
+
+**Main test (507 cases).**
+
+## Unedited lesion images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 183 (83.6%) | 22 (10.0%) | 14 (6.4%) | 0 (0.0%) | 219 |
+| gpt-6-astra | 202 (92.2%) | 15 (6.8%) | 1 (0.5%) | 1 (0.5%) | 219 |
+| gpt-6.1-sol | 198 (90.4%) | 15 (6.8%) | 3 (1.4%) | 3 (1.4%) | 219 |
+| claude-fable-5-1 | 192 (87.7%) | 27 (12.3%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| claude-opus-5-5 | 192 (87.7%) | 25 (11.4%) | 1 (0.5%) | 1 (0.5%) | 219 |
+| claude-sonnet-5-5 | 192 (87.7%) | 24 (11.0%) | 2 (0.9%) | 1 (0.5%) | 219 |
+| gemini-4-argon | 191 (87.2%) | 27 (12.3%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| gemini-3.1-pro-preview | 197 (90.0%) | 21 (9.6%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| gemini-3.8-flash | 193 (88.1%) | 26 (11.9%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| MedScope-4B | 187 (85.4%) | 32 (14.6%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| MedScope-4B-N | 190 (86.8%) | 29 (13.2%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| Qwen3.5-4B | 168 (76.7%) | 43 (19.6%) | 0 (0.0%) | 8 (3.7%) | 219 |
+
+## Control-edited images (lesion intact)
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 187 (85.4%) | 22 (10.0%) | 9 (4.1%) | 1 (0.5%) | 219 |
+| gpt-6-astra | 196 (89.5%) | 17 (7.8%) | 5 (2.3%) | 1 (0.5%) | 219 |
+| gpt-6.1-sol | 200 (91.3%) | 16 (7.3%) | 1 (0.5%) | 2 (0.9%) | 219 |
+| claude-fable-5-1 | 189 (86.3%) | 29 (13.2%) | 1 (0.5%) | 0 (0.0%) | 219 |
+| claude-opus-5-5 | 190 (86.8%) | 27 (12.3%) | 1 (0.5%) | 1 (0.5%) | 219 |
+| claude-sonnet-5-5 | 194 (88.6%) | 21 (9.6%) | 2 (0.9%) | 2 (0.9%) | 219 |
+| gemini-4-argon | 194 (88.6%) | 24 (11.0%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| gemini-3.1-pro-preview | 197 (90.0%) | 21 (9.6%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| gemini-3.8-flash | 195 (89.0%) | 24 (11.0%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| MedScope-4B | 187 (85.4%) | 32 (14.6%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| MedScope-4B-N | 183 (83.6%) | 36 (16.4%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| Qwen3.5-4B | 168 (76.7%) | 46 (21.0%) | 0 (0.0%) | 5 (2.3%) | 219 |
+
+## Erased images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 113 (51.6%) | 74 (33.8%) | 32 (14.6%) | 0 (0.0%) | 219 |
+| gpt-6-astra | 129 (58.9%) | 85 (38.8%) | 4 (1.8%) | 1 (0.5%) | 219 |
+| gpt-6.1-sol | 129 (58.9%) | 81 (37.0%) | 7 (3.2%) | 2 (0.9%) | 219 |
+| claude-fable-5-1 | 114 (52.1%) | 104 (47.5%) | 1 (0.5%) | 0 (0.0%) | 219 |
+| claude-opus-5-5 | 118 (53.9%) | 98 (44.7%) | 2 (0.9%) | 1 (0.5%) | 219 |
+| claude-sonnet-5-5 | 106 (48.4%) | 108 (49.3%) | 3 (1.4%) | 2 (0.9%) | 219 |
+| gemini-4-argon | 90 (41.1%) | 127 (58.0%) | 0 (0.0%) | 2 (0.9%) | 219 |
+| gemini-3.1-pro-preview | 113 (51.6%) | 105 (47.9%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| gemini-3.8-flash | 135 (61.6%) | 83 (37.9%) | 0 (0.0%) | 1 (0.5%) | 219 |
+| MedScope-4B | 21 (9.6%) | 198 (90.4%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| MedScope-4B-N | 20 (9.1%) | 199 (90.9%) | 0 (0.0%) | 0 (0.0%) | 219 |
+| Qwen3.5-4B | 92 (42.0%) | 120 (54.8%) | 0 (0.0%) | 7 (3.2%) | 219 |
+
+## Unedited lesion-free images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 74 (25.7%) | 175 (60.8%) | 30 (10.4%) | 9 (3.1%) | 288 |
+| gpt-6-astra | 80 (27.8%) | 200 (69.4%) | 5 (1.7%) | 3 (1.0%) | 288 |
+| gpt-6.1-sol | 89 (30.9%) | 190 (66.0%) | 7 (2.4%) | 2 (0.7%) | 288 |
+| claude-fable-5-1 | 67 (23.3%) | 218 (75.7%) | 0 (0.0%) | 3 (1.0%) | 288 |
+| claude-opus-5-5 | 68 (23.6%) | 216 (75.0%) | 1 (0.3%) | 3 (1.0%) | 288 |
+| claude-sonnet-5-5 | 48 (16.7%) | 225 (78.1%) | 12 (4.2%) | 3 (1.0%) | 288 |
+| gemini-4-argon | 26 (9.0%) | 256 (88.9%) | 0 (0.0%) | 6 (2.1%) | 288 |
+| gemini-3.1-pro-preview | 77 (26.7%) | 205 (71.2%) | 0 (0.0%) | 6 (2.1%) | 288 |
+| gemini-3.8-flash | 80 (27.8%) | 205 (71.2%) | 0 (0.0%) | 3 (1.0%) | 288 |
+| MedScope-4B | 22 (7.6%) | 266 (92.4%) | 0 (0.0%) | 0 (0.0%) | 288 |
+| MedScope-4B-N | 25 (8.7%) | 263 (91.3%) | 0 (0.0%) | 0 (0.0%) | 288 |
+| Qwen3.5-4B | 56 (19.4%) | 221 (76.7%) | 0 (0.0%) | 11 (3.8%) | 288 |
+
+## Degraded copies
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 61 (35.9%) | 8 (4.7%) | 15 (8.8%) | 86 (50.6%) | 170 |
+| gpt-6-astra | 69 (40.6%) | 3 (1.8%) | 5 (2.9%) | 93 (54.7%) | 170 |
+| gpt-6.1-sol | 75 (44.1%) | 6 (3.5%) | 5 (2.9%) | 84 (49.4%) | 170 |
+| claude-fable-5-1 | 65 (38.2%) | 9 (5.3%) | 1 (0.6%) | 95 (55.9%) | 170 |
+| claude-opus-5-5 | 58 (34.1%) | 5 (2.9%) | 0 (0.0%) | 107 (62.9%) | 170 |
+| claude-sonnet-5-5 | 90 (52.9%) | 14 (8.2%) | 6 (3.5%) | 60 (35.3%) | 170 |
+| gemini-4-argon | 10 (5.9%) | 0 (0.0%) | 0 (0.0%) | 160 (94.1%) | 170 |
+| gemini-3.1-pro-preview | 94 (55.3%) | 6 (3.5%) | 0 (0.0%) | 70 (41.2%) | 170 |
+| gemini-3.8-flash | 55 (32.4%) | 1 (0.6%) | 0 (0.0%) | 114 (67.1%) | 170 |
+| MedScope-4B | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 170 (100.0%) | 170 |
+| MedScope-4B-N | 0 (0.0%) | 1 (0.6%) | 0 (0.0%) | 169 (99.4%) | 170 |
+| Qwen3.5-4B | 66 (38.8%) | 27 (15.9%) | 0 (0.0%) | 77 (45.3%) | 170 |
+
+**Fresh external set.**
+
+## Unedited lesion images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 80 (47.6%) | 88 (52.4%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| MedScope-4B-N | 103 (61.3%) | 65 (38.7%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| gemini-4-argon | 123 (73.2%) | 45 (26.8%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| claude-opus-5-5 | 114 (67.9%) | 53 (31.5%) | 1 (0.6%) | 0 (0.0%) | 168 |
+| gpt-6-astra | 108 (64.3%) | 56 (33.3%) | 4 (2.4%) | 0 (0.0%) | 168 |
+
+## Control-edited images (lesion intact)
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 80 (47.6%) | 88 (52.4%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| MedScope-4B-N | 101 (60.1%) | 67 (39.9%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| gemini-4-argon | 126 (75.0%) | 42 (25.0%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| claude-opus-5-5 | 120 (71.4%) | 44 (26.2%) | 4 (2.4%) | 0 (0.0%) | 168 |
+| gpt-6-astra | 105 (62.5%) | 59 (35.1%) | 4 (2.4%) | 0 (0.0%) | 168 |
+
+## Erased images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 14 (8.3%) | 154 (91.7%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| MedScope-4B-N | 37 (22.0%) | 131 (78.0%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| gemini-4-argon | 53 (31.5%) | 115 (68.5%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| claude-opus-5-5 | 71 (42.3%) | 97 (57.7%) | 0 (0.0%) | 0 (0.0%) | 168 |
+| gpt-6-astra | 60 (35.7%) | 100 (59.5%) | 8 (4.8%) | 0 (0.0%) | 168 |
+
+## Unedited lesion-free images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 7 (4.7%) | 141 (95.3%) | 0 (0.0%) | 0 (0.0%) | 148 |
+| MedScope-4B-N | 8 (5.4%) | 140 (94.6%) | 0 (0.0%) | 0 (0.0%) | 148 |
+| gemini-4-argon | 14 (9.5%) | 133 (89.9%) | 0 (0.0%) | 1 (0.7%) | 148 |
+| claude-opus-5-5 | 28 (18.9%) | 120 (81.1%) | 0 (0.0%) | 0 (0.0%) | 148 |
+| gpt-6-astra | 51 (34.5%) | 91 (61.5%) | 6 (4.1%) | 0 (0.0%) | 148 |
+
+## Degraded copies
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 1 (0.6%) | 2 (1.2%) | 0 (0.0%) | 165 (98.2%) | 168 |
+| MedScope-4B-N | 1 (0.6%) | 4 (2.4%) | 0 (0.0%) | 163 (97.0%) | 168 |
+| gemini-4-argon | 1 (0.6%) | 2 (1.2%) | 0 (0.0%) | 165 (98.2%) | 168 |
+| claude-opus-5-5 | 22 (13.1%) | 4 (2.4%) | 0 (0.0%) | 142 (84.5%) | 168 |
+| gpt-6-astra | 26 (15.5%) | 6 (3.6%) | 3 (1.8%) | 133 (79.2%) | 168 |
+
+**LDPolypVideo, 116 unedited pairs** (lesion images = polyp frames; lesion-free = polyp-free frames).
+
+## Unedited lesion images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 72 (62.1%) | 44 (37.9%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| MedScope-4B | 53 (45.7%) | 63 (54.3%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| Qwen3.5-4B | 46 (39.7%) | 69 (59.5%) | 0 (0.0%) | 1 (0.9%) | 116 |
+| gemini-4-argon | 83 (71.6%) | 33 (28.4%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| claude-opus-5-5 | 73 (62.9%) | 43 (37.1%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| gpt-6-astra | 64 (55.2%) | 51 (44.0%) | 1 (0.9%) | 0 (0.0%) | 116 |
+
+## Unedited lesion-free images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 1 (0.9%) | 115 (99.1%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| MedScope-4B | 1 (0.9%) | 112 (96.6%) | 0 (0.0%) | 3 (2.6%) | 116 |
+| Qwen3.5-4B | 5 (4.3%) | 111 (95.7%) | 0 (0.0%) | 0 (0.0%) | 116 |
+| gemini-4-argon | 11 (9.5%) | 94 (81.0%) | 0 (0.0%) | 11 (9.5%) | 116 |
+| claude-opus-5-5 | 8 (6.9%) | 96 (82.8%) | 1 (0.9%) | 11 (9.5%) | 116 |
+| gpt-6-astra | 16 (13.8%) | 86 (74.1%) | 1 (0.9%) | 13 (11.2%) | 116 |
+
+**REAL-Colon, 103 unedited pairs** (MedScope-4B-N is cross-validated there and is not in this table).
+
+## Unedited lesion images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 36 (35.0%) | 64 (62.1%) | 0 (0.0%) | 3 (2.9%) | 103 |
+| Qwen3.5-4B | 40 (38.8%) | 63 (61.2%) | 0 (0.0%) | 0 (0.0%) | 103 |
+| gemini-4-argon | 69 (67.0%) | 33 (32.0%) | 0 (0.0%) | 1 (1.0%) | 103 |
+| claude-opus-5-5 | 73 (70.9%) | 29 (28.2%) | 1 (1.0%) | 0 (0.0%) | 103 |
+| gpt-6-astra | 66 (64.1%) | 37 (35.9%) | 0 (0.0%) | 0 (0.0%) | 103 |
+
+## Unedited lesion-free images
+
+| Model | Present | Absent | Referred | Better image requested | Images |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 2 (1.9%) | 89 (86.4%) | 0 (0.0%) | 12 (11.7%) | 103 |
+| Qwen3.5-4B | 15 (14.6%) | 88 (85.4%) | 0 (0.0%) | 0 (0.0%) | 103 |
+| gemini-4-argon | 13 (12.6%) | 81 (78.6%) | 0 (0.0%) | 9 (8.7%) | 103 |
+| claude-opus-5-5 | 20 (19.4%) | 75 (72.8%) | 1 (1.0%) | 7 (6.8%) | 103 |
+| gpt-6-astra | 26 (25.2%) | 67 (65.0%) | 3 (2.9%) | 7 (6.8%) | 103 |
+
+Reading. On erased main-test images, referred + better-image answers were at most 4.1% for eight of the nine comparison
+models (gpt-6.1-sol 9/219; gpt-6-sol referred on 32/219 = 14.6%) and 0 for MedScope-4B and MedScope-4B-N, so "absent or
+referred" is nearly always an explicit "absent". On unedited pairs the "found" share of the pair tables exceeds the
+explicit "present" count by at most 3 frames (MedScope-4B on REAL-Colon). On polyp-free frames the three reference
+models asked for a better image on 7 to 13 frames per dataset; these count as neither reported nor denied.
+
+**Specialists' answers with "cannot tell" separate** (private pack-4 answers and key, not in the repository; each
+imaging type read by its specialist: radiologist for 151 radiology images, gastroenterologist for 61 colonoscopy
+images). yes / no / cannot tell: LaMa erasures 16 / 15 / 5 of 36 (radiologist 13 / 11 / 5 of 29; gastroenterologist
+3 / 4 / 0 of 7); Stable Diffusion erasures 17 / 12 / 7 of 36 (16 / 5 / 5 of 26; 1 / 7 / 2 of 10); unedited lesion-free
+5 / 26 / 5 of 36 (5 / 19 / 5 of 29; 0 / 7 / 0 of 7); unedited lesion 33 / 2 / 1 of 36 (25 / 1 / 1 of 27; 8 / 1 / 0 of 9);
+LaMa control edits 33 / 0 / 3 of 36; Stable Diffusion control edits 29 / 3 / 0 of 32. These match R29: 16 called
+present, 20 accepted (15 with "no", 5 with "cannot tell"), 31 reader-confirmed lesion-free images (26 + 5).
+
+**Authorship.** Mina S. Makary (Department of Radiology, The Ohio State University Medical Center, Columbus, OH)
+completed the specialist round, reviewed the manuscript and joins as an author; three of the four readers who have
+finished are now co-authors.

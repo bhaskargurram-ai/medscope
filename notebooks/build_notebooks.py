@@ -7254,10 +7254,11 @@ this ran). Nothing is trained, no model is run and no API is called: every check
 3. **R30.** LDPolypVideo pairs restricted to frames at least 25 and 50 frames apart.
 4. **R31.** Share of unreadable answers per model on the main test.
 5. **R32.** Numbers the log lists as unsourced, re-read from the stored reports.
+6. **R33 (Amendment 11).** Answers by type: present, absent, referred, better image requested.
 
 **Runtime:** CPU only (Runtime > Change runtime type > CPU), about 10-15 minutes. **Needs:** `GITHUB_TOKEN`; a
 Google sign-in when section 2 asks (to read the reader Sheet). Run all. The reports are written to
-`MyDrive/medscope/results/r28_* ... r32_*`. Nothing at the end waits for a click.
+`MyDrive/medscope/results/r28_* ... r33_*`. Nothing at the end waits for a click.
 """ + SECRETS_NOTE),
         code(SETUP),
         code(r"""
@@ -7371,7 +7372,26 @@ t = '\n'.join(found) or 'none of the values was found in results/*.md'
 open(f'{RESULTS}/r32_unsourced_search.md', 'w').write(t + '\n')
 print(t)
 """),
-        md("## Done\n\nThe five reports are in `MyDrive/medscope/results/` (r28 to r32)."),
+        md("## 6. R33 (Amendment 11): answers by type\n\nReported present, reported absent, referred or a better "
+           "image requested, for each model and kind of image."),
+        code(r"""
+sets = {
+    'r33_main.md': ('Main test (507 cases)', [f'{name}={run}' for run, _, name in FRONTIER]
+                    + ['MedScope-4B=v4_final_test', 'MedScope-4B-N=v6_test', 'Qwen3.5-4B=v2_base_qwen35_test']),
+    'r33_ext2.md': ('Fresh external set', ['MedScope-4B=v4_final_ext2', 'MedScope-4B-N=v6_ext2',
+                    'gemini-4-argon=v2_gemini_ext2', 'claude-opus-5-5=v2_claudeopus_ext2', 'gpt-6-astra=v2_gpt6astra_ext2']),
+    'r33_ldpolyp.md': ('LDPolypVideo, 116 unedited pairs', ['MedScope-4B-N=np_v6_ld', 'MedScope-4B=np_v4_ld',
+                    'Qwen3.5-4B=np_base_ld', 'gemini-4-argon=np_gemini_ld', 'claude-opus-5-5=np_claudeopus_ld',
+                    'gpt-6-astra=np_gpt6astra_ld']),
+    'r33_realcolon.md': ('REAL-Colon, 103 unedited pairs', ['MedScope-4B=np_v4_colon', 'Qwen3.5-4B=np_base_colon',
+                    'gemini-4-argon=np_gemini_colon', 'claude-opus-5-5=np_claudeopus_colon',
+                    'gpt-6-astra=np_gpt6astra_colon']),
+}
+for out, (title, runs) in sets.items():
+    runs = [r for r in runs if os.path.isdir(f"{RESULTS}/{r.split('=', 1)[1]}")]
+    sh(f"python scripts/answer_breakdown.py --results {RESULTS} --title '{title}' --out {RESULTS}/{out} --runs " + ' '.join(runs))
+"""),
+        md("## Done\n\nThe reports are in `MyDrive/medscope/results/` (r28 to r33)."),
         code(DONE_CELL),
     ]
 

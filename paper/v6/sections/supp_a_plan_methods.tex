@@ -83,6 +83,7 @@ Against polyp-free frames from the same stretch of the video? & Context-matched 
 What does each kind of training data contribute? & Two-by-two: with or without counterfactual views, with or without unedited pairs & REAL-Colon: 103 pairs; main test & Pre-specified & 3 & Section~\ref{subsec:res_pairs}; Table~\ref{tab:s_twobytwo} \\
 Does \msn{} hold at a hospital not used in training, and on REAL-Colon? & \msn; cross-validated answers on REAL-Colon & LDPolypVideo: 116 pairs; REAL-Colon: 103 pairs & Model post hoc; tests pre-specified; LDPolypVideo confirmatory & 3 & Table~\ref{tab:natural}; Tables~\ref{tab:s_ldpolyp}, \ref{tab:s_realcolon} \\
 Do pairs with nearby frames drive the LDPolypVideo result? & Pairs restricted to frames at least 25 or 50 frames apart & 115 and 98 pairs & Descriptive & -- & Table~\ref{tab:s_framegap} \\
+What do the grouped measures contain? & Answers by type (present, absent, referred, better image requested) for every model & Main test; fresh external set; unedited pairs & Descriptive, post hoc & -- & Table~\ref{tab:s_answers} \\
 Do same-patient chest X-ray pairs show the same? & Follow-up pairs from NIH ChestX-ray14 & 44 pairs (planned version); 183 of 200 (corrected version) & Descriptive; corrected version post hoc & -- & Table~\ref{tab:s_cxrpairs} \\
 \bottomrule
 \multicolumn{6}{@{}p{0.97\textwidth}@{}}{$^{b}$\,No model of this study had been run on the two fresh sets before \ms{} was fixed; the external datasets had been used with development versions of the trained model.} \\

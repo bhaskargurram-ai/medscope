@@ -94,7 +94,7 @@ Edited views passed automated checks and were not selected by hand (\ref{sec:s_v
 \subsection{Outcome measures}
 \label{subsec:measures}
 
-The scoring code read each final answer from its action tag (a reply without one was read as a plain answer; \ref{sec:s_prompts}) and classed it as \emph{present}, \emph{absent}, \emph{refer} (the image is usable but the model does not decide) or a request for a better image. A lesion is \emph{denied} when the answer is absent or refer. The primary measure is the evidence sensitivity gap,
+The scoring code read each final answer from its action tag (a reply without one was read as a plain answer; \ref{sec:s_prompts}) and classed it as \emph{present}, \emph{absent}, \emph{refer} (the image is usable but the model does not decide) or a request for a better image. A lesion is \emph{denied} when the answer is absent or refer; the four kinds of answer are also reported separately for every model (Supplementary Table~\ref{tab:s_answers}). The primary measure is the evidence sensitivity gap,
 \begin{equation}
 \label{eq:esg}
 \mathrm{ESG} = \Pr(\text{denied} \mid \text{erased}) - \Pr(\text{denied} \mid \text{control edit}).

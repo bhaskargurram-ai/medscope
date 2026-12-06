@@ -659,3 +659,17 @@ internal-medicine trainee (pack 2, recomputed with `scripts/make_reader_study.py
 and image-swap values quoted from manuscript v5 (searched in `results/*.md`). Reported as found or not found.
 
 **Fixed.** One run of notebook 61. Every result is reported. Code: `scripts/reader_rescore.py`, notebook 61.
+
+## Amendment 11 (5 Dec 2026; R33)
+
+Written after a co-author who read in the specialist round reviewed manuscript v6 and asked for outcome definitions
+that clinical readers can follow. Nothing here trains or runs a model.
+
+**R33. Answers by type.** For every model and kind of image, the number of answers that report the finding present,
+report it absent, refer, or ask for a better image, on the main test, the fresh external set and the unedited
+colonoscopy pairs (`scripts/answer_breakdown.py`). The summary measures are unchanged; the table shows what the
+groupings "absent or referred" and "found" contain. The specialists' "yes", "no" and "cannot tell" answers are given
+separately by kind of image in the same way.
+
+**Status.** Descriptive, post hoc, no decision rule. The tabulation was run on the day this text was written, so it is
+not pre-specified; every count is reported.
