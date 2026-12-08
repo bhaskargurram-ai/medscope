@@ -722,3 +722,10 @@ do not change the primary reading. Code: `scripts/reader_rescore.py`, `scripts/m
 **Budget.** The API runs are projected from the measured cost per view of each model's main-test run, with
 gemini-4-argon at its December price; the notebook stops before the API runs if the projection exceeds the budget set
 in its first cell.
+
+**Run note (8 Dec 2026, before any R34/R35 reading was computed).** In the first pass of notebook 62, every request
+for gemini-3.1-pro-preview on the new set failed with "404 NOT_FOUND ... not found for API version v1": the updated
+Gemini SDK installed by the notebook now defaults to the v1 endpoint, which does not serve preview models. The model
+itself is still offered (Google's deprecation page lists no shutdown). The client is now pinned to v1beta, as in all
+earlier runs, and a run whose answers are mostly API errors is no longer treated as finished, so the notebook redoes
+it. No hypothesis, threshold, model list or analysis rule changes.

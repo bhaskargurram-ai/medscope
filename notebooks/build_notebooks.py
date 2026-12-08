@@ -7466,7 +7466,15 @@ assert not missing, f'missing on Drive: {missing}'
 REP = f'{DRIVE}/replication'
 os.makedirs(REP, exist_ok=True)
 def done(run):
-    return os.path.exists(f'{RESULTS}/{run}/summary.json')
+    # finished, and not a run whose requests failed (e.g. the API refused the model): such a run is redone
+    f = f'{RESULTS}/{run}/summary.json'
+    if not os.path.exists(f):
+        return False
+    bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
+    if bad == bad and bad >= 0.5:
+        print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
+        return False
+    return True
 print('all inputs found; MedScope-4B:', FINAL, '| MedScope-4B-N:', V6A)
 """),
         md("## 1. R36: the specialist reader round, closed"),

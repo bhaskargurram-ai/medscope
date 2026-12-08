@@ -216,8 +216,9 @@ class GeminiPolicy(_ApiPolicy):
         super().__init__(model, **kw)
         from google import genai
         from google.genai import types
+        # v1beta serves preview models too (e.g. gemini-3.1-pro-preview); newer SDKs default to v1, which does not
         self.client = genai.Client(api_key=os.environ["GEMINI_API_KEY"],
-                                   http_options=types.HttpOptions(timeout=TIMEOUT_S * 1000))   # milliseconds
+                                   http_options=types.HttpOptions(api_version="v1beta", timeout=TIMEOUT_S * 1000))
 
     def _call(self, messages: list[dict]) -> str:
         from google.genai import types
@@ -263,7 +264,9 @@ def available_models(provider: str) -> Optional[list[str]]:
             client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
             return sorted(m.id for m in client.models.list())
         from google import genai
-        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])   # keep a reference: the list is fetched lazily
+        from google.genai import types
+        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"],   # keep a reference: the list is fetched lazily
+                              http_options=types.HttpOptions(api_version="v1beta"))
         return sorted(m.name for m in client.models.list())
     except Exception as e:  # noqa: BLE001
         print(f"could not list {provider} models: {e}")
