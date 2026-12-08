@@ -7396,6 +7396,197 @@ for out, (title, runs) in sets.items():
     ]
 
 
+
+def nb62_strengthen() -> list[dict]:
+    """Notebook 62: Amendment 12 (R34-R36) in one run: the reader round closed, repeat runs of the reference models,
+    and the pre-registered replication on five new sources."""
+    return [md("""
+# MedScope 62: strengthen the paper (Amendment 12: R36, R34, R35)
+
+Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 12, before it ran. Every result is reported.
+
+1. **R36, the specialist reader round, closed.** Two board-certified radiologists have finished, so the round closes by
+   its own rule. The model answers are re-scored on the erasures no specialist called present. Stored answers only.
+2. **R34, repeat runs.** gemini-4-argon, claude-opus-5-5 and gpt-6-astra twice more on the main test: does
+   MedScope-4B's advantage hold against every run?
+3. **R35, confirmatory replication.** A new test set from five public sources never used before (BKAI colonoscopy,
+   BRISC brain MRI, BUID and UDIAT breast ultrasound, ISIC dermoscopy, a new imaging type), built exactly like the
+   main test; the nine comparison models, MedScope-4B, MedScope-4B-N and the base model; three pre-registered
+   hypotheses.
+4. **One report** with all three, saved to Drive and published.
+
+**Runtime:** an A100 or L4 (LaMa and the 4B models), about 6-10 hours in all, mostly API calls running side by side.
+Every step resumes: after a disconnect, Run all again and nothing finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`; a Google sign-in when
+step 1 asks (to read the reader Sheet).
+
+**Cost:** step 2 prints the projected API cost from each model's measured cost per view (gemini-4-argon at its December
+price) and stops if it is above `BUDGET_USD` (set in the next cell; about $300-400 is expected).
+""" + SECRETS_NOTE),
+        code("BUDGET_USD = 450          # the API runs stop before starting if the projected cost is higher"),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code("!pip install -q -U openai anthropic google-genai huggingface_hub gspread"), code(LAMA_CELL),
+        code(RESTORE_ALL), code(RESTORE_V4), code(RESTORE_EVAL),
+        code(r"""
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 12' in doc, 'Amendment 12 missing: pull the repository'
+reg = git('log', '--format=%H %ci', '-S', 'Amendment 12 (8 Dec 2026', '--', 'docs/REVIEW_EXPERIMENTS.md',
+          cwd='/content/medscope').stdout.strip().splitlines()
+print('Amendment 12 registered in commit:', reg[-1] if reg else 'not found in history (pull the repository)')
+for k in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'HF_TOKEN'):
+    if secret(k):
+        os.environ[k] = secret(k)
+import glob, csv, sys, torch, subprocess, json
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, '/content/medscope/scripts')
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 or L4, then run all again.')
+BATCH = 24 if GPU_GB >= 38 else 8
+BASE = 'Qwen/Qwen3.5-4B'
+FINAL = json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter']
+V6A = json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']
+FRONTIER = """ + repr(FRONTIER) + r"""
+FRONTIER_RUNS = [r for r, _, _ in FRONTIER]
+REFS = [('v2_gemini_test', 'gemini', 'gemini-4-argon'), ('v2_claudeopus_test', 'anthropic', 'claude-opus-5-5'),
+        ('v2_gpt6astra_test', 'openai', 'gpt-6-astra')]
+KEY = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}
+nokey = sorted({p for _, p, _ in FRONTIER if not os.environ.get(KEY[p])})
+if nokey:
+    raise SystemExit(f'API key missing for {nokey}: add the secret (notebook access on) and run all again.')
+RS = f'{DRIVE}/reader'
+KEY4 = f'{RS}/key_v4.json'
+R = lambda run: f'{RESULTS}/{run}'
+need = [R('v4_final_test'), R('v6_test'), R('v2_base_qwen35_test'), KEY4, f'{FINAL}/adapter_config.json',
+        f'{V6A}/adapter_config.json'] + [R(r) for r in FRONTIER_RUNS]
+missing = [p for p in need if not os.path.exists(p)]
+assert not missing, f'missing on Drive: {missing}'
+REP = f'{DRIVE}/replication'
+os.makedirs(REP, exist_ok=True)
+def done(run):
+    return os.path.exists(f'{RESULTS}/{run}/summary.json')
+print('all inputs found; MedScope-4B:', FINAL, '| MedScope-4B-N:', V6A)
+"""),
+        md("## 1. R36: the specialist reader round, closed"),
+        code(r"""
+import gspread
+from google.colab import auth
+from google.auth import default as _gdefault
+auth.authenticate_user()
+gc = gspread.authorize(_gdefault()[0])
+book = gc.open_by_key(json.load(open(f'{RS}/pack4_sheet.json'))['id'])
+HEAD = {'readers': ['code', 'label', 'created'],
+        'profiles': ['server_time', 'reader', 'pack', 'specialty', 'subspecialty', 'years', 'certified', 'seen_before',
+                     'consent', 'user_agent'],
+        'answers': ['server_time', 'reader', 'pack', 'item', 'edited', 'finding', 'seconds', 'comment', 'client_time',
+                    'position']}
+EXP = f'{WORK}/pack4_export'                  # local only: reader answers are not copied to Drive
+os.makedirs(EXP, exist_ok=True)
+for name, cols in HEAD.items():
+    rows = book.worksheet(name).get_all_records()
+    with open(f'{EXP}/{name}.csv', 'w', newline='') as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction='ignore')
+        w.writeheader()
+        w.writerows(rows)
+sh(f'python scripts/make_reader_study.py --from-sheet {EXP} --out {EXP}/answers')
+files = ' '.join(sorted(glob.glob(f'{EXP}/answers/*.json')))
+sh(f'python scripts/reader_rescore.py --key {KEY4} --answers {files} --results {RESULTS} '
+   f'--runs MedScope-4B=v4_final_test MedScope-4B-N=v6_test --comparison {" ".join(FRONTIER_RUNS)} '
+   f'--out {RESULTS}/r36_reader_round_closed.md')
+"""),
+        md("## 2. Cost check, then the API runs (R34 repeat runs and the nine models on the new set) side by side"),
+        code(r"""
+from medscope.api_policy import measured_cost_per_view
+# R35 data first (GPU, about 30-60 minutes), so that the cost of every API run is known before any starts
+EX3 = f'{REP}/external3'
+EX3_VIEWS = f'{REP}/views_external3/test/views_clean.jsonl'
+EX3_NEG = f'{EX3}/negatives/views_negatives_external3.jsonl'
+if not os.path.exists(EX3_VIEWS):
+    sh(f'python scripts/prepare_external3.py --out {EX3} --cache {WORK}/raw/external3 --cap 60')
+    sh(f'python scripts/build_views.py --manifest {EX3}/cases_test.jsonl --out {REP}/views_external3/test --inpainter lama')
+    REF = f'{TRAIN_V4_BASE} {TEST_VIEWS} {TEST_NEG} {TRAIN_NEG_V4} {EXT2} {FRESH}'
+    sh(f'python scripts/check_views.py --views {REP}/views_external3/test/views.jsonl --dedup-against {REF}')
+    if os.path.exists(EX3_NEG) and os.path.getsize(EX3_NEG):
+        sh(f'python scripts/dedup_negatives.py --negatives {EX3_NEG} --against {REF}')
+print(open(f'{EX3}/external3_report.txt').read())
+EX3_SET = EX3_VIEWS + (f' {EX3_NEG}' if os.path.exists(EX3_NEG) and os.path.getsize(EX3_NEG) else '')
+n_ex3 = sum(sum(1 for _ in open(f)) for f in EX3_SET.split())
+n_main = sum(sum(1 for _ in open(f)) for f in f'{TEST_VIEWS} {TEST_NEG}'.split())
+print(f'new set: {n_ex3} views; main test: {n_main} views')
+
+def per_view(run, mid):
+    m = measured_cost_per_view(R(run))
+    usd = (m or {}).get('usd_per_view') or 0.0
+    return usd * (2 if mid == 'gemini-4-argon' else 1)      # its December price is twice the stored one
+JOBS = []                                                     # (provider, model id, views, run name, split)
+for run, p, mid in REFS:
+    for k in (2, 3):
+        JOBS.append((p, mid, f'{TEST_VIEWS} {TEST_NEG}', f'{run}_r{k}', 'test'))
+for run, p, mid in FRONTIER:
+    JOBS.append((p, mid, EX3_SET, run.replace('_test', '_ext3'), 'ext3'))
+cost = 0.0
+for p, mid, views, run, split in JOBS:
+    src = next(r for r, _, m in FRONTIER if m == mid)
+    n = n_main if split == 'test' else n_ex3
+    c = 0.0 if done(run) else per_view(src, mid) * n
+    cost += c
+    print(f'{run:28s} {mid:24s} {n:5d} views  ${c:7.2f}' + ('  (done)' if done(run) else ''))
+print(f'projected API cost still to spend: ${cost:.2f} (budget ${BUDGET_USD})')
+if cost > BUDGET_USD:
+    raise SystemExit('Above the budget: raise BUDGET_USD in the first cell if you accept the cost, then run all again.')
+"""),
+        code(r"""
+def provider_jobs(provider):          # one provider's jobs one after another; the three providers side by side
+    for p, mid, views, run, split in JOBS:
+        if p != provider or done(run):
+            continue
+        log = f'{REP}/log_{run}.txt'
+        subprocess.run(f'python scripts/evaluate.py --api {p} --model {mid} --views {views} --out {RESULTS}/{run} '
+                       f'--name {mid}-{split} --split {split} --batch-size 8 > {log} 2>&1', shell=True, cwd='/content/medscope')
+with ThreadPoolExecutor(3) as ex:
+    waiting = [ex.submit(provider_jobs, p) for p in ('openai', 'anthropic', 'gemini')]
+    # meanwhile, on the GPU: MedScope-4B, MedScope-4B-N and the base model on the new set
+    for run, name, adapter in (('v4_final_ext3', 'medscope-v4', FINAL), ('v6_ext3', 'medscope-4b-v6', V6A),
+                               ('v2_base_qwen35_ext3', 'qwen3.5-4b', '')):
+        if not done(run):
+            a = f'--adapter {adapter}' if adapter else ''
+            sh(f'python scripts/evaluate.py --model {BASE} {a} --views {EX3_SET} --out {RESULTS}/{run} --name {name} '
+               f'--split ext3 --batch-size {BATCH}')
+    for w in waiting:
+        w.result()
+failed = [run for _, _, _, run, _ in JOBS if not done(run)]
+for run in failed:
+    print(f'--- {run} did not finish; end of its log:\n' + open(f'{REP}/log_{run}.txt').read()[-800:])
+if failed:
+    raise SystemExit(f'{len(failed)} API runs did not finish (logs above). Run all again: finished runs are kept.')
+print('all runs finished')
+"""),
+        md("## 3. The pre-registered readings (R34, R35) and the answers by type"),
+        code(r"""
+model_args = ' '.join(f'{mid}={run},{run}_r2,{run}_r3' for run, _, mid in REFS)
+sh(f'python scripts/repeat_runs.py --results {RESULTS} --ref v4_final_test --model {model_args} --out {RESULTS}/r34_repeat_runs.md')
+comp = ' '.join(f'{mid}={run.replace("_test", "_ext3")}' for run, _, mid in FRONTIER)
+refs = ' '.join(f'{mid}={run.replace("_test", "_ext3")}' for run, _, mid in REFS)
+sh(f'python scripts/replication_check.py --results {RESULTS} --comparison {comp} --ref MedScope-4B=v4_final_ext3 '
+   f'--reference {refs} --extra MedScope-4B-N=v6_ext3 Qwen3.5-4B=v2_base_qwen35_ext3 --out {RESULTS}/r35_replication.md')
+sh(f'python scripts/answer_breakdown.py --results {RESULTS} --title "Replication set (R35)" --out {RESULTS}/r35_answers_by_type.md '
+   f'--runs {comp} MedScope-4B=v4_final_ext3 MedScope-4B-N=v6_ext3 Qwen3.5-4B=v2_base_qwen35_ext3')
+sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md')
+"""),
+        publish("MedScope report - 62 strengthen (Amendment 12)", """
+    ('R36: specialist reader round, closed', read_text(f'{RESULTS}/r36_reader_round_closed.md')),
+    ('R34: repeat runs of the reference models', read_text(f'{RESULTS}/r34_repeat_runs.md')),
+    ('R35: the new sources', read_text(f'{REP}/external3/external3_report.txt')),
+    ('R35: confirmatory replication (pre-registered)', read_text(f'{RESULTS}/r35_replication.md')),
+    ('R35: answers by type', read_text(f'{RESULTS}/r35_answers_by_type.md')),
+    ('API spend', read_text(f'{RESULTS}/api_cost.md')),
+"""),
+        md("## Done\n\nThe reports are in `MyDrive/medscope/results/` (r34, r35, r36) and in the published report."),
+        code(DONE_CELL),
+    ]
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -7494,6 +7685,7 @@ NOTEBOOKS = {
     "60_final_model_v6.ipynb": nb60_final_model,
     "60r_final_model_v6_runpod.ipynb": nb60_runpod,
     "61_paper_checks.ipynb": nb61_paper_checks,
+    "62_strengthen.ipynb": nb62_strengthen,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

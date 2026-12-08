@@ -673,3 +673,52 @@ separately by kind of image in the same way.
 
 **Status.** Descriptive, post hoc, no decision rule. The tabulation was run on the day this text was written, so it is
 not pre-specified; every count is reported.
+
+## Amendment 12 (8 Dec 2026; R34-R36): pre-registered confirmatory replication, repeat runs, closing of the reader round
+
+Written on 8 December 2026, before any image of the new sources below was downloaded and before any new model run.
+This commit is the registration; the notebook that runs it (62) checks that this text is in the repository and prints
+its commit time before it runs anything. Every result is reported, whatever it shows.
+
+**R34. Run-to-run variation of the reference models.** gemini-4-argon, claude-opus-5-5 and gpt-6-astra are each run
+twice more on the main test (507 cases, 1,115 views), with the same agent prompt, images, settings and scoring as the
+first run (`v2_*_test_r2`, `v2_*_test_r3`). Reported: erased-lesion claims, ESG, net utility and lesion-free claims for
+each run, and the range of erased-lesion claims over the three runs of each model. Rule: MedScope-4B's advantage is
+robust to run-to-run variation if, for all nine runs, MedScope-4B minus the run is negative on erased-lesion claims and
+positive on ESG, each of the 18 paired tests at p < 0.05/18 (paired case bootstrap, 2,000 resamples, seed 0).
+Code: `scripts/repeat_runs.py`.
+
+**R35. Confirmatory replication on five new sources.** A new test set from five public sources never used in this
+project, all read from the `TahaKoleilat/MedCLIPSeg` mirror: BKAI-IGH NeoPolyp (colonoscopy, Vietnam), BRISC 2025
+(brain tumour MRI), BUID (breast ultrasound), UDIAT Dataset B (breast ultrasound) and ISIC 2018 (dermoscopy, an imaging
+type the study has not used). Up to 60 lesion images per source, taken in a fixed hash order from every split of each
+zip, with the lesion rule of every earlier set (at least 20 pixels, at most 20% of the image). Views are built exactly as
+for the main test: LaMa erasure, a matched control edit of the same shape elsewhere, a degraded copy; the automatic
+quality checks and the near-copy removal against every image used before are applied before any model is run, and
+cases they remove are reported, not replaced (`scripts/prepare_external3.py`, `scripts/build_views.py`,
+`scripts/check_views.py`). There is no chest X-ray source: no public chest X-ray set with lesion masks that the
+project has not used could be downloaded without registration.
+
+Models: the nine comparison models (each run once), MedScope-4B (pre-registered model, unchanged), and, descriptive
+only, MedScope-4B-N and Qwen3.5-4B. Hypotheses (`scripts/replication_check.py`):
+- **H1, the persistence replicates.** Averaged over the nine comparison models, the share of erased images on which
+  the finding is still reported has a 95% lower bound above 20% (bootstrap over cases, 2,000 resamples, seed 0).
+  Secondary: an exact 95% lower bound above 10% for each comparison model separately.
+- **H2, the training effect replicates.** MedScope-4B has fewer erased-lesion claims and a higher ESG than each of the
+  three reference models (gemini-4-argon, claude-opus-5-5, gpt-6-astra), paired by case; six tests, each at p < 0.05/6;
+  met only if all six are in the expected direction at that level.
+- **H3, the detection cost is measured.** Lesion images answered correctly, MedScope-4B minus gemini-4-argon, with its
+  95% interval and p. No direction is claimed in advance; it is reported as measured.
+Descriptive: results per source and for the new imaging type (dermoscopy), MedScope-4B-N, the base model, answers by type
+(R33) and lesion-free images where a source has them (BRISC and ISIC have none).
+
+**R36. Closing of the specialist reader round.** The round's closing rule (two board-certified radiologists have read
+all 212 images) was met on 8 December 2026, when the second radiologist finished. The final analysis applies the rules
+of the specialist round and of R29 to every specialist who had finished by then: the 10% criterion for each editing tool,
+and the model answers on the erasures that no specialist for the imaging type called present (lower bound above 20%;
+fewer than 10 such erasures: descriptive only). Readers who finish later are reported separately as an added check and
+do not change the primary reading. Code: `scripts/reader_rescore.py`, `scripts/make_reader_study.py`.
+
+**Budget.** The API runs are projected from the measured cost per view of each model's main-test run, with
+gemini-4-argon at its December price; the notebook stops before the API runs if the projection exceeds the budget set
+in its first cell.
