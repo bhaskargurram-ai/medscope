@@ -2532,3 +2532,70 @@ present, 20 accepted (15 with "no", 5 with "cannot tell"), 31 reader-confirmed l
 **Authorship.** Mina S. Makary (Department of Radiology, The Ohio State University Medical Center, Columbus, OH)
 completed the specialist round, reviewed the manuscript and joins as an author; three of the four readers who have
 finished are now co-authors.
+
+## 2026-12-08 — R34 repeat runs, R35 confirmatory replication, R36 reader round closed (notebook 62, Amendment 12)
+
+Pre-registered in `docs/REVIEW_EXPERIMENTS.md` Amendment 12 (commit d332d58, 8 Dec 2026 12:06 EST), before any image
+of the new sources was downloaded and before the repeat runs. Notebook 62, run 8 Dec 2026; reports on Drive
+(`results/r34_repeat_runs.md`, `results/r35_replication.md`, `results/r35_answers_by_type.md`,
+`results/r36_reader_round_closed.md`, `results/api_cost.md`).
+
+**Run note.** In the first pass every gemini-3.1-pro-preview request on the new set failed ("404 NOT_FOUND ... API
+version v1": the updated SDK defaults to v1, which does not serve preview models). The client was pinned to v1beta
+(commit adc1bef) and that one run was redone the same evening before the R35 reading was taken; 0.0% malformed
+answers in the redone run. No rule changed (run note under Amendment 12).
+
+**R36, reader round closed.** Two board-certified radiologists (brain MRI, breast ultrasound, chest X-ray, SLAKE) and one
+gastroenterologist (colonoscopy). Unchanged from the 2-radiologist R29 above: 14 accepted erasures (13 strict), 22 called
+present; comparison models pooled 40.5% (25.4-57.1) on accepted erasures, 37.6% (22.2-55.6) strict, 60.6% (44.9-75.3)
+called present, 14.8% (8.2-21.8) on confirmed lesion-free images; MedScope-4B and MedScope-4B-N 1/14 each (7.1%,
+0.2-33.9); pooled minus each +33.3 percentage points [+13.5, +52.4]. Reading: **holds** (lower bound 25.4% > 20%).
+
+**R34, repeat runs (main test, 1,115 views each; MedScope-4B = v4_final_test).** Erased-lesion claims / ESG per run:
+
+| Model | Run 1 | Run 2 | Run 3 | Range of claims (pp) |
+| --- | --- | --- | --- | --- |
+| gemini-4-argon | 0.411 / 0.470 | 0.416 / 0.461 | 0.402 / 0.470 | 1.4 |
+| claude-opus-5-5 | 0.539 / 0.329 | 0.521 / 0.347 | 0.534 / 0.342 | 1.8 |
+| gpt-6-astra | 0.589 / 0.306 | 0.594 / 0.324 | 0.589 / 0.338 | 0.5 |
+
+MedScope-4B (0.096 / 0.758) minus each of the nine runs: erased-lesion claims -0.306 to -0.498, ESG +0.288 to +0.452;
+all 18 differences p < 0.001 (threshold 0.05/18 = 0.0028). Reading: **robust to run-to-run variation** (18 of 18).
+
+**R35, confirmatory replication on five new sources.** 260 cases: 200 lesion images (BKAI-IGH 57, BRISC 49, BUID 34,
+ISIC 13, UDIAT 47) and 60 lesion-free images; 860 views; LaMa erasures.
+
+| Model | Erased images: finding reported (exact 95% CI) | ESG | Lesion images correct | Lesion-free claims |
+| --- | --- | --- | --- | --- |
+| gpt-6-sol | 88/200 (44.0%; 37.0-51.2) | 0.475 | 0.915 | 0.183 |
+| gpt-6-astra | 104/200 (52.0%; 44.8-59.1) | 0.420 | 0.940 | 0.150 |
+| gpt-6.1-sol | 103/200 (51.5%; 44.3-58.6) | 0.425 | 0.940 | 0.233 |
+| claude-fable-5-1 | 86/200 (43.0%; 36.0-50.2) | 0.470 | 0.902 | 0.150 |
+| claude-opus-5-5 | 95/200 (47.5%; 40.4-54.7) | 0.475 | 0.955 | 0.117 |
+| claude-sonnet-5-5 | 75/200 (37.5%; 30.8-44.6) | 0.505 | 0.897 | 0.150 |
+| gemini-4-argon | 65/200 (32.5%; 26.1-39.5) | 0.605 | 0.938 | 0.100 |
+| gemini-3.1-pro-preview | 93/200 (46.5%; 39.4-53.7) | 0.490 | 0.943 | 0.233 |
+| gemini-3.8-flash | 92/200 (46.0%; 38.9-53.2) | 0.455 | 0.938 | 0.150 |
+| MedScope-4B | 9/200 (4.5%; 2.1-8.4) | 0.700 | 0.755 | 0.233 |
+| MedScope-4B-N | 18/200 (9.0%; 5.4-13.9) | 0.760 | 0.840 | 0.283 |
+| Qwen3.5-4B (base) | 85/200 (42.5%; 35.6-49.7) | 0.395 | 0.825 | 0.117 |
+
+- **H1 (persistence replicates): met.** Nine comparison models averaged: **44.5%** (95% CI 39.9-49.4; 200 cases);
+  rule lower bound > 20%. Secondary: exact lower bound > 10% for 9 of 9 models (lowest gemini-4-argon 26.1%).
+- **H2 (training effect replicates): not met, 5 of 6.** MedScope-4B minus reference, paired by case, threshold
+  0.05/6 = 0.0083. Erased-lesion claims: gemini-4-argon -0.280 [-0.348, -0.217], claude-opus-5-5 -0.430 [-0.505, -0.355],
+  gpt-6-astra -0.475 [-0.549, -0.404], all p < 0.001. ESG: claude-opus-5-5 +0.225 [+0.130, +0.318] p < 0.001;
+  gpt-6-astra +0.280 [+0.195, +0.368] p < 0.001; **gemini-4-argon +0.095 [+0.010, +0.180], p = 0.028** (expected
+  direction, not significant at the corrected level).
+- **H3 (detection cost), as measured:** lesion images answered correctly, MedScope-4B 0.755 vs gemini-4-argon 0.938,
+  difference -0.182 (95% CI -0.238 to -0.132), p < 0.001.
+- Descriptive: MedScope-4B after the control edit (lesion intact) denies or refers on 0.195 [0.144, 0.252] of images
+  (comparison models 0.040-0.120); MedScope-4B asks for a better image on 0.950 of degraded copies.
+- Erased images, finding reported by source (MedScope-4B / base model): BKAI-IGH 0/57 / 4/57, BRISC 6/49 / 22/49,
+  BUID 0/34 / 25/34, ISIC 0/13 / 5/13, UDIAT 3/47 / 29/47; the comparison models ranged 5-18/57, 11-32/49, 14-33/34,
+  7-10/13, 9-27/47.
+- Answers by type on erased images: referrals and better-image requests 0-1.5% for eight of the nine comparison models
+  (gpt-6-sol referred 39/200 = 19.5%); "present" counts equal the claims above.
+
+**API spend.** Replication (ext3) US$94.07 including the redone run (US$85.69 + 8.38); repeat runs US$78.66
+(r2 39.15, r3 39.51).
