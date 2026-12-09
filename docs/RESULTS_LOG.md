@@ -2623,3 +2623,24 @@ reader-confirmed lesion-free images 27.
 Run names in the report: v2_openai_test = gpt-6-sol; v2_gpt6astra_test; v2_gpt61sol_test; v2_claudefable_test;
 v2_claudeopus_test; v2_claudesonnet_test; v2_gemini_test = gemini-4-argon; v2_gemini31pro_test; v2_gemini38flash_test.
 Per-reader rates of the second radiologist (by editing tool, AUC) are not in this report and are not yet logged.
+
+## 2026-12-09 — R36 completed: per-reader results of the closed specialist round (notebook 63, Amendment 13)
+
+Source: `results/r36_per_reader.md` (`scripts/make_reader_study.py --score`, pack 4, 212 images: 36 unedited lesion,
+72 erased, 68 control-edited, 36 unedited lesion-free). Three readers, all 212 answers each: gastroenterologist
+(20 years), radiologist 1 (8 years), radiologist 2 (5 years). Reader codes and answers stay outside the repository.
+Each reader rated every image, including those outside his or her specialty; the specialist-judged analysis is R36.
+
+| Reader | Erased called edited | Control called edited | Unedited called edited | AUC edited vs unedited | AUC erased vs control | Erased: finding yes (cannot tell) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gastroenterologist | 18/72 | 15/68 | 7/72 | 0.54 | 0.59 | 24/72 (24) |
+| Radiologist 1 (8 y) | 32/72 | 31/68 | 11/72 | 0.67 | 0.50 | 36/72 (10) |
+| Radiologist 2 (5 y) | 16/72 | 5/68 | 3/72 | 0.59 | 0.68 | 32/72 (0) |
+
+Unedited lesion images, finding yes: 30/36, 34/36, 30/36 (gastroenterologist, radiologist 1, radiologist 2); control
+edits 57/68, 63/68, 57/68; unedited lesion-free images 1/36, 8/36, 10/36.
+
+By editing tool, per image by majority of the three readers: erased images with the finding called present, LaMa
+14/36 (exact 95% CI 23.1-56.5%), Stable Diffusion 17/36 (30.4-64.5%); the 10% criterion for each tool is not met.
+Pooled over readers, 92/216 erased reads = 42.6% (35.9-49.5%). Inter-reader kappa on the finding 0.48-0.60; on
+edited yes/no 0.26-0.42. Note: radiologist 1's per-reader figures match the earlier specialist table (AUC 0.67, 0.50).
