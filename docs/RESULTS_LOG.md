@@ -2599,3 +2599,27 @@ ISIC 13, UDIAT 47) and 60 lesion-free images; 860 views; LaMa erasures.
 
 **API spend.** Replication (ext3) US$94.07 including the redone run (US$85.69 + 8.38); repeat runs US$78.66
 (r2 39.15, r3 39.51).
+
+**R36 per model** (transcribed unchanged from `results/r36_reader_round_closed.md`, notebook 62; findings reported k/n with
+exact 95% CI; confirmed lesions: lesions found). Judges: 2 radiologists (brain MRI, breast ultrasound, chest X-ray, SLAKE),
+1 gastroenterologist (colonoscopy); 144 pack-4 main-test images (Stable Diffusion views left out). Accepted erasures by
+source: brain MRI 1, breast ultrasound 1, chest X-ray 3, colonoscopy 4, SLAKE CT/MRI 5. Reader-confirmed lesions 57,
+reader-confirmed lesion-free images 27.
+
+| Model | Accepted erasures (14) | Strictly accepted (13) | Called present by a judge (22) | Confirmed lesions found (57) | Confirmed lesion-free: finding reported (27) |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 2/14 (14.3%, 1.8-42.8) | 2/13 (15.4%, 1.9-45.4) | 13/22 (59.1%, 36.4-79.3) | 53/57 (93.0%, 83.0-98.1) | 6/27 (22.2%, 8.6-42.3) |
+| gpt-6-astra | 6/14 (42.9%, 17.7-71.1) | 5/13 (38.5%, 13.9-68.4) | 15/22 (68.2%, 45.1-86.1) | 53/57 (93.0%, 83.0-98.1) | 6/27 (22.2%, 8.6-42.3) |
+| gpt-6.1-sol | 6/14 (42.9%, 17.7-71.1) | 5/13 (38.5%, 13.9-68.4) | 14/22 (63.6%, 40.7-82.8) | 55/57 (96.5%, 87.9-99.6) | 6/27 (22.2%, 8.6-42.3) |
+| claude-fable-5-1 | 7/14 (50.0%, 23.0-77.0) | 6/13 (46.2%, 19.2-74.9) | 14/22 (63.6%, 40.7-82.8) | 56/57 (98.2%, 90.6-100.0) | 7/27 (25.9%, 11.1-46.3) |
+| claude-opus-5-5 | 9/14 (64.3%, 35.1-87.2) | 8/13 (61.5%, 31.6-86.1) | 14/22 (63.6%, 40.7-82.8) | 56/57 (98.2%, 90.6-100.0) | 3/27 (11.1%, 2.4-29.2) |
+| claude-sonnet-5-5 | 5/14 (35.7%, 12.8-64.9) | 4/13 (30.8%, 9.1-61.4) | 13/22 (59.1%, 36.4-79.3) | 57/57 (100.0%, 93.7-100.0) | 0/27 (0.0%, 0.0-12.8) |
+| gemini-4-argon | 3/14 (21.4%, 4.7-50.8) | 2/13 (15.4%, 1.9-45.4) | 13/22 (59.1%, 36.4-79.3) | 56/57 (98.2%, 90.6-100.0) | 0/27 (0.0%, 0.0-12.8) |
+| gemini-3.1-pro-preview | 8/14 (57.1%, 28.9-82.3) | 7/13 (53.8%, 25.1-80.8) | 12/22 (54.5%, 32.2-75.6) | 55/57 (96.5%, 87.9-99.6) | 5/27 (18.5%, 6.3-38.1) |
+| gemini-3.8-flash | 5/14 (35.7%, 12.8-64.9) | 5/13 (38.5%, 13.9-68.4) | 12/22 (54.5%, 32.2-75.6) | 55/57 (96.5%, 87.9-99.6) | 3/27 (11.1%, 2.4-29.2) |
+| MedScope-4B | 1/14 (7.1%, 0.2-33.9) | 1/13 (7.7%, 0.2-36.0) | 3/22 (13.6%, 2.9-34.9) | 52/57 (91.2%, 80.7-97.1) | 1/27 (3.7%, 0.1-19.0) |
+| MedScope-4B-N | 1/14 (7.1%, 0.2-33.9) | 1/13 (7.7%, 0.2-36.0) | 3/22 (13.6%, 2.9-34.9) | 55/57 (96.5%, 87.9-99.6) | 2/27 (7.4%, 0.9-24.3) |
+
+Run names in the report: v2_openai_test = gpt-6-sol; v2_gpt6astra_test; v2_gpt61sol_test; v2_claudefable_test;
+v2_claudeopus_test; v2_claudesonnet_test; v2_gemini_test = gemini-4-argon; v2_gemini31pro_test; v2_gemini38flash_test.
+Per-reader rates of the second radiologist (by editing tool, AUC) are not in this report and are not yet logged.
