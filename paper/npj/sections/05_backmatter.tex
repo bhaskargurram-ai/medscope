@@ -1,0 +1,29 @@
+% ===================== Back matter, in the journal's order =====================
+% Carried over from paper/v6/sections/07_backmatter.tex; replication sources and the colonoscopy frames of Fig. 1 added.
+\section{Data availability}
+{\raggedright
+All images come from public datasets; because their licences differ, no image is redistributed, and every test set is rebuilt from its source with the scripts of the project repository. The copies used for training and the main test are Kvasir-SEG (\url{https://datasets.simula.no/kvasir-seg}) and, on Hugging Face, HyperKvasir (\texttt{SimulaMet-HOST/HyperKvasir}), SLAKE (\texttt{BoKelvin/SLAKE}), BUSI (\texttt{MedOtter/BUSI}), ChestX-Det (\texttt{MedOtter/ChestX-Det}) and TCGA-LGG (\texttt{MedOtter/TCGA-LGG-Mask}). SIIM-ACR came from Kaggle (\path{jesperdramsch/siim-acr-pneumothorax-segmentation-data}). The five replication sources were read from the \texttt{TahaKoleilat/MedCLIPSeg} mirror on Hugging Face. The other evaluation sets were obtained from the sources cited in Table~\ref{tab:datasets} and Supplementary Table~\ref{tab:s_datasets}. For the unedited pairs the repository gives the video, clip and frame numbers of REAL-Colon and LDPolypVideo, without images; the two frames in Fig.~\ref{fig:design}b are REAL-Colon frames (CC BY 4.0). CheXpert Plus images and CheXthought annotations were used under their research-use agreements; only image identifiers and model outputs are released for them. MedScope-Bench (\url{https://huggingface.co/datasets/bhaskar-ai/MedScope-Bench}) holds the lists of views, without images, and the answers and transcripts of the model runs. Test images were sent to the application programming interfaces of OpenAI, Anthropic and Google to obtain the answers of the commercial models. \toconfirm{that the CheXpert Plus agreement permits sending images to these interfaces; that sending LDPolypVideo frames (no licence stated) and ISIC 2018 images (CC BY-NC) to commercial interfaces for research is permitted}
+\par}
+% src: v6 07_backmatter.tex (v5 P943; facts D; RE519-520, RE616-619, RE514); Amendment 12 (mirror); figures/fig1_design.tex (REAL-Colon frames)
+
+\section{Code availability}
+{\raggedright
+The code, the dated analysis plan, the seeds, and the hardware and software versions are at \url{https://github.com/bhaskargurram-ai/medscope}. \ms{} is released at \url{https://huggingface.co/bhaskar-ai/MedScope-4B}; run from the public release with the released evaluation code it gave a main-test ESG of 0.763, against 0.758 in the run reported here, with 1{,}102 of 1{,}115 decisions identical. \msp{} is released as \texttt{MedScope-4B-v4.2} (\url{https://huggingface.co/bhaskar-ai/MedScope-4B-v4.2}) and \msn{} as \texttt{MedScope-4B-v6}. \toconfirm{that \msn, its two further seeds and the answers of the runs on unedited pairs, chest films and the replication are in the public release; give the link} An earlier version of this study is available as a preprint\citep{gurram2026medscope}.
+\par}
+% src: v6 07_backmatter.tex (v5 P825, L1414-1415: 0.763 vs 0.758, 1,102 of 1,115; L1407-1409; v5 P459)
+
+\section{Acknowledgements}
+We thank the reader of the trainee round (radiology) who prefers to remain anonymous, and the second radiologist of the specialist round. \toconfirm{name or anonymity of the second radiologist, as he or she prefers} This research received no specific grant from any funding agency in the public, commercial or not-for-profit sectors.
+% src: v6 07_backmatter.tex (acknowledgements; funding)
+
+\section{Author contributions}
+B.G.\ conceived and designed the study, wrote the software, built the benchmark, ran the analyses, made the figures and wrote the first draft. Y.C.\ contributed to the software and validated the analyses. J.C.\ read images in the trainee round. M.S.M.\ read images in the specialist round (radiology). S.C.G.\ read images in the specialist round (gastroenterology). All authors reviewed and edited the manuscript and approved the final version.
+% src: v6 07_backmatter.tex (CRediT statement)
+
+\section{Competing interests}
+B.G.\ and Y.C.\ are employed as AI engineers in industry; this work was done independently, outside their employment, and received no funding, data, computing or other resources from their employer. M.S.M.\ declares no competing interests. \toconfirm{J.C.\ and S.C.G.: any industry or advisory relationships; state any family relationship between authors}
+% src: v6 07_backmatter.tex; M.S.M.: her reply of December 2026 (no competing interests)
+
+\section{Use of AI tools}
+\toconfirm{statement for the authors to confirm or correct, as the journal asks for an accurate account in Methods:} During the preparation of this work the authors used an AI assistant to help write and check analysis code, to draft and edit text, and to prepare figures and tables. The authors reviewed and edited all of this material and take full responsibility for the content of the publication.
+% src: v6 07_backmatter.tex (generative AI statement, to be confirmed by the authors)

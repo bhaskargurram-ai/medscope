@@ -1,0 +1,79 @@
+\documentclass[11pt]{article}
+% Supplementary Information for the npj Digital Medicine manuscript (main.tex).
+% Order and limits follow docs/NPJ_DM_REQUIREMENTS.md and docs/NPJ_STYLE_PATTERNS.md.
+% Build: ./build.sh  (main and supplement reference each other's labels through xr-hyper)
+
+\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,adjustbox,multirow}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage[numbers,square,sort&compress]{natbib}
+\definecolor{linkblue}{HTML}{335A8A}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+\externaldocument{main}
+\usepackage{url}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries\sffamily}{Supplementary Note \thesection:}{0.5em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\sffamily}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\setcounter{secnumdepth}{2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{nosep,leftmargin=*}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\captionsetup[figure]{name=Supplementary Fig.}\captionsetup[table]{name=Supplementary Table}
+
+% --- names, fixed once (never typed by hand in the sections) ---
+\newcommand{\ms}{\texttt{MedScope-4B}}          % counterfactual training only; the primary model
+\newcommand{\msp}{\texttt{MedScope-4B-P}}       % plus pneumothorax films in every stage (post hoc remedy)
+\newcommand{\msn}{\texttt{MedScope-4B-N}}       % plus unedited (natural) training images
+\newcommand{\base}{\texttt{Qwen3.5-4B}}         % the base model, not fine-tuned
+\newcommand{\gem}{\texttt{gemini-4-argon}}
+\newcommand{\opus}{\texttt{claude-opus-5-5}}
+\newcommand{\gpt}{\texttt{gpt-6-astra}}
+\newcommand{\toconfirm}[1]{\textcolor{red}{\textbf{[To confirm: #1]}}}
+\newcommand{\ci}[2]{[#1,\,#2]}                  % 95% interval
+\newcommand{\secref}[1]{main-text section \textit{\nameref{#1}}}   % main-text sections are not numbered: cite by heading
+\newcommand{\snote}[1]{Supplementary Note~\ref{#1}}
+
+\begin{document}
+\begin{center}
+{\sffamily\bfseries\Large Supplementary Information\par}
+\vspace{6pt}
+{\sffamily Medical vision-language models keep reporting lesions that have been erased from the image\par}
+\vspace{4pt}
+{\small Bhaskar Gurram, Yoshitha Challagulla, Jyothirmaye Challagulla, Mina S. Makary and Samir C. Grover\par}
+\end{center}
+\vspace{6pt}
+\noindent Shares are given as percentages and differences between shares in percentage points; ESG (evidence sensitivity gap), natural ESG, the Youden index, net utility and AUC (area under the receiver operating characteristic curve) are on their own scales. Figures and tables without ``Supplementary'' are those of the main text.
+
+\tableofcontents
+\clearpage
+\setstretch{1.1}
+\input{sections/supp_0_overview}
+\clearpage
+\input{sections/supp_a_plan_methods}
+\clearpage
+\input{sections/supp_b_results_a}
+\clearpage
+\input{sections/supp_c_results_b}
+\clearpage
+\input{sections/supp_e_replication}
+\clearpage
+\input{sections/supp_d_checklist}
+
+\renewcommand{\refname}{Supplementary References}
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

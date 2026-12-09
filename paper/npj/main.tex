@@ -1,0 +1,66 @@
+\documentclass[11pt]{article}
+% Manuscript for npj Digital Medicine (Article). Main text; the Supplementary Information is supplementary.tex.
+% Order and limits follow docs/NPJ_DM_REQUIREMENTS.md and docs/NPJ_STYLE_PATTERNS.md.
+% Build: ./build.sh  (main and supplement reference each other's labels through xr-hyper)
+
+\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,adjustbox,multirow}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage[running]{lineno}
+\usepackage[numbers,super,sort&compress]{natbib}
+\definecolor{linkblue}{HTML}{335A8A}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+\externaldocument{supplementary}
+\usepackage{url}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries\sffamily}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\sffamily}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\setcounter{secnumdepth}{0}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{nosep,leftmargin=*}
+\setlength{\emergencystretch}{2.5em}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\captionsetup[figure]{name=Fig.}
+
+% --- names, fixed once (never typed by hand in the sections) ---
+\newcommand{\ms}{\texttt{MedScope-4B}}          % counterfactual training only; the primary model
+\newcommand{\msp}{\texttt{MedScope-4B-P}}       % plus pneumothorax films in every stage (post hoc remedy)
+\newcommand{\msn}{\texttt{MedScope-4B-N}}       % plus unedited (natural) training images
+\newcommand{\base}{\texttt{Qwen3.5-4B}}         % the base model, not fine-tuned
+\newcommand{\gem}{\texttt{gemini-4-argon}}
+\newcommand{\opus}{\texttt{claude-opus-5-5}}
+\newcommand{\gpt}{\texttt{gpt-6-astra}}
+\newcommand{\toconfirm}[1]{\textcolor{red}{\textbf{[To confirm: #1]}}}
+\newcommand{\ci}[2]{[#1,\,#2]}                  % 95% interval
+\newcommand{\secref}[1]{\textit{\nameref{#1}}}   % sections are not numbered in this journal: cite by heading
+\newcommand{\snote}[1]{Supplementary Note~\ref{#1}}
+
+\begin{document}
+\input{sections/00_title_abstract}
+\setstretch{1.5}
+\linenumbers
+\input{sections/01_introduction}
+\input{sections/02_results}
+\input{sections/03_discussion}
+\input{sections/04_methods}
+\nolinenumbers
+\setstretch{1.15}
+\input{sections/05_backmatter}
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\end{document}

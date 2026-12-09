@@ -1,0 +1,12 @@
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.toc
+*.synctex.gz
+main.pdf
+supplementary.pdf
+figures/*.aux
+figures/*.log
+figures/__pycache__/

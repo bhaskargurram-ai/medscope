@@ -1,0 +1,91 @@
+% ===================== Supplementary Note 1: study overview, prior work, trained models =====================
+% Tables tab:overview, tab:related and tab:models were in the main text of paper/v6 (03_methods.tex, 02_related.tex);
+% the prior-work text is v6 section 2, unchanged apart from cross-references. Sources are named in v6.
+\section{Study overview, prior work and trained models}\label{sec:s_overview}
+
+Supplementary Table~\ref{tab:overview} lists the questions of the study in the order of the Results, with the design element and the test data that answer each; every analysis with its status, decision rule and outcome is in Supplementary Tables~\ref{tab:s_overview} and~\ref{tab:s_plan}.
+
+\begin{table}[!htbp]
+\caption{Overview of the study, in the order of the Results. Each row gives a question, the design element that answers it, the test data and the section that reports it. Every analysis, with its status (pre-specified, descriptive or post hoc), its decision rule and its outcome, is listed in Supplementary Tables~\ref{tab:s_overview} and~\ref{tab:s_plan}. Comparison models: the nine models called through their providers' interfaces; reference models: \gem, \opus{} and \gpt{} (\secref{subsec:models}). ESG: evidence sensitivity gap.}
+\label{tab:overview}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}L{0.24\textwidth}L{0.29\textwidth}L{0.24\textwidth}L{0.19\textwidth}@{}}
+\toprule
+\textbf{Question} & \textbf{Design element} & \textbf{Test data} & \textbf{Results section} \\
+\midrule
+Do the answers of the comparison models persist after the lesion region is erased? & Erased image against matched control edit; unedited lesion-free and blank images; question type; prompting conditions & Main test: 507 cases (219 with a lesion), 1,115 views & \secref{subsec:res_main} \\
+Do physicians still report the finding on erased images? & Readers without labels: a specialist round (two radiologists, a gastroenterologist), one earlier trainee round; model answers on reader-accepted erasures & 212 and 128 main-test images & \secref{subsec:res_readers} \\
+Does training on counterfactual views change the answers, and do other designs do better? & \ms; first-stage models with and without counterfactual views over three seeds and on a second base model; seventeen alternative designs and 270 decision rules & Main test; validation set; tools not used in training; fresh external set & \secref{subsec:res_trained}, \secref{subsec:res_designs} \\
+Is the result of \ms{} explained by detection of the edit? & Matched control edit; tools not used in training; edit-site control and partial erasures; low-visibility erasures & Main test (125 to 219 lesion cases); validation lesions & \secref{subsec:res_alternatives} \\
+Does it hold on data not used in training? & \ms{} run once on each set; \msp{} (post hoc) for pneumothorax & External datasets (169 cases); fresh internal (76); fresh external (316); 200 new SIIM-ACR patients & \secref{subsec:res_external} \\
+Is the advantage robust to run-to-run variation of the reference models? & Two further runs of each reference model; 18 paired tests & Main test & \secref{subsec:res_replication} \\
+Do the results replicate on new sources? & Pre-registered hypotheses on persistence, training effect and detection cost & Replication: 260 cases from five sources not used before & \secref{subsec:res_replication} \\
+Does it hold on unedited same-patient pairs? & Polyp frame against polyp-free frame of the same video; \ms, and \msn{} (post hoc) & REAL-Colon: 103 pairs; LDPolypVideo: 116 pairs & \secref{subsec:res_pairs} \\
+What do unedited training images change on the other tests? & \msn{} (post hoc) on every earlier test set and on unedited chest films; three seeds & Main test; external datasets; fresh sets; 600 CheXthought and 200 SIIM-ACR films & \secref{subsec:res_nmodel} \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: v5 P620-622 (507, 219, 1,115, 169, 76, 316); facts E (212, 128); L1430 (103); L2067-2068 (116); L1964 (300 + 300 = 600 CheXthought films); L1370 (200 SIIM-ACR); L700, L761-763 (125 cases); count of seventeen designs: 05_results_b.tex subsec:res_designs (twelve + three + two); L1184-1205 (270 rules)
+
+\subsection{Closest prior work}\label{sec:s_related}
+
+\textit{Changing the question.} Most tests of whether a VLM reports a finding that is absent change the question and leave the image as it is. POPE asks balanced yes/no questions about objects that are or are not in a photograph \citep{li2023pope}. ProbMed pairs each true question about a medical image with an adversarial question that names an invented finding or attribute, and scores the pair only when both answers are right \citep{yan2024probmed}. CARES, Med-HallMark and MedHEval grade answers or generated text about unaltered medical images over wider sets of properties \citep{xia2024cares,chen2024medhallmark,chang2024medheval}. \citet{jin2024hidden} had physicians read the rationales of one model and found flawed rationales behind many correct answers, most often in image comprehension. In all of these studies the image is held fixed, so a correct ``no'' cannot be attributed to the image.
+
+\textit{Changing the image.} A second group holds the question fixed and changes the whole image. MedVH replaces a chest radiograph with an unrelated image \citep{gu2024medvh}, and \citet{gu2025illusion} remove the image from multiple-choice cases or substitute one that fits another answer option. The closest work is that of \citet{lotfinia2026image}. They exchanged a chest radiograph for another patient's with the same or the opposite label, occluded the radiologist-marked region or an equal region elsewhere, and had radiologists read the same altered images. A language model given only the question scored $55.3\%$ on their pooled questions, above two multimodal systems. The authors state that their swaps are not minimal pairs, and that images which remove the finding and preserve the image statistics would be more faithful. Such paired edits exist for general images \citep{agarwal2020towards}: HallusionBench pairs an original with a hand-edited image for which the correct answer differs \citep{guan2024hallusionbench}. In medical imaging, RadEdit edits chest radiographs with a diffusion model to stress-test classifiers and segmentation models \citep{perez2024radedit}, and HEAL-MedVQA swaps the queried anatomical region of a chest radiograph \citep{healmedvqa2024}. Recent preprints replace the whole image \citep{zafar2026coral}, exchange tumour intensities between MRI sequences \citep{sun2026prive}, or build counterfactuals from image features or local perturbations \citep{huang2026medcap,lin2026medcausalx}. None of the studies that edit the image content (RadEdit and those listed after it in Supplementary Table~\ref{tab:related}) pairs a lesion-shaped erasure with an edit of the same shape and tool elsewhere in the same image, or reports an assessment of the edited images by clinicians.
+
+\textit{Training remedies.} Similar pairs have been used for training. MMedPO adds noise to lesion regions to build the rejected side of preference pairs \citep{zhu2024mmedpo}. Several methods train general VLMs on minimal-pair or contrasting images with preference optimisation \citep{svco2024,wu2025empo,jiang2025mfpo,rafailov2023dpo}, and CORAL penalises answers that stay the same when the image is replaced \citep{zafar2026coral}. These methods are evaluated by accuracy, or by the rate of unsupported statements, on benchmarks of unaltered images. Such measures do not separate answering ``absent'' more often from answering ``absent'' when the finding is absent. A matched control edit does, because a model that answers ``absent'' more often also does so when the lesion is intact. The present study applies this control to a trained model and to the models it is compared with, and adds a test on unedited image pairs.
+
+\begin{table}[!htbp]
+\caption{Design features of the closest prior work and of this study, taken from the published descriptions. Yes: the feature is present. Partly: present in the restricted form given in the note. No: absent. --: not applicable. Not stated: not stated in the sources consulted. Works are ordered as in the text.}
+\label{tab:related}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{0.27\textwidth}*{7}{>{\centering\arraybackslash}p{0.088\textwidth}}@{}}
+\toprule
+\textbf{Study} & \textbf{Medical images} & \textbf{Image varied, question fixed} & \textbf{Edit confined to the finding} & \textbf{Matched control edit} & \textbf{Altered images assessed by clinicians} & \textbf{Unedited same-patient pairs} & \textbf{Trained remedy} \\
+\midrule
+ProbMed \citep{yan2024probmed} & Yes & No & -- & -- & -- & No & No \\
+MedVH \citep{gu2024medvh} & Yes & Yes$^{a}$ & No & No & No & No & No \\
+\citet{gu2025illusion} & Yes & Yes$^{a}$ & No & No & Yes$^{b}$ & No & No \\
+\citet{lotfinia2026image} & Yes & Yes & Partly$^{c}$ & Yes$^{d}$ & Yes & No$^{e}$ & No \\
+HallusionBench \citep{guan2024hallusionbench} & No & Yes & Partly$^{f}$ & No & -- & No & No \\
+RadEdit \citep{perez2024radedit} & Yes & Yes$^{g}$ & Yes & No & No & No & No \\
+HEAL-MedVQA \citep{healmedvqa2024} & Yes & Yes & Partly$^{h}$ & No & No & Not stated & Yes \\
+PriVE-Bench \citep{sun2026prive} & Partly$^{i}$ & Yes & Partly$^{i}$ & No & No & Not stated & Not stated \\
+MMedPO \citep{zhu2024mmedpo} & Yes & No$^{j}$ & Partly$^{j}$ & No & No & Not stated & Yes \\
+CORAL \citep{zafar2026coral} & Yes & Yes$^{a}$ & No & No & No & Not stated & Yes \\
+\midrule
+This study & Yes & Yes & Yes & Yes & Partly$^{k}$ & Yes$^{l}$ & Yes \\
+\bottomrule
+\multicolumn{8}{@{}p{0.97\textwidth}@{}}{$^{a}$\,The whole image is removed or replaced. $^{b}$\,Clinicians verified that each substituted image supported the new answer. $^{c}$\,The radiologist-marked region is occluded, not removed. $^{d}$\,An equal region occluded elsewhere, and a swap with a radiograph of the same label. $^{e}$\,Swaps use unedited radiographs of other patients. $^{f}$\,Hand edits of general images (charts, maps, illusions). $^{g}$\,Classification and segmentation models; no questions are asked. $^{h}$\,The queried anatomical region is swapped in from another radiograph. $^{i}$\,One of five domains is medical: tumour-region intensities exchanged between MRI sequences. $^{j}$\,Noise in lesion regions, used to build training pairs; evaluation uses unaltered images. $^{k}$\,Two trainee physicians (all imaging types), a board-certified radiologist and a board-certified gastroenterologist (\secref{subsec:res_readers}). $^{l}$\,Colonoscopy frames, and chest X-ray follow-up pairs as a secondary analysis; the pneumothorax films are unedited but not paired by patient.} \\
+\end{tabular}
+\end{table}
+% src: group3 notes, section "How the closest prior work describes itself" (ProbMed, MedVH, The Illusion of Readiness, Lotfinia et al., HallusionBench); group2 notes section 8 (RadEdit); v5 P423-447 (table of closest work: control and reader columns for HEAL-MedVQA, RadEdit, MMedPO, CORAL, PriVE-Bench). Cells that neither source supports are "Not stated". The column on editing tools not used in training was dropped (only this study could fill it).
+
+\subsection{Trained models}
+
+\begin{table}[!htbp]
+\caption{The three trained models named in the text. Each is described by the question it tests and what its training adds; \ms{} is the primary model. Variants tested on the way to \msn{} are in Supplementary Table~\ref{tab:s_models}.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}L{0.23\columnwidth}L{0.44\columnwidth}L{0.27\columnwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Question; what its training adds} & \textbf{Status} \\
+\midrule
+\ms & What does training on counterfactual views change? \base{} with an adapter, trained in three stages on erased, control-edited, lesion-free and degraded views & Primary; training, selection rule and tests fixed before its training data were built \\
+\addlinespace
+\msp & Do pneumothorax films restore pneumothorax detection? Films of 150 patients with and 150 without pneumothorax (SIIM-ACR) added to every stage & Post hoc; validation rule fixed before its test results \\
+\addlinespace
+\msn & Do unedited training images bring detection on unedited images? \msp{} with 1,727 polyp and 1,881 polyp-free REAL-Colon frames, and 1,500 CheXthought films with and 1,500 without pneumothorax, added to the last stage & Post hoc; training mix and tests fixed before it was trained \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: facts A; L1368-1382 (MedScope-4B-P); L1512-1513 (1,727 and 1,881 frames); L1964 (1,500 + 1,500 CheXthought training films); L2046-2076 (MedScope-4B-N, Amendment 9 before training)

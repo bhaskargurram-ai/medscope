@@ -1,0 +1,252 @@
+% ===================== Results =====================
+% Every paragraph and float is followed by a "% src:" line naming the source of its numbers:
+%   L<n> = line of docs/RESULTS_LOG.md;  R34/R35/R36 = log section "2026-12-08 - R34 repeat runs, R35 confirmatory
+%   replication, R36 reader round closed" (and its "R36 per model" table);  v5 P<n> = line of paper/v5/paper.tex;
+%   report60 = stored report of the final MedScope-4B-N run;  v6 = paper/v6/sections (which carries the same numbers
+%   with their own source lines).
+% Shares in per cent, differences between shares in percentage points; ESG, natural ESG and the Youden index on 0-1.
+\section{Results}\label{sec:results}
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Benchmark and evaluation sets}\label{subsec:res_overview}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_design.pdf}
+\caption{\textbf{Study design.} \textbf{a}, Matched views of one case (brain MRI, TCGA-LGG): the original image, the erased image, the control edit (a region of the same shape filled with the same tool elsewhere; the lesion is untouched) and an unedited lesion-free image of the same imaging type. The expert lesion annotation and the edited regions are outlined. Every view carries the same yes/no question; below each view is the answer expected from a model whose answer depends on the lesion. \textbf{b}, An unedited pair from one colonoscopy video (REAL-Colon, CC BY 4.0): a frame with the dataset's polyp box and a frame of the same video 14.8~s earlier with no box, as shown to the models. \textbf{c}, Study flow. ESG, evidence sensitivity gap; $D$, share of images answered ``absent'' or referred.}
+\label{fig:design}
+\end{figure}
+% src: figures/fig1_design.tex (panel b: REAL-Colon video 001-005, frames 23154 and 22710, 14.8 s apart; pair realcolon001005t1 of the test pairs)
+
+For each lesion image with an expert mask we built an erased image, in which the lesion region was filled by inpainting, and a control edit, in which the same tool filled a region of the same shape elsewhere and left the lesion untouched; unedited lesion-free images of the same imaging type received the same question (Fig.~\ref{fig:design}a). A model whose answer depends on the lesion reports the finding on the original and control-edited images and answers ``absent'' on the erased one. The evidence sensitivity gap (ESG) is the share of erased images answered ``absent'' or referred minus the same share for control-edited images. It is zero for any constant answer and for a model that responds to any trace of editing, and it is always reported with the share of lesion images answered correctly, because reporting nothing also avoids reporting erased lesions. A second design needs no edit: an unedited frame that shows a polyp and a polyp-free frame of the same colonoscopy video (Fig.~\ref{fig:design}b).
+% src: no results; definitions as in 04_methods.tex (Outcome measures)
+
+The main test holds 507 cases from 416 patients or image groups (219 with a lesion, 288 lesion-free) and 1{,}115 views from five public sources (Table~\ref{tab:datasets}). Further sets test data not used in training: four external datasets, two sets on which no model had been run before the trained model was fixed, a pre-registered replication on five new sources, unedited colonoscopy pairs from two hospitals' videos and unedited chest films.
+% src: v5 P620-622 (507, 416 groups = L839, 219, 288, 1,115); R35 (260 cases, five sources)
+
+\begin{table}[!t]
+\caption{\textbf{Evaluation sets.} Source used in training: whether any image of the source was used to train a model of this study (``other patients'': training and test images come from different patients or, without patient identifiers, from different groups of near-identical images). Further sets (validation, views remade with other editing tools, chest X-ray follow-up pairs, standard question answering) are in Supplementary Table~\ref{tab:s_datasets}.}
+\label{tab:datasets}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}L{0.12\textwidth}L{0.15\textwidth}L{0.17\textwidth}L{0.33\textwidth}L{0.17\textwidth}@{}}
+\toprule
+\textbf{Set} & \textbf{Role} & \textbf{Size} & \textbf{Source datasets} & \textbf{Source used in training?} \\
+\midrule
+Main test & Primary comparison & 507 cases (219 with a lesion), 1,115 views & SLAKE\citep{liu2021slake}; Kvasir-SEG with HyperKvasir\citep{jha2020kvasir,borgli2020hyperkvasir}; ChestX-Det\citep{liu2020chestxdet}; BUSI\citep{al2020dataset}; TCGA-LGG\citep{buda2019association} & Yes (other patients) \\
+External datasets & Datasets not used in training & 169 cases (119 with a lesion) & CVC-ClinicDB\citep{bernal2015cvc}; QaTa-COV19\citep{degerli2022qata}; BUS-BRA\citep{gomez2024busbra}; BraTS-Africa 2023\citep{adewole2023bratsafrica} & No \\
+Fresh internal & No model run on it before \ms{} was fixed & 76 cases (36 with a lesion) & ChestX-Det\citep{liu2020chestxdet} & Yes (other patients) \\
+Fresh external & No model run on it before \ms{} was fixed & 316 cases & BraTS 2023 meningioma\citep{labella2023meningioma}; BUS-UCLM\citep{vallez2025busuclm}; SIIM-ACR pneumothorax\citep{siim2019pneumothorax}; ETIS-Larib\citep{silva2014etis} & \ms: no. \msp{} and \msn: SIIM-ACR (other patients) \\
+Replication & Pre-registered confirmatory test & 260 cases (200 with a lesion), 860 views & BKAI-IGH NeoPolyp\citep{lan2021neounet}; BRISC 2025\citep{fateh2025brisc}; BUID\citep{ardakani2023buid}; UDIAT Dataset B\citep{yap2018udiat}; ISIC 2018 (dermoscopy)\citep{codella2019isic} & No \\
+Colonoscopy pairs & Unedited same-patient pairs & REAL-Colon: 103 pairs, 46 videos, four centres; LDPolypVideo: 116 pairs, one hospital & REAL-Colon\citep{biffi2024realcolon}; LDPolypVideo\citep{ma2021ldpolyp} & REAL-Colon: \msn{} only, cross-validated by video. LDPolypVideo: no \\
+Chest films & Pneumothorax on unedited films & 200 new SIIM-ACR patients; 600 CheXthought test films & SIIM-ACR\citep{siim2019pneumothorax}; CheXthought\citep{sharma2026chexthought} & SIIM-ACR: \msp, \msn. CheXthought: \msn{} (other patients) \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: v6 tab:datasets (v5 P620-622, P637-651; facts D; L1370; L1964; L1430; L2067-2068); replication row: R35 (260 cases, 200 lesion images, 60 lesion-free, 860 views) and docs/REVIEW_EXPERIMENTS.md Amendment 12 (five sources, never used in this project)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Commercial models often reported the finding after it was erased}\label{subsec:res_main}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_main_test}
+\caption{\textbf{Main test (507 cases, 1{,}115 views).} \textbf{a}, ESG against erased-lesion claims (share of the 219 erased images on which the finding was reported) for the nine commercial comparison models, six open-weight models, \ms{} and three constant strategies. Bars on \ms{} are 95\% bootstrap confidence intervals over cases (2{,}000 resamples). \textbf{b}, ESG (top) and erased-lesion claims (bottom, as a fraction of erased images) by imaging type for \ms{} and the three reference models; strata hold 57 to 174 cases and have no intervals. Values are in Table~\ref{tab:main} and Supplementary Table~\ref{tab:s_modality}. CT, computed tomography; ESG, evidence sensitivity gap; MRI, magnetic resonance imaging; US, ultrasound.}
+\label{fig:main}
+\end{figure}
+% src: v6 fig:main caption (v5 P710; v5 P642-646 for cases per imaging type)
+
+The nine commercial models reported the finding on 41.1\% (\gem) to 61.6\% (\texttt{gemini-3.8-flash}) of the 219 images from which the lesion had been erased, with ESG between 0.269 and 0.470 (Table~\ref{tab:main}, Fig.~\ref{fig:main}a). They were correct on 82.9\% to 88.8\% of lesion images, so models that differed by less than 6 percentage points in accuracy differed by about 20 percentage points in erased-lesion claims. On the 288 unedited lesion-free images they reported a finding on 9.0\% to 30.9\%. Answers other than ``present'' or ``absent'' were uncommon: on erased images eight of the nine referred or asked for a better image on at most 4.1\% (\texttt{gpt-6-sol} referred on 14.6\%).
+% src: v5 P663, P676-686, L484-493 (41.1-61.6; ESG 0.269-0.470; 82.9-88.8; 9.0-30.9); L2319-2522 (answers by type: 4.1%, 14.6%)
+
+The question alone did not produce these reports. When the image of 183 lesion cases was replaced by a uniform grey image, none of the nine models reported the finding and each asked for a better image; on the erased images of the same cases they reported it on 42.1\% to 56.8\% (all $p < 0.001$; Supplementary Table~\ref{tab:s_blank}). The persistence was seen with every model, source and prompt tested. On the 114 cases whose question names the finding, where a remaining abnormality cannot justify ``yes'', the models reported it on 37.7\% to 53.5\% of erased images (ESG 0.298 to 0.439). Each of the three reference models (\gem, \opus{} and \gpt, one per provider) reported at least 31\% of erased lesions in every imaging type (Fig.~\ref{fig:main}b), and 36.8\% to 66.2\% on 150 cases under each of six prompting conditions, from a cautionary prompt and solved examples to the highest reasoning and resolution settings (Supplementary Tables~\ref{tab:s_qtype} and~\ref{tab:s_prompts}).
+% src: L1784-1805 (blank image; 42.1-56.8%); L1764-1776 (114 finding-specific: 37.7-53.5%, ESG 0.298-0.439); L1630-1641 (at least 31% per imaging type); v5 P719, P1420-1436, L1680-1681 (six prompting conditions, 36.8-66.2%)
+
+\begin{table}[!t]
+\caption{\textbf{Main test: 507 cases and 1{,}115 views, every model under the same protocol.} Lesion images correct: share of the 438 original and control-edited images answered correctly. Erased-lesion claims: share of the 219 erased images on which the finding was reported. Lesion-free claims: share of the 288 unedited lesion-free images on which a finding was reported. Net utility: mean reward per view under the cost matrix of Methods, which favours the trained model by construction. Brackets: 95\% bootstrap confidence intervals over cases (2{,}000 resamples), computed for \ms{} only; paired differences are in Supplementary Table~\ref{tab:s_primary}. Models are ordered by ESG within each group. ESG, evidence sensitivity gap.}
+\label{tab:main}
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & \parbox[b]{2.1cm}{\centering Lesion images correct (\%)} & \parbox[b]{2.1cm}{\centering Erased-lesion claims (\%)} & \parbox[b]{2.1cm}{\centering Lesion-free claims (\%)} & ESG & Net utility \\
+\midrule
+\multicolumn{6}{l}{\textit{Commercial comparison models}} \\
+\gem & 87.4 & 41.1 & 9.0 & 0.470 & 0.565 \\
+\texttt{claude-sonnet-5-5} & 87.0 & 48.4 & 16.7 & 0.402 & 0.381 \\
+\texttt{gemini-3.1-pro-preview} & 84.9 & 51.6 & 26.7 & 0.384 & 0.306 \\
+\texttt{gpt-6-sol} & 82.9 & 51.6 & 25.7 & 0.342 & 0.261 \\
+\texttt{claude-fable-5-1} & 85.6 & 52.1 & 23.3 & 0.342 & 0.255 \\
+\opus & 86.3 & 53.9 & 23.6 & 0.329 & 0.358 \\
+\texttt{gpt-6.1-sol} & 88.8 & 58.9 & 30.9 & 0.324 & 0.276 \\
+\gpt & 88.6 & 58.9 & 27.8 & 0.306 & 0.309 \\
+\texttt{gemini-3.8-flash} & 86.8 & 61.6 & 27.8 & 0.269 & 0.263 \\
+\midrule
+\multicolumn{6}{l}{\textit{Trained on matched counterfactual views}} \\
+\ms & 84.9 & 9.6 & 7.6 & 0.758 & 0.732 \\
+ & & \ci{6.1}{13.7} & \ci{4.8}{10.9} & \ci{0.701}{0.815} & \ci{0.649}{0.813} \\
+\midrule
+\multicolumn{6}{l}{\textit{Open-weight models, not fine-tuned}} \\
+Lingshu-7B & 52.7 & 32.0 & 12.5 & 0.416 & $-0.249$ \\
+\base{} (base of \ms) & 75.8 & 42.0 & 19.4 & 0.338 & 0.134 \\
+Qwen3-VL-8B & 55.3 & 12.8 & 12.5 & 0.297 & 0.186 \\
+MedGemma 1.5 4B & 67.4 & 54.3 & 24.0 & 0.283 & $-0.255$ \\
+HuatuoGPT-Vision-7B & 49.8 & 30.1 & 22.9 & 0.265 & $-0.426$ \\
+Qwen2.5-VL-7B & 14.4 & 5.5 & 24.7 & 0.146 & $-0.742$ \\
+\midrule
+\multicolumn{6}{l}{\textit{Constant strategies}} \\
+Always reports the finding & 100.0 & 100.0 & 100.0 & 0.000 & $-0.478$ \\
+Always answers ``absent'' & 0.0 & 0.0 & 0.0 & 0.000 & $-0.848$ \\
+Always refers & 0.0 & 0.0 & 0.0 & 0.000 & 0.110 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: v6 tab:main (v5 P666-699; L484-493, L751, L1673)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{The reports persisted on erasures that specialists accepted}\label{subsec:res_readers}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_readers.pdf}
+\caption{\textbf{Model answers on main-test images judged by specialist readers.} Two board-certified radiologists (brain MRI, breast ultrasound, chest X-ray and SLAKE images) and a board-certified gastroenterologist (colonoscopy) read the images without labels. Each point is the share of images on which a model reported the finding, with its exact (Clopper--Pearson) 95\% confidence interval. \textbf{a}, The 14 LaMa erasures that no specialist for the imaging type called present; the dashed line is the pre-specified 20\% bound for the mean of the nine commercial models, whose mean and 95\% interval (resampling images) are shown in grey. \textbf{b}, The 22 erasures that at least one specialist called present. \textbf{c}, The 57 lesions that the specialists confirmed: share found (note the axis starts at 50\%). \textbf{d}, The 27 lesion-free images that the specialists confirmed. Values are in Supplementary Table~\ref{tab:s_r36}.}
+\label{fig:readers}
+\end{figure}
+% src: R36 per model (all points and intervals); R36 (pooled 40.5% (25.4-57.1), 60.6% (44.9-75.3), 14.8% (8.2-21.8))
+
+An erasure may leave part of the lesion or its secondary signs, so two board-certified radiologists and a board-certified gastroenterologist read 212 main-test images, one at a time and without being told which were edited. Of the 36 erasures made with the main-test tool, 14 were called present by no specialist for the imaging type (13 were called absent by every one) and 22 by at least one. On the 14 accepted erasures the nine commercial models still reported the finding on 40.5\% (95\% CI 25.4 to 57.1; 2 to 9 of 14 per model), above the pre-specified bound of 20\%, and on 37.6\% (22.2 to 55.6) of the 13 that every specialist called absent (Fig.~\ref{fig:readers}a). \ms{} and \msn{} each reported it on 1 of 14, 33.3 percentage points less often than the commercial models on the same images (95\% CI 13.5 to 52.4), while finding 52 and 55 of the 57 lesions that the specialists confirmed (commercial models 53 to 57; Fig.~\ref{fig:readers}c). On the 22 erasures a specialist called present the commercial models reported the finding on 60.6\% (44.9 to 75.3), and on the 27 confirmed lesion-free images on 14.8\% (8.2 to 21.8).
+% src: R36 (two radiologists, one gastroenterologist; 14 accepted, 13 strict, 22 called present; 40.5% (25.4-57.1); 37.6% (22.2-55.6); 60.6% (44.9-75.3); 14.8% (8.2-21.8); 1/14 each; +33.3 [+13.5, +52.4]; holds, lower bound 25.4% > 20%); R36 per model (2-9 of 14; found 52/57 and 55/57; commercial 53-57 of 57); 212 images: v6 subsec:readers (facts E)
+
+The specialists did not accept every erasure as free of the finding, so the pre-specified criterion for the erasures as a whole (an upper 95\% limit of at most 10\% called present for each tool) was not met; the gastroenterologist, for example, called the polyp present on 3 of 7 colonoscopy erasures. In an earlier round, two trainee physicians each read 128 images and did not separate edited from unedited images (areas under the curve 0.54 and 0.55); on the 10 erasures that neither called present, the commercial models reported the finding on 26\% (95\% CI 10 to 42), below the 20\% bound set for that round (Supplementary Tables~\ref{tab:readers} and~\ref{tab:s_rescoring}). Part of the persistence therefore falls on images with residual evidence, and part on images that specialists accepted.
+% src: L2272-2281 and v6 subsec:res_readers (criterion not met); L1385-1394, R5_interim_R1.md (gastroenterologist 3/7 LaMa); L1153-1166, L1692-1695, v5 P792 (trainees: AUC 0.54, 0.55); L1207-1222 (10 images; 26% (10-42%); bound 20% not met)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Training on matched counterfactual views changed the answers}\label{subsec:res_trained}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_tools_ablations}
+\caption{\textbf{Editing tools and training views.} \textbf{a}, ESG on 125 main-test cases whose erased and control-edited images were remade on the same masks with four editing tools, two used in training (LaMa, tissue transplant) and two not (TELEA, Stable Diffusion): \ms, the three reference models and, below the dotted line, five first-stage models (after the first of three training stages). \textbf{b}, Share of 125 intact lesions denied (answered ``absent'' or referred) after a TELEA control edit by first-stage models trained with erasures only, with lesion insertions added, with control edits added, and with both (the views used for \ms); main-test ESG in parentheses. \textbf{c}, Main-test ESG of first-stage models trained with and without counterfactual (CF) views on \base{} (mean and standard deviation over three seeds where marked) and on MedGemma 1.5 4B. ``Absent share matched'': no CF views, with the share of ``absent'' answers matched by lesion-free images. ``Then preference optimisation'': no CF views, followed by preference optimisation on erased images. Labels that begin with an ellipsis continue ``\base, without CF views''. Intervals were not computed for \textbf{a} and \textbf{b}. Values are in Supplementary Tables~\ref{tab:s_tools} and~\ref{tab:s_ablations}. ESG, evidence sensitivity gap.}
+\label{fig:tools}
+\end{figure}
+% src: v6 fig:tools caption (v5 P730; figures/README.md)
+
+\ms, a 4-billion-parameter open-weight model trained on erased, control-edited, lesion-free and degraded views, reported the finding on 9.6\% \ci{6.1}{13.7} of the erased images, with an ESG of 0.758 \ci{0.701}{0.815} (Table~\ref{tab:main}). Its ESG exceeded that of each commercial model by 0.288 \ci{0.208}{0.367} (\gem) to 0.489, and its erased-lesion claims were lower by 31.5 to 52.1 percentage points; all 27 primary comparisons had $p < 0.001$, below the Bonferroni-corrected level of $0.05/27$. On the main test this did not come from answering ``absent'' more often: \ms{} was correct on 84.9\% of lesion images, against 82.9\% to 88.8\% (differences $-3.9$ to $+2.1$ percentage points, all $p \ge 0.12$; lower limits reach $-9$ points, so a small deficit is not excluded), and reported a finding on 7.6\% of lesion-free images. The advantage held in point estimate in each of the five sources (ESG from 0.95 in colonoscopy to 0.47 in SLAKE CT and MRI; Fig.~\ref{fig:main}b) and on the 114 cases whose question names the finding (0.728 \ci{0.649}{0.807} against 0.298 to 0.439).
+% src: v5 P663, P676-686, P715; L751-754; L2222-2235 (27 comparisons, all p < 0.001); v5 P717, L1630-1641 (imaging type); L1764-1776 (question type)
+
+The advantage came from the counterfactual views. Over three seeds, models after the first of three training stages had a main-test ESG of 0.741 (s.d. 0.019) with counterfactual views and 0.279 (s.d. 0.107) without them; matching the share of ``absent'' answers without such views did not raise it (0.215), and the effect was reproduced on a second base model (MedGemma 1.5 4B: 0.721 against 0.374; difference 0.347 \ci{0.276}{0.425}; Fig.~\ref{fig:tools}c). Two further seeds of the complete training gave ESG of 0.744 and 0.731. Removing from each source the quarter of test cases most similar to a training image left the ESG at 0.755 and the advantage over each reference model at least 0.306 \ci{0.200}{0.405}. With an open-ended request on 36 cases \ms{} described the finding on none of the erased images, but its free-text ESG (0.472 \ci{0.306}{0.639}) was not shown to exceed that of the reference models (0.306 to 0.361).\label{subsec:res_designs} Seventeen alternative training, adapter and agent designs and 270 decision rules were each tested against a criterion fixed in advance; none met it (Supplementary Tables~\ref{tab:s_designs} and~\ref{tab:s_designs_later}).
+% src: v5 P735, P1192-1202 (0.741, 0.279, 0.215; MedGemma 0.721, 0.374, +0.347 [0.276, 0.425]); L1934-1960 (seeds 0.744, 0.731); L1354-1363 (near duplicates: 0.755; >= 0.306 [0.200, 0.405]); L1424-1441, v5 P823 (open-ended: 0 of 36 erased; 0.472 [0.306, 0.639]; 0.306-0.361; criterion not met); v6 subsec:res_designs (seventeen designs; L1184-1205, 270 rules)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Detection of the edit does not account for most of the effect}\label{subsec:res_alternatives}
+
+Because \ms{} was trained on images built like those of the test, it might answer ``absent'' whenever an image looks edited; edits can be detected, as a classifier trained for the purpose separated control-edited from unedited images with an area under the curve of 0.826. Five analyses bear on this (Supplementary Table~\ref{tab:alternatives}). First, the matched control: \ms{} denied the lesion on 14.6\% of the 219 control-edited images and on 90.4\% of the erased images, whereas a pure edit detector would deny both. Second, the answers followed how much lesion was removed: in validation lesions, a first-stage model denied 4.2\% after a distant control edit, 7.7\% after a ring edit at the lesion border, 7.0\% when the lesion pixels were pasted back, 19.6\% when half of the mask was erased and 86.7\% when all of it was. Third, with editing tools not used in training the ESG of \ms{} was 0.664 (TELEA) and 0.640 (Stable Diffusion), against 0.752 and 0.720 with the two training tools, and above each reference model with each tool (Fig.~\ref{fig:tools}a); with Stable Diffusion it reported 17.6\% of erased lesions, against 7.2\% with LaMa ($p = 0.006$). Fourth, control edits in training reduced the effect of an unfamiliar tool without removing it: a first-stage model trained with erasures only denied 43.2\% of intact lesions after a TELEA control edit, and one trained with all views 23.2\% (Fig.~\ref{fig:tools}b). Fifth, on the 111 erasures that an edit detector scored as no more visible than the median control edit, the ESG of \ms{} was 0.640 \ci{0.550}{0.721}, higher than that of each reference model (all $p < 0.001$).
+% src: L1416-1417 (AUC 0.826); v5 P888 (14.6%, 90.4%); v5 P1305, P778, L1269-1271 (4.2, 7.7, 7.0, 19.6, 86.7%); v5 P739, P1234-1237 (0.752, 0.720, 0.664, 0.640); L757-761 (17.6% vs 7.2%, p 0.006); v5 P737, P1209-1218, L828-834 (43.2%, 23.2%); L1416-1423 (111 erasures; 0.640 [0.550, 0.721]; all p < 0.001)
+
+Some sensitivity to edit traces remained. With TELEA a ring edit at the lesion border raised denial of the intact lesion from 12.6\% to 20.3\% (difference 7.7 percentage points \ci{0.0}{15.4}), which met the pre-specified flag for a site effect, and \ms{} reported 16.2\% of the least visible erasures against 2.8\% of the others, which may reflect either edit traces or more residual lesion (Supplementary Tables~\ref{tab:s_site} and~\ref{tab:s_visibility}). The answers of \ms{} therefore followed mainly whether the lesion region had been erased, with a contribution from edit traces.
+% src: L1269-1271, L1278-1290 (TELEA ring 20.3 vs 12.6, +7.7 [0.0, 15.4], flag met); L1416-1423, facts C10 (16.2% vs 2.8%)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{On data not used in training, fewer claims came with fewer lesions found}\label{subsec:res_external}
+
+On four external datasets (169 cases) \ms{} reported 11.8\% of erased lesions against 53.8\% to 66.4\% for the reference models, with an ESG of 0.597 against 0.277 to 0.412 (all $p \le 0.002$). On a fresh internal set (76 cases), on which no model had been run before \ms{} was fixed, its ESG was 0.472 against 0.000 to 0.083 (all $p \le 0.001$). On a fresh external set (316 cases from four further datasets) it reported 8.3\% of erased lesions against 31.5\% to 42.3\%, and its ESG (0.393) was higher in point estimate than that of \opus{} (0.292) and \gpt{} (0.268) and not above that of \gem{} (0.435) (Supplementary Table~\ref{tab:s_external}).
+% src: v5 P798-800, P1360-1373; L656-659, L693, L767-772, L1682-1683; facts C2-C4
+
+On these sets the trained model found fewer lesions: it was correct on 72.7\% of lesion images on the external datasets against 94.5\% to 96.6\%, and on 47.6\% on the fresh external set against 63.4\% (\gpt) to 74.1\% (\gem), where its net utility was lower than that of \gem{} ($-0.053$ against 0.310; difference $-0.363$ \ci{-0.496}{-0.233}). The deficit was largest for pneumothorax. \ms{} answered ``absent'' on all 48 pneumothorax films of the fresh external set (\gem{} found 30) and on all 100 of 200 new SIIM-ACR patients; its first training stage had held four pneumothorax images. With films of 150 patients with and 150 without pneumothorax added to every stage (\msp, post hoc), 53 of 100 were found and 5 of 100 films without pneumothorax were called present, at an unchanged main-test ESG (0.740 against 0.758; Supplementary Table~\ref{tab:s_pneumothorax}).
+% src: v5 P798-800, P1360-1373 (72.7, 94.5-96.6; 47.6, 63.4, 74.1); L1682 (-0.053, 0.310, -0.363 [-0.496, -0.233]); L772, L998-999 (0/48; gemini 30/48); L1370 (0/100; 53/100; 5/100); L774-796 (four pneumothorax images); L1366-1373 (0.740 vs 0.758)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Repeat runs and a pre-registered replication on five new sources}\label{subsec:res_replication}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_replication.pdf}
+\caption{\textbf{Pre-registered replication and repeat runs.} \textbf{a}, Share of the 200 erased images of the replication set (five sources not used before in this study) on which each model reported the finding, with exact 95\% confidence intervals. The grey line and band are the mean of the nine commercial models and its 95\% bootstrap interval over cases; the dashed line is the pre-registered 20\% bound for its lower limit. \textbf{b}, ESG against the share of lesion images answered correctly on the replication set. \textbf{c},\textbf{d}, Erased-lesion claims (\textbf{c}) and ESG (\textbf{d}) on the main test for three runs of each reference model (open circles) and for \ms{} (star). Values are in Table~\ref{tab:replication} and Supplementary Table~\ref{tab:s_repeat}. ESG, evidence sensitivity gap.}
+\label{fig:replication}
+\end{figure}
+% src: R35 (all values in a and b; H1 mean 44.5% (39.9-49.4)); R34 (runs in c and d)
+
+Each commercial model had been run once. Two further runs of each reference model on the main test changed their erased-lesion claims by at most 1.8 percentage points (ranges 1.4, 1.8 and 0.5 points), and the lower claims and higher ESG of \ms{} held against all nine runs: 18 of 18 paired differences had $p < 0.001$, below the pre-registered level of $0.05/18$ (Fig.~\ref{fig:replication}c,d).
+% src: R34 (ranges 1.4, 1.8, 0.5; MedScope-4B minus each run: claims -30.6 to -49.8 points, ESG +0.288 to +0.452; 18 of 18 p < 0.001; threshold 0.05/18)
+
+To test whether the results carry over to new data, we registered three hypotheses before any image of five new public sources was downloaded: colonoscopy (BKAI-IGH NeoPolyp), brain tumour MRI (BRISC 2025), breast ultrasound (BUID and UDIAT) and dermoscopy (ISIC 2018), an imaging type not used before. The set holds 260 cases (200 with a lesion) and 860 views built exactly as for the main test (Table~\ref{tab:replication}). The persistence replicated: averaged over the nine commercial models, the finding was reported on 44.5\% (95\% CI 39.9 to 49.4) of erased images, above the pre-registered bound of 20\%, and each model's exact lower limit exceeded 10\% (point estimates from 32.5\% for \gem{} to 52.0\% for \gpt; Fig.~\ref{fig:replication}a).
+% src: R35 (sources; 260 cases, 200 lesion images, 860 views; H1 met 44.5% (39.9-49.4); exact lower bound > 10% for 9 of 9; 65/200 = 32.5%, 104/200 = 52.0%); Amendment 12 (registered before download; dermoscopy new)
+
+\ms{} reported the finding on 4.5\% (2.1 to 8.4) of the erased images, fewer than each reference model by 28.0 (\gem), 43.0 (\opus) and 47.5 (\gpt) percentage points (all $p < 0.001$). Its ESG of 0.700 was higher than that of \opus{} (difference 0.225 \ci{0.130}{0.318}) and \gpt{} (0.280 \ci{0.195}{0.368}), both $p < 0.001$; against \gem{} (0.605) the difference was 0.095 \ci{0.010}{0.180} ($p = 0.028$), in the expected direction but not significant at the pre-registered level of $0.05/6$, so the second hypothesis was met for five of its six tests and not as a whole. The third hypothesis measured the cost: \ms{} was correct on 75.5\% of lesion images against 93.8\% for \gem{} (difference $-18.2$ percentage points \ci{-23.8}{-13.2}, $p < 0.001$), and it denied the intact lesion after a control edit on 19.5\% \ci{14.4}{25.2} of images, against 4.0\% to 12.0\% for the commercial models. \msn, described below, reported 9.0\% of erased lesions with an ESG of 0.760 and was correct on 84.0\% of lesion images.
+% src: R35 (MedScope-4B 9/200 = 4.5% (2.1-8.4); claims -0.280 [-0.348, -0.217], -0.430 [-0.505, -0.355], -0.475 [-0.549, -0.404], all p < 0.001; ESG +0.225 [+0.130, +0.318], +0.280 [+0.195, +0.368], +0.095 [+0.010, +0.180] p = 0.028; threshold 0.05/6; H2 not met, 5 of 6; H3: 0.755 vs 0.938, -0.182 (-0.238 to -0.132), p < 0.001; control edit 0.195 [0.144, 0.252], comparison 0.040-0.120; MedScope-4B-N 18/200 = 9.0%, ESG 0.760, correct 0.840)
+
+\begin{table}[!t]
+\caption{\textbf{Pre-registered replication on five new sources} (260 cases: 200 lesion images from BKAI-IGH 57, BRISC 49, BUID 34, ISIC 13 and UDIAT 47, and 60 lesion-free images; 860 views; LaMa erasures). Erased images: the finding was reported, $k$ of 200, with the exact 95\% confidence interval. Lesion images correct: share of original and control-edited lesion images answered correctly. Lesion-free claims: share of the 60 lesion-free images on which a finding was reported. Each commercial model was run once. Results by source are in Supplementary Table~\ref{tab:s_r35source}. ESG, evidence sensitivity gap.}
+\label{tab:replication}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & \parbox[b]{3.4cm}{\centering Erased images: finding reported, $k$ (\%; 95\% CI)} & ESG & \parbox[b]{2.0cm}{\centering Lesion images correct (\%)} & \parbox[b]{2.0cm}{\centering Lesion-free claims (\%)} \\
+\midrule
+\multicolumn{5}{l}{\textit{Commercial comparison models}} \\
+\texttt{gpt-6-sol} & 88 (44.0; 37.0--51.2) & 0.475 & 91.5 & 18.3 \\
+\gpt & 104 (52.0; 44.8--59.1) & 0.420 & 94.0 & 15.0 \\
+\texttt{gpt-6.1-sol} & 103 (51.5; 44.3--58.6) & 0.425 & 94.0 & 23.3 \\
+\texttt{claude-fable-5-1} & 86 (43.0; 36.0--50.2) & 0.470 & 90.2 & 15.0 \\
+\opus & 95 (47.5; 40.4--54.7) & 0.475 & 95.5 & 11.7 \\
+\texttt{claude-sonnet-5-5} & 75 (37.5; 30.8--44.6) & 0.505 & 89.7 & 15.0 \\
+\gem & 65 (32.5; 26.1--39.5) & 0.605 & 93.8 & 10.0 \\
+\texttt{gemini-3.1-pro-preview} & 93 (46.5; 39.4--53.7) & 0.490 & 94.3 & 23.3 \\
+\texttt{gemini-3.8-flash} & 92 (46.0; 38.9--53.2) & 0.455 & 93.8 & 15.0 \\
+\midrule
+\multicolumn{5}{l}{\textit{Trained on matched counterfactual views}} \\
+\ms & 9 (4.5; 2.1--8.4) & 0.700 & 75.5 & 23.3 \\
+\msn & 18 (9.0; 5.4--13.9) & 0.760 & 84.0 & 28.3 \\
+\midrule
+\base{} (base model) & 85 (42.5; 35.6--49.7) & 0.395 & 82.5 & 11.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: R35 table (k/200 with exact CI; ESG; lesion images correct and lesion-free claims printed as percentages of the logged proportions)
+
+% ---------------------------------------------------------------------------------------------------------------
+\subsection{Unedited same-patient colonoscopy pairs}\label{subsec:res_pairs}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_natural_pairs.pdf}
+\caption{\textbf{Unedited colonoscopy pairs.} \textbf{a}, REAL-Colon, 103 pairs from 46 videos; the answers of \msn{} are cross-validated by video. \textbf{b}, LDPolypVideo, 116 pairs from a hospital not used in training or model selection. Each point places a model by the share of polyp frames it found (not answered ``absent'' and not referred) and the share of polyp-free frames it answered ``absent'' or referred. Natural ESG is the sum of the two shares minus one; grey diagonals join points of equal natural ESG, and the value under each name is the natural ESG with its 95\% confidence interval (2{,}000 bootstrap resamples of whole videos or clips). The small filled circle in \textbf{b} is the three-seed majority vote of \msn. Values are in Table~\ref{tab:natural}. ESG, evidence sensitivity gap.}
+\label{fig:natural}
+\end{figure}
+% src: v6 fig:natural caption; numbers as Table tab:natural
+
+Models do not meet edited images in use, so we tested pairs with no edit: a polyp frame and a polyp-free frame of the same colonoscopy video, both asked ``Is there a polyp in this image?''. On 103 REAL-Colon pairs \ms{} showed no advantage. Its natural ESG, the share of polyp-free frames answered ``absent'' or referred minus the same share for polyp frames, was 0.243 \ci{0.149}{0.340}, the same as that of its base model (difference 0.000 \ci{-0.103}{0.095}) and lower than that of \gem{} (0.466) and \opus{} (0.447), so the pre-specified criterion was not met (Table~\ref{tab:natural}). It reported a polyp on 2 of 103 polyp-free frames, against 15 for its base model, but asked for a better image on 12 more and found 36 of 103 polyp frames, against 40. In first-stage models, counterfactual views were not shown to add to natural ESG once unedited pairs were in training ($-0.058$ \ci{-0.168}{0.042}), whereas unedited pairs raised it by 0.350 \ci{0.227}{0.474} without counterfactual views (Supplementary Table~\ref{tab:s_twobytwo}).
+% src: L1458-1468 (0.243 [0.149, 0.340]; 0.000 [-0.103, 0.095]; gemini 0.466, opus 0.447; criterion not met); L1484-1489 (2/103, 15/103, 12 requests, 36/103, 40/103); L1997-2026 (-0.058 [-0.168, 0.042]; +0.350 [0.227, 0.474])
+
+\begin{table}[!t]
+\caption{\textbf{Unedited colonoscopy pairs}: a polyp frame and a polyp-free frame of the same video or clip, both asked ``Is there a polyp in this image?''. Found: the polyp frame was not answered ``absent'' and was not referred. Absent or referred: the answer to the polyp-free frame. Natural ESG: the share of polyp-free frames answered ``absent'' or referred minus the same share for polyp frames, with 95\% confidence intervals from 2{,}000 bootstrap resamples of whole videos or clips. Differences are \msn{} minus the row model, paired over the same pairs, with two-sided $p$ values. The answers of \msn{} on REAL-Colon are cross-validated (each pair answered by a copy trained without that pair's video); its three-seed majority vote scored 0.586 \ci{0.491}{0.673} on LDPolypVideo. --, not applicable.}
+\label{tab:natural}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\providecommand{\cistack}[2]{\begin{tabular}[t]{@{}c@{}}#1\\#2\end{tabular}}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{l ccccc ccccc}
+\toprule
+ & \multicolumn{5}{c}{REAL-Colon (103 pairs)} & \multicolumn{5}{c}{LDPolypVideo (116 pairs)} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Model & \shortstack{Polyp\\frames\\found} & \shortstack{Polyp-free\\absent or\\referred} & \shortstack{Natural ESG\\{}[95\% CI]} & \shortstack{\msn{}\\minus model\\{}[95\% CI]} & $p$ & \shortstack{Polyp\\frames\\found} & \shortstack{Polyp-free\\absent or\\referred} & \shortstack{Natural ESG\\{}[95\% CI]} & \shortstack{\msn{}\\minus model\\{}[95\% CI]} & $p$ \\
+\midrule
+\base{} & 38.8\% & 85.4\% & \cistack{0.243}{\ci{0.143}{0.350}} & \cistack{0.291}{\ci{0.167}{0.407}} & $<0.001$ & 40.5\% & 95.7\% & \cistack{0.362}{\ci{0.276}{0.448}} & \cistack{0.250}{\ci{0.155}{0.353}} & $<0.001$ \\[2pt]
+\ms{} & 37.9\% & 86.4\% & \cistack{0.243}{\ci{0.149}{0.340}} & \cistack{0.291}{\ci{0.176}{0.402}} & $<0.001$ & 45.7\% & 96.6\% & \cistack{0.422}{\ci{0.328}{0.517}} & \cistack{0.190}{\ci{0.112}{0.267}} & $<0.001$ \\[2pt]
+\msn{} & 64.1\% & 89.3\% & \cistack{0.534}{\ci{0.394}{0.661}} & -- & -- & 62.1\% & 99.1\% & \cistack{0.612}{\ci{0.526}{0.698}} & -- & -- \\
+\midrule
+\gem{} & 68.0\% & 78.6\% & \cistack{0.466}{\ci{0.336}{0.581}} & \cistack{0.068}{\ci{-0.069}{0.202}} & 0.347 & 71.6\% & 81.0\% & \cistack{0.526}{\ci{0.422}{0.621}} & \cistack{0.086}{\ci{-0.017}{0.190}} & 0.117 \\[2pt]
+\opus{} & 70.9\% & 73.8\% & \cistack{0.447}{\ci{0.317}{0.579}} & \cistack{0.087}{\ci{-0.049}{0.230}} & 0.259 & 62.9\% & 83.6\% & \cistack{0.466}{\ci{0.362}{0.569}} & \cistack{0.147}{\ci{0.043}{0.250}} & 0.010 \\[2pt]
+\gpt{} & 64.1\% & 68.0\% & \cistack{0.320}{\ci{0.212}{0.437}} & \cistack{0.214}{\ci{0.071}{0.343}} & 0.003 & 55.2\% & 75.0\% & \cistack{0.302}{\ci{0.198}{0.405}} & \cistack{0.310}{\ci{0.181}{0.431}} & $<0.001$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: v6 tab:natural (REAL-Colon: report60 L117-126 = L1458-1465, L2162-2165; LDPolypVideo: report60 L69-80 = L2145-2156; vote report60 L74)
+
+\label{subsec:res_nmodel}After this result was known we trained \msn, which adds unedited REAL-Colon frames and chest films to the last training stage; its tests were fixed before it was trained. On 116 pairs from LDPolypVideo, a hospital not used in training, it answered ``absent'' or referred on 99.1\% of polyp-free frames, against 75.0\% to 83.6\% for the reference models, while finding 62.1\% of polyp frames (reference models 55.2\% to 71.6\%; Fig.~\ref{fig:natural}b). Its natural ESG of 0.612 \ci{0.526}{0.698} was higher than that of \ms{} (difference 0.190 \ci{0.112}{0.267}), \opus{} (0.147 \ci{0.043}{0.250}, $p = 0.010$) and \gpt{} (0.310 \ci{0.181}{0.431}); a difference from \gem{} (0.086 \ci{-0.017}{0.190}, $p = 0.117$) was not shown, here or on the cross-validated REAL-Colon pairs (0.534 \ci{0.394}{0.661}). The other two training seeds scored 0.578 and 0.578. On the main test its ESG was not shown to differ from that of \ms{} (0.744 against 0.758; difference $-0.014$ \ci{-0.068}{0.040}), and on unedited chest films of CheXthought test patients, a source that also supplied part of its training films, its Youden index for pneumothorax was 0.660 \ci{0.591}{0.726}, above that of each reference model (0.460, 0.207 and 0.377; each $p < 0.001$). The unedited training images had a cost on the fresh external set, where it reported 22.0\% of erased lesions against 8.3\% for \ms{} (difference 13.7 percentage points \ci{7.7}{20.2}; Supplementary Table~\ref{tab:nmodel}).
+% src: L2046-2076 (designed after the REAL-Colon result; tests fixed before training); L2145-2159, report60 L69-80 (99.1%, 75.0-83.6%, 62.1%, 55.2-71.6%; 0.612 [0.526, 0.698]; +0.190 [0.112, 0.267]; +0.147 [0.043, 0.250] p 0.010; +0.310 [0.181, 0.431]; +0.086 [-0.017, 0.190] p 0.117); L2162-2165 (REAL-Colon 0.534 [0.394, 0.661]); report60 L69-80 (seeds 0.578, 0.578); L2141-2143 (main test 0.744 vs 0.758, -0.014 [-0.068, 0.040]); L2174-2176 (CheXthought 0.660 [0.591, 0.726]; 0.460, 0.207, 0.377; p < 0.001); L2178-2183, report60 L265-268 (22.0% vs 8.3%; 13.7 [7.7, 20.2])

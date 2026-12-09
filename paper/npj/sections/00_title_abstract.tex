@@ -1,0 +1,26 @@
+% ===================== Title, authors, abstract =====================
+% Abstract: one paragraph, no headings, at most 150 words (journal rule). Every number is copied from the Results,
+% which name their sources in docs/RESULTS_LOG.md.
+% src: main test 82.9-88.8%, 41.1-61.6% (L484-493; v5 P663, P676-686); specialist-accepted erasures 40.5% (25.4-57.1)
+%      (R36, log section 2026-12-08); replication 44.5% (39.9-49.4), MedScope-4B 4.5% (9/200) (R35, same section);
+%      MedScope-4B 9.6% on the main test (L751); natural pairs: MedScope-4B 0.243 as its base (L1458-1468),
+%      MedScope-4B-N 0.612 vs MedScope-4B 0.422 at LDPolypVideo (L2145-2159).
+\begin{center}
+{\sffamily\bfseries\LARGE Medical vision-language models keep reporting lesions that have been erased from the image\par}
+\vspace{12pt}
+{\large Bhaskar Gurram$^{1,\ast}$, Yoshitha Challagulla$^{1}$, Jyothirmaye Challagulla$^{2}$, Mina S. Makary$^{3}$ and Samir C. Grover$^{4,5}$\par}
+\vspace{8pt}
+{\small
+$^{1}$Independent Researcher, \toconfirm{city, country}.
+$^{2}$Apollo Hospitals, \toconfirm{unit, department and city}, India.
+$^{3}$Department of Radiology, The Ohio State University Medical Center, Columbus, OH, USA.
+$^{4}$Scarborough Health Network Research Institute, Toronto, Ontario, Canada.
+$^{5}$Department of Medicine, University of Toronto, Toronto, Ontario, Canada.
+$^{\ast}$email: gurrambhaskar.ai@gmail.com\par}
+\end{center}
+\vspace{6pt}
+
+\begin{abstract}
+\noindent Medical vision-language models are tested on unaltered images, where a correct answer cannot show that the image was used. We erased each lesion by inpainting, made a matched control edit elsewhere in the image and asked the same yes/no question of each view (507 cases, five public sources). Nine commercial models, correct on 82.9--88.8\% of lesion images, still reported the finding on 41.1--61.6\% of erased images. They did so on 40.5\% (95\% CI 25.4--57.1) of erasures that specialist readers accepted as free of the finding, and on 44.5\% (39.9--49.4) in a pre-registered replication on five new sources. A small open-weight model trained on matched counterfactual views reported 9.6\% and 4.5\%, respectively, but found fewer lesions on new data and did not improve on unedited same-patient colonoscopy pairs; a variant also trained on unedited images did. Matched erasure shows whether an answer depends on the visible finding; accuracy on unaltered images cannot.
+\end{abstract}
+\newpage
