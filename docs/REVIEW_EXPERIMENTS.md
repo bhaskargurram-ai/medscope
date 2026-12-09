@@ -729,3 +729,40 @@ Gemini SDK installed by the notebook now defaults to the v1 endpoint, which does
 itself is still offered (Google's deprecation page lists no shutdown). The client is now pinned to v1beta, as in all
 earlier runs, and a run whose answers are mostly API errors is no longer treated as finished, so the notebook redoes
 it. No hypothesis, threshold, model list or analysis rule changes.
+
+## Amendment 13 (9 Dec 2026; R37, completion of R36): comparison with a published training-free mitigation, and the per-reader results of the closed reader round
+
+Registered before any run below. Why: the paper compares training on counterfactual views with no published method for
+reducing answers that do not depend on the image; methods reviewers will ask for one. The specialist round closed under
+Amendment 12 (R36); its per-reader results by editing tool, part of R36 as registered, have not been computed.
+
+**R37. Visual contrastive decoding (VCD).** Method: VCD (Leng et al., CVPR 2024), the published training-free method
+that the MedHEval benchmark evaluated in medical vision-language models and on which Med-VCD (Mahdavi et al., 2025)
+builds. Med-VCD itself is not reimplemented: it depends on attention-level changes specified for LLaVA-Med, and no code
+is linked from the paper. VCD is applied to Qwen3.5-4B, the base model of MedScope-4B, so that both start from the same
+model (`medscope/train/vcd.py`; `scripts/evaluate.py --decoding vcd`). Settings are the published defaults and are not
+tuned: alpha 1, beta 0.1 (adaptive plausibility constraint), forward diffusion noise at step 500 of 1,000 added to the
+model's preprocessed image tensor with a fixed seed (0), every image of the conversation noised, including the crops
+returned by tool calls; greedy decoding. Everything else is as for the stored plain run of the base model
+(`v2_base_qwen35_test`): prompt, tools and tool budget, evaluation defaults of `scripts/evaluate.py`, scoring, and the
+precision recorded in that run. No other VCD setting is run on any test set. Before the runs, a check with alpha 0 (plain
+greedy decoding through the VCD code) on 6 main-test cases compares the decisions with the stored plain run; it tests the
+code, is not a result, and is reported. The commercial models are not part of R37: VCD needs the model's token scores,
+which their interfaces do not give.
+
+Test sets: the main test (primary) and the replication set of Amendment 12 (descriptive).
+
+Reading (`scripts/vcd_check.py`):
+- **Primary (main test).** MedScope-4B minus Qwen3.5-4B with VCD, paired by case (bootstrap over cases, 2,000
+  resamples, seed 0), on erased-lesion claims (expected below zero) and ESG (expected above zero). The advantage of
+  training on counterfactual views holds against VCD if both differences are in the expected direction with p < 0.05/2.
+- **Descriptive.** VCD minus plain greedy decoding of the same model (claims, ESG, lesion images correct, lesion-free
+  claims); lesion images correct and lesion-free claims of MedScope-4B minus VCD; the same comparisons on the
+  replication set.
+
+Every result is reported whichever way it falls.
+
+**R36, completed: per-reader results.** The per-reader and per-tool results of every specialist who had finished when the
+round closed (reader answers, the 10% criterion for each editing tool, AUC for edited against unedited images), computed
+with `scripts/make_reader_study.py --score` on the final answers, as R36 registered. No rule changes; reader answers stay
+outside the repository.

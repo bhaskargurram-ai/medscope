@@ -74,7 +74,14 @@ def main() -> None:
                          "use the full test set when evaluating a subset, so replies are judged identically")
     ap.add_argument("--tool-budget", type=int, default=None,
                     help="override the tool budget (0 = tools switched off: calls are refused)")
+    ap.add_argument("--decoding", choices=["greedy", "vcd"], default="greedy",
+                    help="open-weight models: plain greedy decoding, or visual contrastive decoding (medscope/train/vcd.py)")
+    ap.add_argument("--vcd-alpha", type=float, default=1.0, help="VCD contrast strength (published default 1)")
+    ap.add_argument("--vcd-beta", type=float, default=0.1, help="VCD plausibility cut-off (published default 0.1)")
+    ap.add_argument("--vcd-noise-step", type=int, default=500, help="VCD diffusion noise step of 1,000 (published default 500)")
     args = ap.parse_args()
+    if args.decoding == "vcd" and args.api:
+        ap.error("--decoding vcd needs the model's token scores, which the APIs do not give")
     from medscope.agent.prompts import set_fewshot, set_prompt
     set_prompt(args.prompt)
     fewshot = None
@@ -103,8 +110,13 @@ def main() -> None:
         precision = "api"
     else:
         from medscope.train.hf_policy import HFPolicy
-        policy = HFPolicy(args.model, adapter=args.adapter, load_in_4bit={"auto": None, "4bit": True, "none": False}[args.quant],
-                          max_new_tokens=args.max_new_tokens)
+        quant = {"auto": None, "4bit": True, "none": False}[args.quant]
+        if args.decoding == "vcd":
+            from medscope.train.vcd import VCDPolicy
+            policy = VCDPolicy(args.model, adapter=args.adapter, load_in_4bit=quant, max_new_tokens=args.max_new_tokens,
+                               alpha=args.vcd_alpha, beta=args.vcd_beta, noise_step=args.vcd_noise_step)
+        else:
+            policy = HFPolicy(args.model, adapter=args.adapter, load_in_4bit=quant, max_new_tokens=args.max_new_tokens)
         precision = "4bit" if policy.load_in_4bit else str(policy.dtype).replace("torch.", "")
     meta = {"name": args.name, "model": args.model, "adapter": args.adapter, "split": args.split,
             "views_file": " ".join(args.views), "precision": precision}
@@ -120,6 +132,9 @@ def main() -> None:
     if args.prompt == "plain":
         cfg = {**cfg, "tools": {**cfg["tools"], "max_turns": 1}}   # one reply, no tools offered
     meta["prompt"] = args.prompt
+    if args.decoding == "vcd":
+        meta["decoding"] = {"method": "vcd", "alpha": args.vcd_alpha, "beta": args.vcd_beta,
+                            "noise_step": args.vcd_noise_step}
     if args.api and args.effort != "default":
         meta["effort"] = args.effort
     if args.api and args.image_detail != "default":

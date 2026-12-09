@@ -7595,6 +7595,141 @@ sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md'
         code(DONE_CELL),
     ]
 
+def nb63_vcd_readers() -> list[dict]:
+    """Notebook 63: Amendment 13: comparison with visual contrastive decoding (R37) and the per-reader results of the
+    closed specialist round (R36, completed)."""
+    return [md("""
+# MedScope 63: comparison with a published mitigation, and the per-reader results (Amendment 13)
+
+Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 13, before it ran. Every result is reported.
+
+1. **Per-reader results of the closed specialist round.** Each specialist's answers by editing tool, the 10% criterion
+   and the AUC for edited against unedited images, now including the second radiologist. Stored answers only, a few
+   minutes. Reader answers stay in this Colab session and are not copied to Drive.
+2. **Checks.** The tests of the VCD code, then the VCD code with alpha 0 (plain greedy decoding) on 6 main-test cases,
+   compared with the stored plain run of Qwen3.5-4B. The timing of 2 cases gives the projected run time.
+3. **Visual contrastive decoding (VCD) on the main test** (primary) and on the replication set (descriptive): the base
+   model of MedScope-4B, Qwen3.5-4B, with VCD at its published settings, under the benchmark protocol.
+4. **The pre-registered reading and one report**, saved to Drive and published.
+
+**Runtime:** an A100 (an L4 works, slower). VCD scores every token twice and runs one conversation at a time, so step 3
+is the long part; step 2 prints the projection (several hours is expected). No API calls and no API cost. Every step
+resumes: after a disconnect, Run all again and nothing finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`; a Google sign-in when step 1 asks (to read the reader Sheet).
+""" + SECRETS_NOTE),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK), code("!pip install -q -U huggingface_hub gspread"),
+        code(RESTORE_ALL), code(RESTORE_V4), code(RESTORE_EVAL),
+        code(r"""
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 13' in doc, 'Amendment 13 missing: pull the repository'
+reg = git('log', '--format=%H %ci', '-S', 'Amendment 13 (9 Dec 2026', '--', 'docs/REVIEW_EXPERIMENTS.md',
+          cwd='/content/medscope').stdout.strip().splitlines()
+print('Amendment 13 registered in commit:', reg[-1] if reg else 'not found in history (pull the repository)')
+if secret('HF_TOKEN'):
+    os.environ['HF_TOKEN'] = secret('HF_TOKEN')
+import glob, csv, sys, torch, json, time
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 or L4, then run all again.')
+BASE = 'Qwen/Qwen3.5-4B'
+R = lambda run: f'{RESULTS}/{run}'
+RS = f'{DRIVE}/reader'
+KEY4 = f'{RS}/key_v4.json'
+REP = f'{DRIVE}/replication'
+EX3_VIEWS = f'{REP}/views_external3/test/views_clean.jsonl'
+EX3_NEG = f'{REP}/external3/negatives/views_negatives_external3.jsonl'
+EX3_SET = EX3_VIEWS + (f' {EX3_NEG}' if os.path.exists(EX3_NEG) and os.path.getsize(EX3_NEG) else '')
+need = [R('v4_final_test'), R('v4_final_ext3'), R('v2_base_qwen35_test'), R('v2_base_qwen35_ext3'), KEY4, EX3_VIEWS]
+missing = [p for p in need if not os.path.exists(p)]
+assert not missing, f'missing on Drive: {missing}'
+# the stored plain run fixes the precision, so that VCD is the only difference
+PREC = json.load(open(f"{R('v2_base_qwen35_test')}/summary.json"))['meta'].get('precision', '')
+QUANT = '4bit' if '4bit' in str(PREC) else 'none'
+print('stored plain run of the base model:', PREC, '-> --quant', QUANT)
+sh('cd /content/medscope && python -m pytest -q tests/test_amendment13.py')
+"""),
+        md("## 1. Per-reader results of the closed specialist round (R36, completed)"),
+        code(r"""
+import gspread
+from google.colab import auth
+from google.auth import default as _gdefault
+auth.authenticate_user()
+gc = gspread.authorize(_gdefault()[0])
+book = gc.open_by_key(json.load(open(f'{RS}/pack4_sheet.json'))['id'])
+HEAD = {'readers': ['code', 'label', 'created'],
+        'profiles': ['server_time', 'reader', 'pack', 'specialty', 'subspecialty', 'years', 'certified', 'seen_before',
+                     'consent', 'user_agent'],
+        'answers': ['server_time', 'reader', 'pack', 'item', 'edited', 'finding', 'seconds', 'comment', 'client_time',
+                    'position']}
+EXP = f'{WORK}/pack4_export'                  # local only: reader answers are not copied to Drive
+os.makedirs(EXP, exist_ok=True)
+for name, cols in HEAD.items():
+    rows = book.worksheet(name).get_all_records()
+    with open(f'{EXP}/{name}.csv', 'w', newline='') as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction='ignore')
+        w.writeheader()
+        w.writerows(rows)
+sh(f'python scripts/make_reader_study.py --from-sheet {EXP} --out {EXP}/answers')
+files = ' '.join(sorted(glob.glob(f'{EXP}/answers/*.json')))
+sh(f'python scripts/make_reader_study.py --score --key {KEY4} --answers {files} --out {RESULTS}/r36_per_reader.md')
+print(open(f'{RESULTS}/r36_per_reader.md').read()[:6000])
+"""),
+        md("## 2. Checks: alpha 0 reproduces plain greedy decoding; timing"),
+        code(r"""
+VCD = f'python scripts/evaluate.py --model {BASE} --decoding vcd --quant {QUANT} --batch-size 1'
+TEST_SET = f'{TEST_VIEWS} {TEST_NEG}'
+A0 = f'{WORK}/vcd_alpha0_check'               # a check of the code, not a result: kept local
+sh(f'{VCD} --vcd-alpha 0 --views {TEST_SET} --limit-cases 6 --out {A0} --name vcd-alpha0-check --split test')
+def rows(d):
+    f = f'{d}/outcomes.jsonl' if os.path.exists(f'{d}/outcomes.jsonl') else f'{d}/scored.jsonl'
+    return {r['view_id']: (r['action'], r['correct']) for r in map(json.loads, open(f))}
+a0, plain = rows(A0), rows(R('v2_base_qwen35_test'))
+same = sum(a0[v] == plain.get(v) for v in a0)
+print(f'alpha 0 through the VCD code: {same} of {len(a0)} decisions identical to the stored plain run')
+if same == 0:
+    raise SystemExit('The VCD code does not reproduce plain decoding: stop and report this (Amendment 13 check).')
+SMOKE = f'{WORK}/vcd_timing'
+t0 = time.time()
+sh(f'{VCD} --views {TEST_SET} --limit-cases 2 --out {SMOKE} --name vcd-timing --split test')
+n = sum(1 for _ in open(f'{SMOKE}/outcomes.jsonl'))
+per_view = (time.time() - t0 - 60) / max(n, 1)          # about a minute of it is loading the model
+n_main = sum(sum(1 for _ in open(f)) for f in TEST_SET.split())
+n_ex3 = sum(sum(1 for _ in open(f)) for f in EX3_SET.split())
+print(f'about {per_view:.0f} s per view: main test {n_main} views ~ {per_view * n_main / 3600:.1f} h, '
+      f'replication {n_ex3} views ~ {per_view * n_ex3 / 3600:.1f} h (both resume after a disconnect)')
+"""),
+        md("## 3. VCD on the main test (primary), then on the replication set (descriptive)"),
+        code(r"""
+sh(f'{VCD} --views {TEST_SET} --out {R("vcd_base_qwen35_test")} --name qwen3.5-4b-vcd --split test')
+"""),
+        code(r"""
+sh(f'{VCD} --views {EX3_SET} --out {R("vcd_base_qwen35_ext3")} --name qwen3.5-4b-vcd --split ext3')
+"""),
+        md("## 4. The pre-registered reading (R37)"),
+        code(r"""
+sh(f'python scripts/vcd_check.py --results {RESULTS} --title "Main test" --ours MedScope-4B=v4_final_test '
+   f'--vcd "Qwen3.5-4B with VCD=vcd_base_qwen35_test" --base "Qwen3.5-4B=v2_base_qwen35_test" --primary '
+   f'--out {RESULTS}/r37_vcd_main.md')
+sh(f'python scripts/vcd_check.py --results {RESULTS} --title "Replication set" --ours MedScope-4B=v4_final_ext3 '
+   f'--vcd "Qwen3.5-4B with VCD=vcd_base_qwen35_ext3" --base "Qwen3.5-4B=v2_base_qwen35_ext3" '
+   f'--out {RESULTS}/r37_vcd_replication.md')
+with open(f'{RESULTS}/r37_alpha0_check.md', 'w') as fh:
+    fh.write(f'# VCD code check (Amendment 13)\n\nWith alpha 0 (plain greedy decoding through the VCD code), {same} of '
+             f'{len(a0)} decisions on 6 main-test cases were identical to the stored plain run of Qwen3.5-4B.\n')
+"""),
+        publish("MedScope report - 63 VCD comparison and per-reader results (Amendment 13)", """
+    ('R36 completed: per-reader results of the specialist round', read_text(f'{RESULTS}/r36_per_reader.md')),
+    ('R37: VCD code check', read_text(f'{RESULTS}/r37_alpha0_check.md')),
+    ('R37: VCD on the main test (pre-registered)', read_text(f'{RESULTS}/r37_vcd_main.md')),
+    ('R37: VCD on the replication set (descriptive)', read_text(f'{RESULTS}/r37_vcd_replication.md')),
+"""),
+        md("## Done\n\nThe reports are in `MyDrive/medscope/results/` (r36_per_reader, r37_*) and in the published report."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -7694,6 +7829,7 @@ NOTEBOOKS = {
     "60r_final_model_v6_runpod.ipynb": nb60_runpod,
     "61_paper_checks.ipynb": nb61_paper_checks,
     "62_strengthen.ipynb": nb62_strengthen,
+    "63_vcd_readers.ipynb": nb63_vcd_readers,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 
