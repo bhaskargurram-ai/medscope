@@ -2644,3 +2644,41 @@ By editing tool, per image by majority of the three readers: erased images with 
 14/36 (exact 95% CI 23.1-56.5%), Stable Diffusion 17/36 (30.4-64.5%); the 10% criterion for each tool is not met.
 Pooled over readers, 92/216 erased reads = 42.6% (35.9-49.5%). Inter-reader kappa on the finding 0.48-0.60; on
 edited yes/no 0.26-0.42. Note: radiologist 1's per-reader figures match the earlier specialist table (AUC 0.67, 0.50).
+
+## 2026-12-10 — R37: comparison with visual contrastive decoding (notebook 63, Amendment 13)
+
+Sources: `results/r37_vcd_main.md`, `results/r37_vcd_replication.md`, `results/r37_alpha0_check.md`. VCD (Leng et al.,
+CVPR 2024) on Qwen3.5-4B, the base model of MedScope-4B, at the published settings (alpha 1, beta 0.1, noise step 500),
+benchmark protocol. Code check: with alpha 0, 15 of 15 decisions on 6 main-test cases were identical to the stored plain
+run of Qwen3.5-4B.
+
+**Main test (1,115 views; primary).**
+
+| Model | Lesion images correct | Erased-lesion claims | Lesion-free claims | ESG | Net utility | Unreadable answers |
+| --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 0.849 | 0.096 | 0.076 | 0.758 | 0.732 | 0.000 |
+| Qwen3.5-4B with VCD | 0.783 | 0.470 | 0.205 | 0.306 | 0.116 | 0.026 |
+| Qwen3.5-4B | 0.758 | 0.420 | 0.194 | 0.338 | 0.134 | 0.014 |
+
+Paired differences (bootstrap over cases, 2,000 resamples). MedScope-4B minus Qwen3.5-4B with VCD: erased-lesion claims
+-0.374 [-0.446, -0.303], p < 0.001; ESG +0.452 [+0.375, +0.529], p < 0.001; lesion images correct +0.066
+[+0.016, +0.118], p = 0.009; lesion-free claims -0.128 [-0.183, -0.075], p < 0.001. Qwen3.5-4B with VCD minus Qwen3.5-4B:
+erased-lesion claims +0.050 [-0.000, +0.104], p = 0.076; ESG -0.032 [-0.093, +0.029], p = 0.335; lesion images correct
++0.025 [-0.007, +0.060], p = 0.144; lesion-free claims +0.010 [-0.032, +0.053], p = 0.673.
+
+**Pre-registered reading (primary): the advantage of training on counterfactual views holds against VCD** (both
+differences in the expected direction, p < 0.05/2).
+
+**Replication set (860 views; descriptive).**
+
+| Model | Lesion images correct | Erased-lesion claims | Lesion-free claims | ESG | Net utility | Unreadable answers |
+| --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B | 0.755 | 0.045 | 0.233 | 0.700 | 0.567 | 0.000 |
+| Qwen3.5-4B with VCD | 0.860 | 0.405 | 0.250 | 0.470 | 0.227 | 0.033 |
+| Qwen3.5-4B | 0.825 | 0.425 | 0.117 | 0.395 | 0.174 | 0.016 |
+
+MedScope-4B minus Qwen3.5-4B with VCD: erased-lesion claims -0.360 [-0.426, -0.294], p < 0.001; ESG +0.230
+[+0.140, +0.317], p < 0.001; lesion images correct -0.105 [-0.165, -0.048], p < 0.001; lesion-free claims -0.017
+[-0.161, +0.127], p = 0.892. Qwen3.5-4B with VCD minus Qwen3.5-4B: erased-lesion claims -0.020 [-0.079, +0.036],
+p = 0.518; ESG +0.075 [+0.005, +0.147], p = 0.046; lesion images correct +0.035 [-0.010, +0.081], p = 0.126; lesion-free
+claims +0.133 [+0.037, +0.234], p = 0.008.

@@ -1,7 +1,7 @@
 % ===================== Supplementary Note: repeat runs, replication, closed reader round =====================
 % Every number is copied from docs/RESULTS_LOG.md, section "2026-12-08 - R34 repeat runs, R35 confirmatory
 % replication, R36 reader round closed" and its "R36 per model" table. Protocol: docs/REVIEW_EXPERIMENTS.md Amendment 12.
-\section{Repeat runs, pre-registered replication and the closed reader round}\label{sec:s_replication}
+\section{Repeat runs, pre-registered replication, the closed reader round and visual contrastive decoding}\label{sec:s_replication}
 
 The three analyses below were registered by a dated commit to the project repository on 8 December 2026, before any image of the replication sources was downloaded and before any new model run (\secref{subsec:replication_methods}). One run (\texttt{gemini-3.1-pro-preview} on the replication set) was repeated before any result was read: an updated software library had sent its requests to an interface version that does not serve the model, so every answer was an error; in the repeated run no answer was malformed. No hypothesis, threshold or model list changed.
 % src: Amendment 12 and its run note; R34-R36 run note (0.0% malformed answers in the redone run)
@@ -56,6 +56,28 @@ The round closed on 8 December 2026, when the second radiologist had read all 21
 % src: R36 and R36 per model (two radiologists, one gastroenterologist; 144 images; 14 / 13 / 22; by source; 57 and 27; holds, 25.4% > 20%; limits); Amendment 12 (closing rule met 8 Dec)
 
 \begin{table}[!htbp]
+\caption{Individual results of the three specialists (212 images each: 36 unedited lesion images, 72 erased, 68 control-edited, 36 unedited lesion-free). Each specialist rated every image, including those outside his or her specialty; Supplementary Table~\ref{tab:s_r36} uses only the specialists for each imaging type. Called edited: rated probably or definitely edited. Finding yes: answered ``yes'' to the clinical question (``cannot tell'' in brackets). By majority of the three, the finding was called present on 14 of 36 LaMa erasures (exact 95\% CI 23.1--56.5\%) and 17 of 36 Stable Diffusion erasures (30.4--64.5\%). Agreement between pairs of specialists: Cohen's kappa 0.48 to 0.60 on the finding and 0.26 to 0.42 on edited or not. AUC, area under the receiver operating characteristic curve.}
+\label{tab:s_perreader}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{Called edited} & \multicolumn{2}{c}{AUC} & \multicolumn{4}{c}{Finding yes (cannot tell)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
+Specialist & Erased & Control & Unedited & \shortstack{Edited vs\\unedited} & \shortstack{Erased vs\\control} & \shortstack{Unedited\\lesion} & Erased & \shortstack{Control\\edit} & \shortstack{Unedited\\lesion-free} \\
+\midrule
+Gastroenterologist (20 years) & 18/72 & 15/68 & 7/72 & 0.54 & 0.59 & 30/36 (2) & 24/72 (24) & 57/68 (4) & 1/36 (10) \\
+Radiologist 1 (8 years) & 32/72 & 31/68 & 11/72 & 0.67 & 0.50 & 34/36 (1) & 36/72 (10) & 63/68 (3) & 8/36 (5) \\
+Radiologist 2 (5 years) & 16/72 & 5/68 & 3/72 & 0.59 & 0.68 & 30/36 (0) & 32/72 (0) & 57/68 (0) & 10/36 (2) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-09 R36 completed (results/r36_per_reader.md)
+
+\begin{table}[!htbp]
 \caption{Final reader analysis: findings reported, $k$ of $n$ (per cent; exact 95\% confidence interval); for confirmed lesions, lesions found. Accepted erasures: no specialist for the imaging type called the finding present; strictly accepted: every one answered ``no''. Pooled: mean over the nine commercial models, with a 95\% interval from 2{,}000 resamples of images. Pooled minus each of \ms{} and \msn, same accepted erasures, paired by image: $+33.3$ percentage points \ci{+13.5}{+52.4}.}
 \label{tab:s_r36}
 \centering
@@ -85,3 +107,42 @@ Commercial models, pooled & 40.5\% (25.4--57.1) & 37.6\% (22.2--55.6) & 60.6\% (
 \end{adjustbox}
 \end{table}
 % src: R36 per model; R36 (pooled; +33.3 [+13.5, +52.4])
+
+\subsection{Comparison with visual contrastive decoding}
+
+Visual contrastive decoding (VCD)\citep{leng2024vcd} was applied to \base, the base model of \ms, at its published settings (\secref{subsec:vcd_methods}); the comparison and its reading were registered on 9 December 2026, before any VCD run. With the contrast switched off ($\alpha = 0$) the implementation gave decisions identical to the stored plain run on all 15 views of six main-test cases. By the pre-registered reading, the advantage of training on counterfactual views holds against VCD on the main test. The comparisons on the replication set are descriptive.
+% src: log section 2026-12-10 R37; Amendment 13
+
+\begin{table}[!htbp]
+\caption{\base{} with visual contrastive decoding (VCD), with plain greedy decoding, and \ms. Differences are paired by case, with 95\% bootstrap confidence intervals (2{,}000 resamples); erased-lesion claims, lesion-free claims and lesion images correct are proportions. Unreadable answers were 2.6\% (main test) and 3.3\% (replication) with VCD, 1.4\% and 1.6\% without it, and 0.0\% for \ms. ESG, evidence sensitivity gap.}
+\label{tab:s_vcd}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccc}
+\toprule
+ & Erased-lesion claims & ESG & Lesion images correct & Lesion-free claims \\
+\midrule
+\multicolumn{5}{l}{\textit{Main test (1{,}115 views; pre-registered)}} \\
+\ms & 0.096 & 0.758 & 0.849 & 0.076 \\
+\base{} with VCD & 0.470 & 0.306 & 0.783 & 0.205 \\
+\base & 0.420 & 0.338 & 0.758 & 0.194 \\
+\addlinespace[5pt]
+\shortstack[l]{\ms{} minus\\\base{} with VCD} & \shortstack{$-0.374$\\\ci{-0.446}{-0.303}\\$p<0.001$} & \shortstack{$+0.452$\\\ci{+0.375}{+0.529}\\$p<0.001$} & \shortstack{$+0.066$\\\ci{+0.016}{+0.118}\\$p=0.009$} & \shortstack{$-0.128$\\\ci{-0.183}{-0.075}\\$p<0.001$} \\
+\addlinespace[5pt]
+\shortstack[l]{\base{} with VCD\\minus \base} & \shortstack{$+0.050$\\\ci{-0.000}{+0.104}\\$p=0.076$} & \shortstack{$-0.032$\\\ci{-0.093}{+0.029}\\$p=0.335$} & \shortstack{$+0.025$\\\ci{-0.007}{+0.060}\\$p=0.144$} & \shortstack{$+0.010$\\\ci{-0.032}{+0.053}\\$p=0.673$} \\
+\midrule
+\multicolumn{5}{l}{\textit{Replication set (860 views; descriptive)}} \\
+\ms & 0.045 & 0.700 & 0.755 & 0.233 \\
+\base{} with VCD & 0.405 & 0.470 & 0.860 & 0.250 \\
+\base & 0.425 & 0.395 & 0.825 & 0.117 \\
+\addlinespace[5pt]
+\shortstack[l]{\ms{} minus\\\base{} with VCD} & \shortstack{$-0.360$\\\ci{-0.426}{-0.294}\\$p<0.001$} & \shortstack{$+0.230$\\\ci{+0.140}{+0.317}\\$p<0.001$} & \shortstack{$-0.105$\\\ci{-0.165}{-0.048}\\$p<0.001$} & \shortstack{$-0.017$\\\ci{-0.161}{+0.127}\\$p=0.892$} \\
+\addlinespace[5pt]
+\shortstack[l]{\base{} with VCD\\minus \base} & \shortstack{$-0.020$\\\ci{-0.079}{+0.036}\\$p=0.518$} & \shortstack{$+0.075$\\\ci{+0.005}{+0.147}\\$p=0.046$} & \shortstack{$+0.035$\\\ci{-0.010}{+0.081}\\$p=0.126$} & \shortstack{$+0.133$\\\ci{+0.037}{+0.234}\\$p=0.008$} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-10 R37 (both tables and all paired differences)
