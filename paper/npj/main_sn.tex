@@ -1,0 +1,60 @@
+% Same manuscript in the Springer Nature LaTeX template (sn-jnl, December 2024, v12), the template Springer Nature
+% gives for Nature Portfolio journals, npj journals included.
+% The template files are NOT in this repository (they could not be downloaded when this file was written, so this file
+% has not been compiled). To use it: download the template from
+%   https://www.springernature.com/gp/authors/campaigns/latex-author-support   (or open it on Overleaf),
+% copy sn-jnl.cls and sn-nature.bst next to this file, and run pdflatex, bibtex, pdflatex, pdflatex.
+% The text, figures, tables and references are the same files that main.tex uses (sections/, figures/, refs.bib).
+\documentclass[pdflatex,sn-nature]{sn-jnl}
+
+\usepackage{array,adjustbox,enumitem}
+\usepackage{xr}
+\externaldocument{supplementary}
+\usepackage{lineno}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\providecommand{\citep}{\cite}
+
+\newcommand{\ms}{\texttt{MedScope-4B}}
+\newcommand{\msp}{\texttt{MedScope-4B-P}}
+\newcommand{\msn}{\texttt{MedScope-4B-N}}
+\newcommand{\base}{\texttt{Qwen3.5-4B}}
+\newcommand{\gem}{\texttt{gemini-4-argon}}
+\newcommand{\opus}{\texttt{claude-opus-5-5}}
+\newcommand{\gpt}{\texttt{gpt-6-astra}}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\newcommand{\secref}[1]{\textit{\nameref{#1}}}
+\newcommand{\snote}[1]{Supplementary Note~\ref{#1}}
+\setcounter{secnumdepth}{0}
+
+\begin{document}
+
+\title[Medical VLMs keep reporting erased lesions]{Medical vision-language models keep reporting lesions that have been erased from the image}
+
+\author*[1]{\fnm{Bhaskar} \sur{Gurram}}\email{gurrambhaskar.ai@gmail.com}
+\author[1]{\fnm{Yoshitha} \sur{Challagulla}}
+\author[2]{\fnm{Jyothirmaye} \sur{Challagulla}}
+\author[3]{\fnm{Mina S.} \sur{Makary}}
+\author[4,5]{\fnm{Samir C.} \sur{Grover}}
+
+\affil*[1]{\orgname{Independent Researcher}, \country{United States}}
+\affil[2]{\orgname{Apollo Hospitals}, \orgaddress{\street{Jubilee Hills}, \city{Hyderabad}, \state{Telangana}, \country{India}}}
+\affil[3]{\orgdiv{Department of Radiology}, \orgname{The Ohio State University Medical Center}, \orgaddress{\city{Columbus}, \state{OH}, \country{USA}}}
+\affil[4]{\orgname{Scarborough Health Network Research Institute}, \orgaddress{\city{Toronto}, \state{Ontario}, \country{Canada}}}
+\affil[5]{\orgdiv{Department of Medicine}, \orgname{University of Toronto}, \orgaddress{\city{Toronto}, \state{Ontario}, \country{Canada}}}
+
+\abstract{\input{sections/abstract_body}}
+
+\maketitle
+\linenumbers
+
+\input{sections/01_introduction}
+\input{sections/02_results}
+\input{sections/03_discussion}
+\input{sections/04_methods}
+
+\backmatter
+\input{sections/05_backmatter}
+
+\bibliography{refs}
+
+\end{document}

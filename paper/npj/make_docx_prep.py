@@ -10,6 +10,7 @@ for aux in ['main.aux','supplementary.aux']:
         labels.setdefault(k,(m.group(2),t[e:i-1]))
 parts=['00_title_abstract','01_introduction','02_results','03_discussion','04_methods','05_backmatter']
 s='\n\n'.join(open(src+f'sections/{p}.tex').read() for p in parts)
+s=s.replace(r'\input{sections/abstract_body}', open(src+'sections/abstract_body.tex').read())
 s='\n'.join(l for l in s.split('\n') if not l.lstrip().startswith('%'))
 names={r'\msp':'MedScope-4B-P',r'\msn':'MedScope-4B-N',r'\ms':'MedScope-4B',r'\base':'Qwen3.5-4B',r'\gem':'gemini-4-argon',r'\opus':'claude-opus-5-5',r'\gpt':'gpt-6-astra'}
 for k,v in names.items():
