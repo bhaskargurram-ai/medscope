@@ -766,3 +766,24 @@ Every result is reported whichever way it falls.
 round closed (reader answers, the 10% criterion for each editing tool, AUC for edited against unedited images), computed
 with `scripts/make_reader_study.py --score` on the final answers, as R36 registered. No rule changes; reader answers stay
 outside the repository.
+
+## Amendment 14 (13 Dec 2026; R38): extended specialist reader analysis
+
+Registered before any reading beyond those of R36 exists: when this was written, the reader sheet held complete
+readings from three specialists only (one gastroenterologist, two radiologists; last answer 8 Dec 2026), and no other
+invited specialist had started. Why: the round analysed in R36 closed by its rule on 8 Dec with two radiologists;
+invited specialists had been told that reading stays open until 10 January 2027, and more readers per imaging type
+answer the most likely criticism of the reader assessment.
+
+**Who is included.** Every board-certified specialist (radiology or gastroenterology/endoscopy, at least five years)
+who completes all 212 images of the same pack by 10 January 2027 (23:59 UTC), together with the three specialists of
+R36. Partial readings are not used. Nobody is excluded for the content of his or her answers.
+
+**Analysis.** The same scripts, images and rules as R36 (docs/READER_VERIFIED.md, Amendment 10): judges for each imaging
+type are all included specialists of that type; an erasure is accepted when no judge calls the finding present; the
+persistence holds if the nine comparison models pooled have a 95% lower bound above 20% on accepted LaMa erasures;
+per-reader results and the 10% criterion per editing tool as in R36. Run once, after the closing date.
+
+**Reporting.** R36 stays in the paper as the registered primary reader result and is not replaced. R38 is reported
+beside it whichever way it falls, including if fewer erasures are accepted or the bound is not met. If no further
+specialist finishes by the closing date, R38 is not run and the paper says so.
