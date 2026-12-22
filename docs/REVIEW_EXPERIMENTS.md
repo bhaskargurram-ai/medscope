@@ -787,3 +787,62 @@ per-reader results and the 10% criterion per editing tool as in R36. Run once, a
 **Reporting.** R36 stays in the paper as the registered primary reader result and is not replaced. R38 is reported
 beside it whichever way it falls, including if fewer erasures are accepted or the bound is not met. If no further
 specialist finishes by the closing date, R38 is not run and the paper says so.
+
+## Amendment 15 (22 Dec 2026; R39-R41): unedited pairs for all nine commercial models, intervals for every model, and the placement of the control edit
+
+Registered before any run below. Why: a review of the npj-formatted manuscript asked (i) whether ESG on erased images
+predicts behaviour on unedited images across models, (ii) for an interval for every model in the main table and an ESG
+that does not count referrals there, and (iii) whether ESG depends on where the single control edit was placed.
+
+What was known when this was written: the main-test answers of all nine commercial models (so their ESG, overall and on
+the colonoscopy cases); the answers of three of them, gemini-4-argon, claude-opus-5-5 and gpt-6-astra, on the unedited
+colonoscopy pairs (R9, R26, R27). The other six had not been run on any unedited pair, and no model had been run on any
+control edit other than the one of the main test.
+
+**R39. Unedited pairs for the six remaining commercial models.** gpt-6-sol, gpt-6.1-sol, claude-fable-5-1,
+claude-sonnet-5-5, gemini-3.1-pro-preview and gemini-3.8-flash are run once each on the stored 103 REAL-Colon pairs and
+116 LDPolypVideo pairs, with the protocol, prompt, tools and default settings of the three stored reference runs
+(`scripts/evaluate.py --api`). Natural ESG is the share of polyp-free frames answered absent or referred minus the
+share of polyp frames answered absent or referred, pooled over the 219 pairs.
+Reading (`scripts/esg_vs_natural.py`): ESG on erased images is taken to track behaviour on unedited pairs across the
+commercial models if Spearman's rank correlation between ESG on the colonoscopy cases of the main test and pooled
+natural ESG is positive with one-sided exact permutation p < 0.05 over the nine models. With nine models this needs a
+correlation of about 0.6 or more; anything else is reported as "not shown", and a negative correlation is reported as
+such. Descriptive: the correlation leaving each model out in turn; the same with ESG over all main-test cases; the
+correlation between erased-lesion claims on the colonoscopy cases and polyp-free frames called present; each model's
+natural ESG with its interval on each source (`scripts/natural_pairs.py score`). The trained models and the base model
+are listed and are not part of the correlation, because two of them were trained on edited images. If a provider no
+longer serves a model, that model is reported as not run and the reading is made on the models that have both runs,
+with their number stated. The colonoscopy pairs are one imaging type; the reading says nothing about the others.
+
+**R40. Intervals for every model; ESG without referrals.** From stored answers only (`scripts/table2_intervals.py`):
+lesion images correct, erased-lesion claims, lesion-free claims, ESG, and ESG counting only answers of "absent" (a
+referral counted on neither image), each with a 95% percentile interval from 2,000 resamples of cases (seed 0), for
+every model of the main test and of the replication set. Descriptive; no rule.
+
+**R41. Placement of the control edit.** For every main-test lesion case, two further control edits are made with the
+same shape and tool (LaMa) as the original control (`scripts/control_placements.py`): a second random placement, drawn
+as the first was (in tissue, away from the lesion) and not overlapping the first control; and a texture-matched
+placement, the one of up to 40 valid positions whose grey-level mean and standard deviation inside the shape are
+closest to those of the tissue in a 15-pixel ring around the lesion. Positions are drawn with a fixed per-case seed. A
+case without a valid position for a placement is dropped for that placement and counted. The nine commercial models,
+MedScope-4B, MedScope-4B-N and Qwen3.5-4B are run once on the new control-edited images. ESG is recomputed with each
+further control in place of the original one, from the stored answers on the erased images, on the cases that have all
+three controls.
+Reading: ESG is taken not to depend on the control placement if, for every commercial model and both further
+placements, ESG differs from the ESG with the original control by at most 0.05 in absolute value; otherwise the models
+and placements that exceed it are named. Descriptive: intervals for each ESG and each difference (2,000 resamples of
+cases, seed 0), the share of control-edited images denied under each placement, the rank correlation of the commercial
+models' ESG between placements, and the same for the three other models. A limit stated in advance: the answers on the
+erased images are the stored runs and the answers on the new controls are new runs, so a change made by a provider to a
+model in between would appear as a change of ESG.
+
+**Cost.** The notebook prints the projected API cost from each model's measured cost per view and stops if it is above
+the budget set in its first cell.
+
+**Not run, and why.** Med-VCD and CORAL: no public code or weights were found for either on 22 Dec 2026, and Med-VCD
+depends on attention-level changes specified for another model family (Amendment 13). A reader study of at least 100
+erasures per imaging type with external readers, and unedited pairs in further imaging types, are outside what this
+study can add; the extended reader analysis of Amendment 14 is unchanged.
+
+Every result is reported whichever way it falls.
