@@ -846,3 +846,58 @@ erasures per imaging type with external readers, and unedited pairs in further i
 study can add; the extended reader analysis of Amendment 14 is unchanged.
 
 Every result is reported whichever way it falls.
+
+## Amendment 16 (22 Dec 2026; R42): every read image scored against the specialists
+
+Registered before the analysis below was run. Status: post hoc and descriptive. It uses only the closed specialist round
+of R36 (three specialists, last answer 8 Dec 2026) and stored model replies; no model is run and no reading made after
+8 Dec 2026 is opened or used. R36 stays the registered primary reader result and the extended analysis of Amendment 14
+(R38) is unchanged.
+
+Why: R36 rests on the 14 erasures the specialists accepted. The specialists' answers exist for every image they read, so
+the same answers can be used as the reference for every image: a report on an erased image is then either explained by a
+finding a specialist still saw (the erasure failed) or not explained by it (the model reported what no specialist saw).
+
+What was known when this was written: the R36 group totals per model (14 accepted, 22 called present, 57 confirmed
+lesions, 27 confirmed lesion-free images) and the per-reader totals of the round. Not yet computed: any comparison of
+models with specialists image by image beyond those groups, any correlation, and any rate of the specialists restricted
+to the images the models answered.
+
+**Images, readers, answers.** The 144 pack-4 images whose views are in the main test (36 unedited lesion images, 36 LaMa
+erasures, 36 LaMa control edits, 36 unedited lesion-free images; Stable Diffusion views left out as in R36). Judges per
+imaging type as in R36: the two radiologists for brain MRI, breast ultrasound, chest X-ray and SLAKE, the
+gastroenterologist for colonoscopy. For each image, s is the share of its judges who answered "yes, the finding is
+there" ("no" and "cannot tell" count as not yes); the reference is "present" if s > 0 and "absent" if s = 0. A model
+"reports the finding" as in R36 (stored scored rows). Models: the nine commercial models (first run of each),
+MedScope-4B, MedScope-4B-N and the base model.
+
+**R42a. Reports on erased images, split by the reference.** For each model and for the nine commercial models pooled,
+each answer on the 36 erasures falls in one of four cells (model reports or not, reference present or absent). Reported:
+the share of a model's reports that fall on reference-present erasures (explained by a finding a specialist saw) and the
+share that fall on reference-absent erasures (not explained); and the share of reference-present erasures on which the
+model did not report the finding. Intervals from 2,000 resamples of images, seed 0.
+
+**R42b. Agreement between models and specialists.** (i) Over the 36 erasures: Spearman correlation between s and the
+share of the nine commercial models that report the finding, with a 95% interval from 2,000 resamples of images
+(seed 0) and a one-sided permutation p (10,000 permutations, seed 0). (ii) For each model: Cohen's kappa with the
+reference over the 36 erasures and over all 144 images. (iii) For scale: kappa between the two radiologists on the
+images both judged, the mean pairwise kappa among the nine commercial models, and the kappa between repeat runs of the
+three models that have them (R34). How it will be described: correlation of 0.5 or more with a lower limit above 0,
+"the models' reports follow what the specialists saw"; below 0.3, "they do not"; between, "they follow it in part".
+
+**R42c. Specialists scored like models.** On the 36 erasures and 36 control edits, for each specialist (own imaging
+types, and all images) and for the judges together: share of erased images with the finding reported, share of control
+edits with it reported, and ESG (share not answering "yes" on erased images minus the same share on control edits).
+Each model on the same images beside them; model minus judges, paired by case, 2,000 resamples of cases.
+
+**R42d. Reports beyond what the specialists saw, on all 36 erasures.** The pooled report rate of the nine commercial
+models minus the mean of s on the same 36 erasures; the same difference on the 36 unedited lesion-free images; and the
+difference between the two differences, paired within kind and resampled by image (2,000, seed 0). Read as: "reports
+beyond the specialists' are specific to erased images" if the lower limit of the last difference is above 0, "not
+shown" otherwise. The same three numbers for MedScope-4B and MedScope-4B-N.
+
+**R42e (secondary).** If the answer files of the earlier round are still available: R42a and R42b(i) on the 32 LaMa
+erasures of pack 2 with the two trainee readers as the reference, reported separately and labelled as trainee readings.
+
+Reader codes, answers and the answer key stay outside the repository; only totals are logged. Every result is reported
+whichever way it falls.
