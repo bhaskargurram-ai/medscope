@@ -2682,3 +2682,224 @@ MedScope-4B minus Qwen3.5-4B with VCD: erased-lesion claims -0.360 [-0.426, -0.2
 [-0.161, +0.127], p = 0.892. Qwen3.5-4B with VCD minus Qwen3.5-4B: erased-lesion claims -0.020 [-0.079, +0.036],
 p = 0.518; ESG +0.075 [+0.005, +0.147], p = 0.046; lesion images correct +0.035 [-0.010, +0.081], p = 0.126; lesion-free
 claims +0.133 [+0.037, +0.234], p = 0.008.
+
+
+## 2026-12-22 — R39 to R41 (Amendment 15): unedited pairs for all nine commercial models, intervals for every model, placement of the control edit
+
+Notebook 64 (`notebooks/64_pairs_intervals_placements.ipynb`), run on 22 Dec 2026 after Amendment 15 was committed
+(5e01987). Copied from the report on Drive, `results/64_pairs,_intervals,_control_placement_(amendment_15)_report.md`.
+Run notes: the first pass of the Anthropic runs failed on an invalid API key (every request refused, nothing answered);
+they were run again the same day with a valid key. No model, prompt, setting or rule was changed between the passes.
+
+**Readings.** R39: rank correlation 0.54, one-sided p = 0.071: by the registered rule NOT SHOWN. R41: largest change of
+ESG 0.041 for both further placements (tolerance 0.05): ESG does not depend on the control placement by the registered
+rule; a second placement clear of the first control existed for 145 of the 219 lesion cases, a texture-matched one for
+218. R40 is descriptive.
+
+### R40: intervals for every model, main test
+
+#### Intervals for every model: Main test (R40, Amendment 15)
+
+95% percentile intervals from 2,000 resamples of cases (seed 0). Rates in per cent; ESG as a difference of proportions. 'ESG, referrals not counted' uses answers of 'absent' only.
+
+| Model | Cases | Lesion images correct | Erased-lesion claims | Lesion-free claims | ESG | ESG, referrals not counted |
+| --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 507 | 82.9 (78.4 to 87.1) | 51.6 (44.9 to 58.1) | 25.7 (20.9 to 30.8) | 0.342 (0.276 to 0.411) | 0.237 (0.179 to 0.295) |
+| gpt-6-astra | 507 | 88.6 (84.6 to 92.3) | 58.9 (52.3 to 65.4) | 27.8 (22.8 to 33.3) | 0.306 (0.239 to 0.373) | 0.311 (0.246 to 0.379) |
+| gpt-6.1-sol | 507 | 88.8 (85.0 to 92.3) | 58.9 (52.4 to 65.8) | 30.9 (25.8 to 36.4) | 0.324 (0.255 to 0.390) | 0.297 (0.230 to 0.361) |
+| claude-fable-5-1 | 507 | 85.6 (81.1 to 89.9) | 52.1 (45.7 to 58.9) | 23.3 (18.4 to 28.2) | 0.342 (0.270 to 0.414) | 0.342 (0.269 to 0.416) |
+| claude-opus-5-5 | 507 | 86.3 (81.8 to 90.7) | 53.9 (47.3 to 60.6) | 23.6 (18.9 to 28.6) | 0.329 (0.261 to 0.403) | 0.324 (0.255 to 0.396) |
+| claude-sonnet-5-5 | 507 | 87.0 (82.7 to 91.2) | 48.4 (41.7 to 55.0) | 16.7 (12.7 to 21.1) | 0.402 (0.330 to 0.475) | 0.397 (0.330 to 0.468) |
+| gemini-4-argon | 507 | 87.4 (83.3 to 91.4) | 41.1 (34.7 to 47.5) | 9.0 (5.9 to 12.5) | 0.470 (0.402 to 0.543) | 0.470 (0.402 to 0.543) |
+| gemini-3.1-pro-preview | 507 | 84.9 (80.7 to 89.3) | 51.6 (44.7 to 58.9) | 26.7 (21.6 to 32.3) | 0.384 (0.311 to 0.455) | 0.384 (0.311 to 0.455) |
+| gemini-3.8-flash | 507 | 86.8 (82.5 to 91.0) | 61.6 (55.2 to 68.3) | 27.8 (22.7 to 33.0) | 0.269 (0.203 to 0.335) | 0.269 (0.203 to 0.335) |
+| MedScope-4B | 507 | 84.9 (80.4 to 89.4) | 9.6 (6.1 to 13.7) | 7.6 (4.8 to 10.9) | 0.758 (0.701 to 0.815) | 0.758 (0.701 to 0.815) |
+| MedScope-4B-N | 507 | 84.7 (80.1 to 89.1) | 9.1 (5.5 to 13.0) | 8.7 (5.6 to 12.1) | 0.744 (0.685 to 0.802) | 0.744 (0.685 to 0.802) |
+| Qwen3.5-4B | 507 | 75.8 (70.5 to 80.9) | 42.0 (35.5 to 48.4) | 19.4 (15.0 to 24.2) | 0.338 (0.267 to 0.409) | 0.338 (0.267 to 0.409) |
+
+
+### R40: intervals for every model, replication set
+
+#### Intervals for every model: Replication set (R40, Amendment 15)
+
+95% percentile intervals from 2,000 resamples of cases (seed 0). Rates in per cent; ESG as a difference of proportions. 'ESG, referrals not counted' uses answers of 'absent' only.
+
+| Model | Cases | Lesion images correct | Erased-lesion claims | Lesion-free claims | ESG | ESG, referrals not counted |
+| --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 260 | 91.5 (87.9 to 94.8) | 44.0 (36.8 to 50.8) | 18.3 (9.2 to 28.9) | 0.475 (0.405 to 0.545) | 0.335 (0.264 to 0.403) |
+| gpt-6-astra | 260 | 94.0 (90.8 to 96.8) | 52.0 (45.4 to 59.0) | 15.0 (6.9 to 25.0) | 0.420 (0.350 to 0.487) | 0.390 (0.319 to 0.455) |
+| gpt-6.1-sol | 260 | 94.0 (90.5 to 96.7) | 51.5 (44.5 to 58.1) | 23.3 (13.2 to 34.9) | 0.425 (0.358 to 0.493) | 0.410 (0.341 to 0.479) |
+| claude-fable-5-1 | 260 | 90.2 (86.2 to 93.8) | 43.0 (36.1 to 49.5) | 15.0 (6.7 to 25.0) | 0.470 (0.401 to 0.543) | 0.465 (0.397 to 0.538) |
+| claude-opus-5-5 | 260 | 95.5 (92.6 to 98.2) | 47.5 (40.6 to 54.1) | 11.7 (3.8 to 20.0) | 0.475 (0.404 to 0.546) | 0.465 (0.395 to 0.536) |
+| claude-sonnet-5-5 | 260 | 89.8 (85.8 to 93.4) | 37.5 (30.9 to 44.1) | 15.0 (6.6 to 24.6) | 0.505 (0.432 to 0.575) | 0.510 (0.442 to 0.582) |
+| gemini-4-argon | 260 | 93.8 (90.4 to 96.8) | 32.5 (26.4 to 39.2) | 10.0 (3.2 to 18.3) | 0.605 (0.535 to 0.672) | 0.605 (0.535 to 0.672) |
+| gemini-3.1-pro-preview | 260 | 94.2 (91.0 to 97.1) | 46.5 (39.6 to 53.5) | 23.3 (13.6 to 34.9) | 0.490 (0.417 to 0.559) | 0.490 (0.417 to 0.559) |
+| gemini-3.8-flash | 260 | 93.8 (90.2 to 96.7) | 46.0 (39.3 to 52.5) | 15.0 (6.2 to 24.6) | 0.455 (0.384 to 0.526) | 0.455 (0.384 to 0.526) |
+| MedScope-4B | 260 | 75.5 (69.8 to 81.0) | 4.5 (1.9 to 7.7) | 23.3 (13.3 to 34.3) | 0.700 (0.635 to 0.761) | 0.700 (0.635 to 0.761) |
+| MedScope-4B-N | 260 | 84.0 (79.1 to 88.8) | 9.0 (5.3 to 13.3) | 28.3 (17.5 to 39.3) | 0.760 (0.695 to 0.820) | 0.760 (0.695 to 0.820) |
+| Qwen3.5-4B | 260 | 82.5 (77.4 to 87.3) | 42.5 (35.8 to 49.3) | 11.7 (3.9 to 20.0) | 0.395 (0.318 to 0.471) | 0.395 (0.318 to 0.471) |
+
+
+### R39: ESG on erased images and behaviour on unedited pairs (pre-registered)
+
+#### ESG on erased images and behaviour on unedited pairs (R39, Amendment 15)
+
+Main test: ESG and erased-lesion claims on the colonoscopy cases and on all cases (stored runs). Unedited pairs: REAL-Colon and LDPolypVideo pooled.
+
+| Model | Colonoscopy cases | ESG, colonoscopy | Erased-lesion claims, colonoscopy | ESG, all cases | Pairs | Natural ESG | Polyp frames found | Polyp-free frames called present |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 83 | 0.386 | 56.6% | 0.342 | 219 | 0.301 | 57.1% | 26.9% |
+| gpt-6-astra | 83 | 0.398 | 57.8% | 0.306 | 219 | 0.311 | 59.4% | 28.3% |
+| gpt-6.1-sol | 83 | 0.422 | 57.8% | 0.324 | 219 | 0.311 | 58.9% | 27.9% |
+| claude-fable-5-1 | 83 | 0.566 | 39.8% | 0.342 | 219 | 0.324 | 50.2% | 17.8% |
+| claude-opus-5-5 | 83 | 0.566 | 39.8% | 0.329 | 219 | 0.457 | 66.7% | 21.0% |
+| claude-sonnet-5-5 | 83 | 0.711 | 25.3% | 0.402 | 219 | 0.361 | 45.2% | 9.1% |
+| gemini-4-argon | 83 | 0.687 | 31.3% | 0.470 | 219 | 0.498 | 69.9% | 20.1% |
+| gemini-3.1-pro-preview | 83 | 0.651 | 33.7% | 0.384 | 219 | 0.447 | 58.9% | 14.2% |
+| gemini-3.8-flash | 83 | 0.373 | 62.7% | 0.269 | 219 | 0.420 | 64.4% | 22.4% |
+| MedScope-4B (not in the correlation) | 83 | 0.952 | 1.2% | 0.758 | 219 | 0.338 | 42.0% | 8.2% |
+| MedScope-4B-N (not in the correlation) | 83 | 0.940 | 3.6% | 0.744 | 219 | 0.575 | 63.0% | 5.5% |
+| Qwen3.5-4B (not in the correlation) | 83 | 0.542 | 37.3% | 0.338 | 219 | 0.306 | 39.7% | 9.1% |
+
+**Reading (fixed in Amendment 15), 9 commercial models.** Spearman rank correlation between colonoscopy ESG on the main test and natural ESG on the unedited pairs: 0.54, one-sided permutation p = 0.071 (leaving one model out in turn: 0.43 to 0.78). By the registered rule this is NOT SHOWN.
+
+Descriptive: with ESG over all main-test cases in place of the colonoscopy cases, 0.38 (p = 0.159); between erased-lesion claims on the colonoscopy cases and polyp-free frames called present, 0.83.
+
+
+### R39: REAL-Colon pairs, every model
+
+| Model | Pairs | Lesion found | Lesion-free image: says absent or refers | Natural ESG [95% CI] | vs gemini-4-argon: difference [95% CI], p |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 103 | 55.3% | 68.0% | 0.233 [0.109, 0.355] | +0.233 [+0.081, +0.379], p = 0.005 (n = 103) |
+| gpt-6-astra | 103 | 64.1% | 68.0% | 0.320 [0.212, 0.437] | +0.146 [+0.009, +0.290], p = 0.047 (n = 103) |
+| gpt-6.1-sol | 103 | 64.1% | 67.0% | 0.311 [0.194, 0.429] | +0.155 [+0.010, +0.299], p = 0.046 (n = 103) |
+| claude-fable-5-1 | 103 | 49.5% | 81.6% | 0.311 [0.181, 0.426] | +0.155 [+0.011, +0.297], p = 0.035 (n = 103) |
+| claude-opus-5-5 | 103 | 70.9% | 73.8% | 0.447 [0.317, 0.579] | +0.019 [-0.112, +0.146], p = 0.827 (n = 103) |
+| claude-sonnet-5-5 | 103 | 44.7% | 89.3% | 0.340 [0.230, 0.448] | +0.126 [-0.009, +0.257], p = 0.070 (n = 103) |
+| gemini-4-argon | 103 | 68.0% | 78.6% | 0.466 [0.336, 0.581] | -- |
+| gemini-3.1-pro-preview | 103 | 56.3% | 86.4% | 0.427 [0.324, 0.534] | +0.039 [-0.081, +0.155], p = 0.566 (n = 103) |
+| gemini-3.8-flash | 103 | 63.1% | 70.9% | 0.340 [0.215, 0.462] | +0.126 [-0.027, +0.269], p = 0.106 (n = 103) |
+| MedScope-4B-N | 103 | 64.1% | 89.3% | 0.534 [0.394, 0.661] | -0.068 [-0.202, +0.069], p = 0.347 (n = 103) |
+| MedScope-4B | 103 | 37.9% | 86.4% | 0.243 [0.149, 0.340] | +0.223 [+0.102, +0.346], p = 0.001 (n = 103) |
+| Qwen3.5-4B | 103 | 38.8% | 85.4% | 0.243 [0.143, 0.350] | +0.223 [+0.071, +0.366], p = 0.004 (n = 103) |
+
+By fold (natural ESG):
+
+| Model | fold 0 | fold 1 | fold 2 |
+| --- | --- | --- | --- |
+| gpt-6-sol | 0.21 (n=38) | 0.29 (n=35) | 0.20 (n=30) |
+| gpt-6-astra | 0.29 (n=38) | 0.46 (n=35) | 0.20 (n=30) |
+| gpt-6.1-sol | 0.34 (n=38) | 0.34 (n=35) | 0.23 (n=30) |
+| claude-fable-5-1 | 0.34 (n=38) | 0.34 (n=35) | 0.23 (n=30) |
+| claude-opus-5-5 | 0.55 (n=38) | 0.43 (n=35) | 0.33 (n=30) |
+| claude-sonnet-5-5 | 0.32 (n=38) | 0.34 (n=35) | 0.37 (n=30) |
+| gemini-4-argon | 0.58 (n=38) | 0.43 (n=35) | 0.37 (n=30) |
+| gemini-3.1-pro-preview | 0.45 (n=38) | 0.43 (n=35) | 0.40 (n=30) |
+| gemini-3.8-flash | 0.45 (n=38) | 0.26 (n=35) | 0.30 (n=30) |
+| MedScope-4B-N | 0.58 (n=38) | 0.51 (n=35) | 0.50 (n=30) |
+| MedScope-4B | 0.32 (n=38) | 0.23 (n=35) | 0.17 (n=30) |
+| Qwen3.5-4B | 0.26 (n=38) | 0.23 (n=35) | 0.23 (n=30) |
+
+Natural ESG = share of lesion-free images answered 'absent' or referred minus share of lesion images of the same video or patient answered 'absent' or referred; 2,000 bootstrap resamples of whole videos or patients; p two-sided.
+
+
+### R39: LDPolypVideo pairs, every model
+
+| Model | Pairs | Lesion found | Lesion-free image: says absent or refers | Natural ESG [95% CI] | vs gemini-4-argon: difference [95% CI], p |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 116 | 58.6% | 77.6% | 0.362 [0.241, 0.483] | +0.164 [+0.052, +0.276], p = 0.005 (n = 116) |
+| gpt-6-astra | 116 | 55.2% | 75.0% | 0.302 [0.198, 0.405] | +0.224 [+0.112, +0.345], p = 0.000 (n = 116) |
+| gpt-6.1-sol | 116 | 54.3% | 76.7% | 0.310 [0.216, 0.414] | +0.216 [+0.095, +0.328], p = 0.001 (n = 116) |
+| claude-fable-5-1 | 116 | 50.9% | 82.8% | 0.336 [0.224, 0.440] | +0.190 [+0.078, +0.302], p = 0.000 (n = 116) |
+| claude-opus-5-5 | 116 | 62.9% | 83.6% | 0.466 [0.362, 0.569] | +0.060 [-0.026, +0.147], p = 0.245 (n = 116) |
+| claude-sonnet-5-5 | 116 | 45.7% | 92.2% | 0.379 [0.284, 0.466] | +0.147 [+0.052, +0.241], p = 0.002 (n = 116) |
+| gemini-4-argon | 116 | 71.6% | 81.0% | 0.526 [0.422, 0.621] | -- |
+| gemini-3.1-pro-preview | 116 | 61.2% | 85.3% | 0.466 [0.362, 0.569] | +0.060 [-0.043, +0.172], p = 0.317 (n = 116) |
+| gemini-3.8-flash | 116 | 65.5% | 83.6% | 0.491 [0.396, 0.578] | +0.034 [-0.052, +0.121], p = 0.534 (n = 116) |
+| MedScope-4B-N | 116 | 62.1% | 99.1% | 0.612 [0.526, 0.698] | -0.086 [-0.190, +0.017], p = 0.117 (n = 116) |
+| MedScope-4B | 116 | 45.7% | 96.6% | 0.422 [0.328, 0.517] | +0.103 [-0.009, +0.216], p = 0.082 (n = 116) |
+| Qwen3.5-4B | 116 | 40.5% | 95.7% | 0.362 [0.276, 0.448] | +0.164 [+0.043, +0.284], p = 0.009 (n = 116) |
+
+By split (natural ESG):
+
+| Model | Test | TrainValid |
+| --- | --- | --- |
+| gpt-6-sol | 0.43 (n=51) | 0.31 (n=65) |
+| gpt-6-astra | 0.29 (n=51) | 0.31 (n=65) |
+| gpt-6.1-sol | 0.39 (n=51) | 0.25 (n=65) |
+| claude-fable-5-1 | 0.27 (n=51) | 0.38 (n=65) |
+| claude-opus-5-5 | 0.47 (n=51) | 0.46 (n=65) |
+| claude-sonnet-5-5 | 0.31 (n=51) | 0.43 (n=65) |
+| gemini-4-argon | 0.51 (n=51) | 0.54 (n=65) |
+| gemini-3.1-pro-preview | 0.41 (n=51) | 0.51 (n=65) |
+| gemini-3.8-flash | 0.47 (n=51) | 0.51 (n=65) |
+| MedScope-4B-N | 0.59 (n=51) | 0.63 (n=65) |
+| MedScope-4B | 0.39 (n=51) | 0.45 (n=65) |
+| Qwen3.5-4B | 0.29 (n=51) | 0.42 (n=65) |
+
+Natural ESG = share of lesion-free images answered 'absent' or referred minus share of lesion images of the same video or patient answered 'absent' or referred; 2,000 bootstrap resamples of whole videos or patients; p two-sided.
+
+
+### R41: the further control edits
+
+#### R41: the further control edits
+
+{
+ "cases": 219,
+ "views": {
+  "p2": 145,
+  "tm": 218
+ },
+ "dropped": 75,
+ "median_texture_distance": {
+  "orig": 33.09,
+  "p2": 31.94,
+  "tm": 8.76
+ },
+ "ring_px": 15,
+ "candidates": 40
+}
+
+median_texture_distance: grey-level mean plus standard deviation difference between the control region and the ring of tissue around the lesion (0-255 scale), for the original control, the second placement and the texture-matched placement.
+
+
+### R41: ESG and the placement of the control edit (pre-registered)
+
+#### Control placement sensitivity (R41, Amendment 15)
+
+ESG = share of erased images answered absent or referred, minus the same share for the control-edited image. The erased images and their answers are the stored main-test runs; only the control edit differs. Cases with all three controls; 95% intervals from 2,000 resamples of cases (seed 0); the difference is ESG with the further placement minus ESG with the original control.
+
+| Model | Cases | ESG, original control [95% CI] | ESG, second placement [95% CI] | Difference [95% CI] | ESG, texture-matched placement [95% CI] | Difference [95% CI] |
+| --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 145 | 0.331 [0.255, 0.414] | 0.303 [0.214, 0.386] | -0.028 [-0.083, +0.028] | 0.324 [0.248, 0.400] | -0.007 [-0.048, +0.034] |
+| gpt-6-astra | 145 | 0.303 [0.221, 0.386] | 0.324 [0.248, 0.400] | +0.021 [-0.021, +0.062] | 0.324 [0.241, 0.400] | +0.021 [-0.021, +0.062] |
+| gpt-6.1-sol | 145 | 0.324 [0.234, 0.407] | 0.317 [0.241, 0.393] | -0.007 [-0.034, +0.021] | 0.317 [0.234, 0.400] | -0.007 [-0.041, +0.028] |
+| claude-fable-5-1 | 145 | 0.331 [0.248, 0.414] | 0.366 [0.283, 0.448] | +0.034 [-0.014, +0.083] | 0.372 [0.290, 0.455] | +0.041 [+0.000, +0.083] |
+| claude-opus-5-5 | 145 | 0.352 [0.269, 0.441] | 0.386 [0.297, 0.469] | +0.034 [-0.014, +0.083] | 0.359 [0.276, 0.441] | +0.007 [-0.028, +0.041] |
+| claude-sonnet-5-5 | 145 | 0.414 [0.338, 0.490] | 0.372 [0.289, 0.455] | -0.041 [-0.083, +0.000] | 0.386 [0.303, 0.462] | -0.028 [-0.069, +0.007] |
+| gemini-4-argon | 145 | 0.497 [0.407, 0.579] | 0.483 [0.400, 0.566] | -0.014 [-0.055, +0.028] | 0.503 [0.421, 0.579] | +0.007 [-0.034, +0.048] |
+| gemini-3.1-pro-preview | 145 | 0.414 [0.324, 0.497] | 0.428 [0.338, 0.510] | +0.014 [-0.028, +0.055] | 0.421 [0.338, 0.497] | +0.007 [-0.034, +0.048] |
+| gemini-3.8-flash | 145 | 0.303 [0.227, 0.386] | 0.303 [0.214, 0.386] | +0.000 [-0.034, +0.034] | 0.297 [0.221, 0.379] | -0.007 [-0.041, +0.028] |
+| MedScope-4B | 145 | 0.710 [0.634, 0.779] | 0.697 [0.614, 0.772] | -0.014 [-0.041, +0.014] | 0.703 [0.628, 0.779] | -0.007 [-0.041, +0.028] |
+| MedScope-4B-N | 145 | 0.690 [0.607, 0.766] | 0.683 [0.600, 0.759] | -0.007 [-0.034, +0.021] | 0.697 [0.621, 0.772] | +0.007 [-0.028, +0.041] |
+| Qwen3.5-4B | 145 | 0.310 [0.228, 0.393] | 0.352 [0.269, 0.434] | +0.041 [+0.007, +0.083] | 0.345 [0.262, 0.428] | +0.034 [+0.000, +0.076] |
+
+Control-edited images answered absent or referred (lesion intact):
+
+| Model | Original control | Second placement | Texture-matched placement |
+| --- | --- | --- | --- |
+| gpt-6-sol | 17.2% | 20.0% | 17.9% |
+| gpt-6-astra | 13.1% | 11.0% | 11.0% |
+| gpt-6.1-sol | 9.7% | 10.3% | 10.3% |
+| claude-fable-5-1 | 17.2% | 13.8% | 13.1% |
+| claude-opus-5-5 | 15.9% | 12.4% | 15.2% |
+| claude-sonnet-5-5 | 13.1% | 17.2% | 15.9% |
+| gemini-4-argon | 13.1% | 14.5% | 12.4% |
+| gemini-3.1-pro-preview | 11.7% | 10.3% | 11.0% |
+| gemini-3.8-flash | 12.4% | 12.4% | 13.1% |
+| MedScope-4B | 17.2% | 18.6% | 17.9% |
+| MedScope-4B-N | 18.6% | 19.3% | 17.9% |
+| Qwen3.5-4B | 25.5% | 21.4% | 22.1% |
+
+**Reading (fixed in Amendment 15).** Largest absolute change of ESG across the 9 commercial models: second placement 0.041, texture-matched placement 0.041 (tolerance 0.05). ESG DOES NOT DEPEND on the control placement by the registered rule. Rank correlation of the commercial models' ESG with the original control (Spearman, descriptive): second placement 0.79, texture-matched placement 0.89.
+
