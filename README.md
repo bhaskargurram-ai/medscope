@@ -4,7 +4,7 @@ A small open multimodal medical agent that reports what the image actually shows
 
 > **Research use only.** MedScope is not a medical device and must not be used for diagnosis or treatment.
 
-**Paper:** [Measuring and Attributing Evidence Sensitivity in Medical Vision-Language Models via Symmetric Counterfactual Controls](https://arxiv.org/abs/2611.13006) (arXiv:2611.13006)
+**Paper:** [Medical vision-language models keep reporting lesions that have been erased from the image](https://arxiv.org/abs/2611.13006) (arXiv:2611.13006)
 
 **Release (Hugging Face):**
 

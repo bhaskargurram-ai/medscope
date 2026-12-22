@@ -1,0 +1,14 @@
+{
+  "title": "MedScope: matched erasure benchmark and models for medical vision-language models (code and analysis plan)",
+  "upload_type": "software",
+  "description": "Code, dated analysis plan (docs/) and manuscript sources for 'Medical vision-language models keep reporting lesions that have been erased from the image'. Images are not included: every test set is rebuilt from its public source with the scripts here. Research use only; not a medical device.",
+  "creators": [
+    {"name": "Gurram, Bhaskar", "affiliation": "Independent Researcher, United States"}
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["medical imaging", "vision-language models", "evaluation", "counterfactual", "benchmark"],
+  "related_identifiers": [
+    {"identifier": "arXiv:2611.13006", "relation": "isSupplementTo", "scheme": "arxiv"},
+    {"identifier": "https://github.com/bhaskargurram-ai/medscope", "relation": "isSupplementTo", "scheme": "url"}
+  ]
+}

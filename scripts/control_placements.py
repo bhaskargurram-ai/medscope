@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 MARGIN = 5            # as in build_views: the edit shape is the lesion mask dilated by 5 pixels
 KEEP_AWAY = 10        # as in make_random_removal: no control within 10 further pixels of the lesion
@@ -133,6 +134,7 @@ def build(views_files: list[str], out: Path) -> None:
     from medscope.data.schema import ViewKind, mask_to_box
     from medscope.data.views import load_image
     from medscope.eval.runner import load_views
+    from reinpaint_views import edit_mask as stored_edit_mask     # the region the original control edited
 
     def load_mask(path: str, shape: tuple[int, int]) -> np.ndarray:
         m = np.asarray(Image.open(path).convert("L"))
@@ -151,7 +153,7 @@ def build(views_files: list[str], out: Path) -> None:
             original = load_image(meta["original_image"])
             rgb = original if original.ndim == 3 else np.stack([original] * 3, -1)
             lesion = load_mask(meta["lesion_mask"], original.shape[:2])
-            first = load_mask(meta["edit_mask"], original.shape[:2])
+            first = stored_edit_mask(view, lesion)
             masks, info = placements_for(original, lesion, first, stable_index(view.case_id + "#placements", 2 ** 31))
             infos[view.case_id] = info
             target = load_image(erased[view.case_id].image_path)

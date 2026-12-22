@@ -7729,6 +7729,215 @@ with open(f'{RESULTS}/r37_alpha0_check.md', 'w') as fh:
         code(DONE_CELL),
     ]
 
+def nb64_pairs_intervals_placements() -> list[dict]:
+    """Notebook 64: Amendment 15: the six remaining commercial models on the unedited pairs (R39), intervals for every
+    model (R40) and the placement of the control edit (R41)."""
+    return [md("""
+# MedScope 64: unedited pairs for every commercial model, intervals, control placement (Amendment 15)
+
+Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 15, before it ran. Every result is reported.
+
+1. **R40, intervals for every model.** Lesion images correct, erased-lesion claims, lesion-free claims, ESG and ESG
+   without referrals, each with a 95% interval, for every model of the main test and of the replication set. Stored
+   answers only; a few minutes.
+2. **R41, further control edits.** Two more control edits per main-test lesion case with the same shape and tool: a
+   second random placement and a texture-matched placement (GPU, about 15-30 minutes).
+3. **Cost check, then the API runs side by side.** R39: the six commercial models not yet run on the unedited
+   colonoscopy pairs (REAL-Colon and LDPolypVideo). R41: all nine on the new control-edited images. Meanwhile, on the
+   GPU: MedScope-4B, MedScope-4B-N and the base model on the new control-edited images.
+4. **The registered readings and one report**, saved to Drive and published.
+
+**Runtime:** an A100 or L4, about 2-4 hours, mostly API calls. Every step resumes: after a disconnect, Run all again
+and nothing finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
+
+**Cost:** step 3 prints the projected API cost from each model's measured cost per view and stops if it is above
+`BUDGET_USD` (set in the next cell; about $150-300 is expected).
+""" + SECRETS_NOTE),
+        code("BUDGET_USD = 350          # the API runs stop before starting if the projected cost is higher"),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code("!pip install -q -U openai anthropic google-genai huggingface_hub"), code(LAMA_CELL), code(RESTORE_ALL),
+        code(r"""
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 15' in doc, 'Amendment 15 missing: pull the repository'
+reg = git('log', '--format=%H %ci', '-S', 'Amendment 15 (22 Dec 2026', '--', 'docs/REVIEW_EXPERIMENTS.md',
+          cwd='/content/medscope').stdout.strip().splitlines()
+print('Amendment 15 registered in commit:', reg[-1] if reg else 'not found in history (pull the repository)')
+for k in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'HF_TOKEN'):
+    if secret(k):
+        os.environ[k] = secret(k)
+import sys, torch, subprocess, json
+from concurrent.futures import ThreadPoolExecutor
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 or L4, then run all again.')
+BATCH = 24 if GPU_GB >= 38 else 8
+BASE = 'Qwen/Qwen3.5-4B'
+FINAL = json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter']
+V6A = json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']
+FRONTIER = """ + repr(FRONTIER) + r"""
+TAG = {run: run.replace('v2_', '').replace('_test', '') for run, _, _ in FRONTIER}     # v2_gemini_test -> gemini
+HAVE_PAIRS = ('gemini', 'claudeopus', 'gpt6astra')            # run on the unedited pairs before Amendment 15
+KEY = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}
+nokey = sorted({p for _, p, _ in FRONTIER if not os.environ.get(KEY[p])})
+if nokey:
+    raise SystemExit(f'API key missing for {nokey}: add the secret (notebook access on) and run all again.')
+R = lambda run: f'{RESULTS}/{run}'
+NP = f'{DRIVE}/natural_pairs'
+COLON_VIEWS = f'{NP}/colon/views_natural_colon.jsonl'
+LD_VIEWS = f'{NP}/ldpolyp/views_natural_ldpolyp.jsonl'
+REP = f'{DRIVE}/replication'
+CP = f'{DRIVE}/control_placements'
+OUT = f'{DRIVE}/amendment15'
+os.makedirs(OUT, exist_ok=True)
+FOLDS = (0, 1, 2)
+LOCAL = [('MedScope-4B', 'v4', 'v4_final', FINAL), ('MedScope-4B-N', 'v6', 'v6', V6A), ('Qwen3.5-4B', 'base', 'v2_base_qwen35', '')]
+need = ([COLON_VIEWS, LD_VIEWS, f'{FINAL}/adapter_config.json', f'{V6A}/adapter_config.json']
+        + [R(r) for r, _, _ in FRONTIER] + [R(f'{m}_test') for _, _, m, _ in LOCAL]
+        + [R(f'np_{t}_{s}') for t in HAVE_PAIRS for s in ('colon', 'ld')]
+        + [R(f'np_{t}_{s}') for t in ('v4', 'base') for s in ('colon', 'ld')] + [R('np_v6_ld')]
+        + [R(f'np_v6f{k}_colon') for k in FOLDS])
+missing = [p for p in need if not os.path.exists(p)]
+assert not missing, f'missing on Drive: {missing}'
+def done(run):
+    # finished, and not a run whose requests failed (e.g. the API refused the model): such a run is redone
+    f = f'{RESULTS}/{run}/summary.json'
+    if not os.path.exists(f):
+        return False
+    bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
+    if bad == bad and bad >= 0.5:
+        print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
+        return False
+    return True
+sh('cd /content/medscope && python -m pytest -q tests/test_amendment15.py')
+print('all inputs found; MedScope-4B:', FINAL, '| MedScope-4B-N:', V6A)
+"""),
+        md("## 1. R40: intervals for every model (stored answers)"),
+        code(r"""
+main_runs = ' '.join(f'{mid}={run}' for run, _, mid in FRONTIER) + ' ' + ' '.join(f'{n}={m}_test' for n, _, m, _ in LOCAL)
+sh(f'python scripts/table2_intervals.py --results {RESULTS} --title "Main test" --runs {main_runs} --out {RESULTS}/r40_intervals_main.md')
+ext3 = [(mid, run.replace('_test', '_ext3')) for run, _, mid in FRONTIER] + [(n, f'{m}_ext3') for n, _, m, _ in LOCAL]
+if all(os.path.exists(R(r)) for _, r in ext3):
+    sh(f'python scripts/table2_intervals.py --results {RESULTS} --title "Replication set" --runs '
+       + ' '.join(f'{n}={r}' for n, r in ext3) + f' --out {RESULTS}/r40_intervals_replication.md')
+else:
+    open(f'{RESULTS}/r40_intervals_replication.md', 'w').write('Replication runs not found on Drive: run notebook 62 first.\n')
+"""),
+        md("## 2. R41: two further control edits per case (GPU)"),
+        code(r"""
+if not os.path.exists(f'{CP}/report.json'):
+    sh(f'python scripts/control_placements.py build --views {TEST_VIEWS} --out {CP}')
+CPREP = json.load(open(f'{CP}/report.json'))
+print(CPREP)
+CP_VIEWS = {t: f'{CP}/{t}/views.jsonl' for t in ('p2', 'tm')}
+assert all(CPREP['views'][t] > 0 for t in CP_VIEWS), 'no control edit could be made: copy the line above into the chat'
+"""),
+        md("## 3. Cost check, then the API runs side by side"),
+        code(r"""
+from medscope.api_policy import measured_cost_per_view
+count = lambda f: sum(1 for _ in open(f))
+def per_view(run, mid):
+    m = measured_cost_per_view(R(run))
+    usd = (m or {}).get('usd_per_view') or 0.0
+    return usd * (2 if mid == 'gemini-4-argon' else 1)      # its December price is twice the stored one
+JOBS = []                                                     # (provider, model id, views, run, name, split, main run)
+for run, p, mid in FRONTIER:
+    t = TAG[run]
+    if t not in HAVE_PAIRS:                                   # R39
+        JOBS.append((p, mid, COLON_VIEWS, f'np_{t}_colon', f'{mid}-natural', 'natural_colon', run))
+        JOBS.append((p, mid, LD_VIEWS, f'np_{t}_ld', f'{mid}-ldpolyp', 'natural_ldpolyp', run))
+    for c, f in CP_VIEWS.items():                             # R41
+        JOBS.append((p, mid, f, f'cp_{t}_{c}', f'{mid}-control-{c}', f'control_{c}', run))
+cost = 0.0
+for p, mid, views, run, name, split, src in JOBS:
+    c = 0.0 if done(run) else per_view(src, mid) * count(views)
+    cost += c
+    print(f'{run:26s} {mid:24s} {count(views):5d} views  ${c:7.2f}' + ('  (done)' if done(run) else ''))
+print(f'projected API cost still to spend: ${cost:.2f} (budget ${BUDGET_USD})')
+if cost > BUDGET_USD:
+    raise SystemExit('Above the budget: raise BUDGET_USD in the first cell if you accept the cost, then run all again.')
+"""),
+        code(r"""
+def provider_jobs(provider):          # one provider's jobs one after another; the three providers side by side
+    for p, mid, views, run, name, split, _ in JOBS:
+        if p != provider or done(run):
+            continue
+        log = f'{OUT}/log_{run}.txt'
+        subprocess.run(f'python scripts/evaluate.py --api {p} --model {mid} --views {views} --out {RESULTS}/{run} '
+                       f'--name {name} --split {split} --batch-size 8 > {log} 2>&1', shell=True, cwd='/content/medscope')
+with ThreadPoolExecutor(3) as ex:
+    waiting = [ex.submit(provider_jobs, p) for p in ('openai', 'anthropic', 'gemini')]
+    # meanwhile, on the GPU: MedScope-4B, MedScope-4B-N and the base model on the new control-edited images
+    for name, t, _, adapter in LOCAL:
+        for c, f in CP_VIEWS.items():
+            if not done(f'cp_{t}_{c}'):
+                a = f'--adapter {adapter}' if adapter else ''
+                sh(f'python scripts/evaluate.py --model {BASE} {a} --views {f} --out {RESULTS}/cp_{t}_{c} '
+                   f'--name {t}-control-{c} --split control_{c} --batch-size {BATCH}')
+    for w in waiting:
+        w.result()
+failed = [j[3] for j in JOBS if not done(j[3])]
+for run in failed:
+    print(f'--- {run} did not finish; end of its log:\n' + open(f'{OUT}/log_{run}.txt').read()[-800:])
+NOT_RUN = ''
+if failed:
+    # a model a provider no longer serves cannot finish: Amendment 15 reports it as not run. Anything else: run again.
+    print(f'{len(failed)} API runs did not finish (logs above). If a provider has withdrawn a model, set '
+          'ACCEPT_MISSING = True in the next cell and run on; otherwise Run all again (finished runs are kept).')
+    NOT_RUN = 'API runs that did not finish: ' + ', '.join(failed) + '.'
+else:
+    print('all runs finished')
+"""),
+        code(r"""
+ACCEPT_MISSING = False     # set True only if a provider no longer serves a model (see the message above)
+if failed and not ACCEPT_MISSING:
+    raise SystemExit('Stopped: some API runs did not finish.')
+"""),
+        md("## 4. The registered readings (R39, R41)"),
+        code(r"""
+has = lambda *runs: all(done(r) for r in runs)
+tags = [(mid, TAG[run], run) for run, _, mid in FRONTIER]
+CV6 = '+'.join(f'np_v6f{k}_colon' for k in FOLDS)
+# R39: every model on each source, then the rank correlation
+for s, views, by, extra in (('colon', COLON_VIEWS, 'fold', f"MedScope-4B-N={'+'.join(R(f'np_v6f{k}_colon') for k in FOLDS)}"),
+                            ('ld', LD_VIEWS, 'split', f"MedScope-4B-N={R('np_v6_ld')}")):
+    runs = ' '.join(f'{mid}={R(f"np_{t}_{s}")}' for mid, t, _ in tags if has(f'np_{t}_{s}'))
+    runs += f" {extra} MedScope-4B={R(f'np_v4_{s}')} Qwen3.5-4B={R(f'np_base_{s}')}"
+    sh(f'python scripts/natural_pairs.py score --views {views} --runs {runs} --ref gemini-4-argon --by {by} '
+       f'--out {RESULTS}/r39_natural_{s}_all.md')
+com = ' '.join(f'{mid}={run},np_{t}_colon,np_{t}_ld' for mid, t, run in tags if has(f'np_{t}_colon', f'np_{t}_ld'))
+oth = f'MedScope-4B=v4_final_test,np_v4_colon,np_v4_ld MedScope-4B-N=v6_test,{CV6},np_v6_ld Qwen3.5-4B=v2_base_qwen35_test,np_base_colon,np_base_ld'
+sh(f'python scripts/esg_vs_natural.py --results {RESULTS} --colon-views {COLON_VIEWS} --ld-views {LD_VIEWS} '
+   f'--commercial {com} --other {oth} --out {RESULTS}/r39_esg_vs_natural.md')
+# R41: ESG with each control placement
+com = ' '.join(f'{mid}={run},cp_{t}_p2,cp_{t}_tm' for mid, t, run in tags if has(f'cp_{t}_p2', f'cp_{t}_tm'))
+oth = ' '.join(f'{n}={m}_test,cp_{t}_p2,cp_{t}_tm' for n, t, m, _ in LOCAL)
+sh(f'python scripts/control_placements.py score --results {RESULTS} --commercial {com} --other {oth} '
+   f'--out {RESULTS}/r41_control_placements.md')
+with open(f'{RESULTS}/r41_build.md', 'w') as fh:
+    fh.write('# R41: the further control edits\n\n' + json.dumps(CPREP, indent=1) + '\n\nmedian_texture_distance: grey-level '
+             'mean plus standard deviation difference between the control region and the ring of tissue around the lesion '
+             '(0-255 scale), for the original control, the second placement and the texture-matched placement.\n'
+             + (f'\n{NOT_RUN}\n' if NOT_RUN else ''))
+sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md')
+"""),
+        publish("MedScope report - 64 pairs, intervals, control placement (Amendment 15)", """
+    ('R40: intervals for every model, main test', read_text(f'{RESULTS}/r40_intervals_main.md')),
+    ('R40: intervals for every model, replication set', read_text(f'{RESULTS}/r40_intervals_replication.md')),
+    ('R39: ESG on erased images and behaviour on unedited pairs (pre-registered)', read_text(f'{RESULTS}/r39_esg_vs_natural.md')),
+    ('R39: REAL-Colon pairs, every model', read_text(f'{RESULTS}/r39_natural_colon_all.md')),
+    ('R39: LDPolypVideo pairs, every model', read_text(f'{RESULTS}/r39_natural_ld_all.md')),
+    ('R41: the further control edits', read_text(f'{RESULTS}/r41_build.md')),
+    ('R41: ESG and the placement of the control edit (pre-registered)', read_text(f'{RESULTS}/r41_control_placements.md')),
+    ('API spend', read_text(f'{RESULTS}/api_cost.md')),
+"""),
+        md("## Done\n\nThe reports are in `MyDrive/medscope/results/` (r39_*, r40_*, r41_*) and in the published report."),
+        code(DONE_CELL),
+    ]
+
+
 
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
@@ -7830,6 +8039,7 @@ NOTEBOOKS = {
     "61_paper_checks.ipynb": nb61_paper_checks,
     "62_strengthen.ipynb": nb62_strengthen,
     "63_vcd_readers.ipynb": nb63_vcd_readers,
+    "64_pairs_intervals_placements.ipynb": nb64_pairs_intervals_placements,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 
