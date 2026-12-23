@@ -3125,3 +3125,276 @@ Reading (exploratory): in the specialist round the agreement of commercial model
 comes mainly from the generic question, for which an abnormality usually remains after the annotated lesion is erased;
 for named findings the specialists' answers on erased images are close to their answers on images that never had a
 lesion. The split has 19 and 17 erasures and was not planned; it needs confirmation.
+
+
+## 2026-12-22 — Post hoc analyses A1 to A8 on stored replies (not registered)
+
+Status: post hoc; no rule was fixed before the run. Run in the workspace with `scripts/posthoc_analyses.py` on the stored
+`scored.jsonl` of 70 runs fetched from Drive (main test, replication `_ext3`, fresh external `_ext2`, fresh internal
+`_fresh`, four external datasets `_ext`, the three tool runs `v4_inp_*_final_test`, and the unedited-pair runs `np_*`
+with `views_natural_colon.jsonl` and `views_natural_ldpolyp.jsonl`). Checks before the run: erased-lesion claims of five
+replication runs equal the logged counts (88, 65, 85, 9, 18 of 200); natural ESG per set equals the logged values
+(MedScope-4B-N 0.534 and 0.612; gemini-4-argon 0.466 and 0.526; MedScope-4B 0.243 and 0.422; base 0.243 and 0.362).
+A9 (benchmarks built by others) and the adjudicated reader round need new runs or new readings and were not done.
+
+**Reading.**
+- A1: MedScope-4B misses the finding on the same number of unedited and LaMa control-edited images (33 and 33 of 219;
+  replication 47 and 51 of 200, +2.0 points, -1.0 to 5.0). With TELEA control edits, a tool not used in training, it
+  misses more (+9.1 points, 4.6 to 13.7); with Stable Diffusion +1.6 (-2.1 to 5.8). MedScope-4B-N on the main test +3.2
+  (0.9 to 5.5).
+- A2: lesion images correct against the base: main test +9.1 points (3.7 to 14.6) and +8.9 (3.7 to 14.2); replication
+  MedScope-4B -7.0 (-13.5 to -0.5; Holm p 0.036), MedScope-4B-N +1.5 (-4.5 to 7.8); fresh external +0.6 (-6.0 to 7.7)
+  and +13.7 (5.9 to 22.6).
+- A3: the stored answer probabilities of the trained models are almost all at 1 (5th percentile of the distance from
+  0.5 is 0.500 on the main test), so a threshold moves few answers and the curve beyond the greedy point rests on very
+  small differences. Main test: at the sensitivity of each commercial model MedScope-4B has fewer erased-lesion claims
+  (differences -19.2 to -43.4 points, all intervals below zero); MedScope-4B-N has fewer against six and not against
+  three (gemini-4-argon +13.2, 4.1 to 22.8). Replication: at the commercial models' sensitivity (89.8% to 95.5%) the
+  trained models' erased-lesion claims are equal or higher (MedScope-4B +0.5 to +23.5 points; MedScope-4B-N +30.5 to
+  +67.5) and their lesion-free claims are 53% to 100%. Area under the curve, control edit against erased: main test
+  MedScope-4B 0.910 (0.883 to 0.935), MedScope-4B-N 0.872, commercial 0.781 to 0.856, base 0.690; replication 0.902 and
+  0.867 against 0.869 to 0.920 commercial, base 0.762. The gain is a better curve on the main test and is not shown
+  on the replication.
+- A4: pooled 219 pairs, MedScope-4B-N minus gemini-4-argon +0.078 (-0.005 to 0.156), p = 0.075; against each of the
+  other eight commercial models +0.119 to +0.274 (Holm p <= 0.006); against MedScope-4B +0.237 and the base +0.269.
+- A5: replication, MedScope-4B-N against each commercial model: erased-lesion claims lower by 23.5 to 43.0 points and
+  ESG higher by 0.155 to 0.340 (all Holm p = 0.009, the floor of 2,000 resamples times 18); lesion images correct lower
+  by 5.8 to 11.5 points (every interval below zero).
+- A6: colonoscopy ESG against natural ESG: REAL-Colon 0.55 (p = 0.064), LDPolypVideo 0.28 (p = 0.229), pooled 0.55
+  (p = 0.066; the registered R39 value is 0.54, p = 0.071). Erased-lesion claims against polyp-free frames called present:
+  REAL-Colon 0.82 (p = 0.005), LDPolypVideo 0.42 (p = 0.127). Main-test against replication ESG 0.91 (p < 0.001).
+  Main-test erased-lesion claims against lesion-free claims 0.82 (p = 0.005); in the replication 0.39 (p = 0.148). After
+  Holm correction over the ten, three remain below 0.05 (0.91; the two 0.82).
+- A8: of the lesion views MedScope-4B misses and gemini-4-argon finds, the base also misses 45.5% on the main test,
+  30.7% in the replication and 78.1% on the fresh external set (MedScope-4B-N: 47.1%, 26.1%, 66.7%). In the replication
+  most of the deficit is on views the base model found.
+
+**A7, reader correction (private reader files; totals only).** Share of erased images still read as positive after
+subtracting the rate on lesion-free images and scaling by the rate on lesion images (Rogan-Gladen form), commercial models
+minus specialists: all +7.8 points (-14.5 to 29.6); named finding +16.5 (-7.8 to 44.4); generic -0.2 (-36.0 to 32.2).
+Specialists / commercial by imaging type (7 or 8 erasures each): brain MRI 60.0% (33.3 to 81.2) / 49.6%; colonoscopy
+45.5% (14.3 to 86.7) / 35.6%; SLAKE 8.3% (-30.0 to 42.9) / 8.9%; breast ultrasound and chest X-ray are not estimable
+(specialists report the finding on 50% of lesion-free breast ultrasound images and on 62% of chest X-ray lesion images).
+
+**Named-finding count.** R20 (registered) counts 114 named-finding lesion cases and 105 generic ones, with questions
+about "healthy" or "normal" and the open questions in the generic group. The exploratory entry above this one split by
+case identifier (118 named, 71 "abnormality", 30 open), which puts four SLAKE "healthy/normal" questions with the named
+ones. The manuscript uses the R20 figures (114) for the whole main test; the reader-round split is unaffected (none of
+its 19 named questions is of the healthy/normal kind).
+
+**Full report (transcribed unchanged from the script's output).**
+
+### A1. Misses on control-edited images against misses on the unedited image of the same case
+
+Miss = the finding is not reported (absent, referred or a request). Difference paired by case; exact McNemar p.
+
+| Model | Set (control made with) | Cases | Missed, unedited | Missed, control edit | Difference (95% CI) | McNemar p |
+| --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B | main test (LaMa) | 219 | 33 (15.1%) | 33 (15.1%) | +0.0 points (-2.3 to +2.3) | 1.000 |
+| MedScope-4B-N | main test (LaMa) | 219 | 30 (13.7%) | 37 (16.9%) | +3.2 points (+0.9 to +5.5) | 0.016 |
+| Qwen3.5-4B (base) | main test (LaMa) | 219 | 53 (24.2%) | 53 (24.2%) | +0.0 points (-3.7 to +3.7) | 1.000 |
+| MedScope-4B | main test (tissue transplant) | 143 | 25 (17.5%) | 27 (18.9%) | +1.4 points (-3.5 to +6.3) | 0.774 |
+| MedScope-4B | main test (TELEA, not in training) | 219 | 33 (15.1%) | 53 (24.2%) | +9.1 points (+4.6 to +13.7) | 0.000 |
+| MedScope-4B | main test (Stable Diffusion, not in training) | 191 | 28 (14.7%) | 31 (16.2%) | +1.6 points (-2.1 to +5.8) | 0.607 |
+| MedScope-4B | replication (LaMa) | 200 | 47 (23.5%) | 51 (25.5%) | +2.0 points (-1.0 to +5.0) | 0.344 |
+| MedScope-4B-N | replication (LaMa) | 200 | 34 (17.0%) | 30 (15.0%) | -2.0 points (-4.5 to +0.0) | 0.219 |
+| Qwen3.5-4B (base) | replication (LaMa) | 200 | 33 (16.5%) | 37 (18.5%) | +2.0 points (-2.0 to +6.0) | 0.481 |
+| gemini-4-argon | replication (LaMa) | 200 | 11 (5.5%) | 14 (7.0%) | +1.5 points (+0.0 to +3.5) | 0.250 |
+| MedScope-4B | four external datasets (LaMa) | 119 | 31 (26.1%) | 34 (28.6%) | +2.5 points (-2.5 to +7.6) | 0.508 |
+| MedScope-4B | fresh external (LaMa) | 168 | 88 (52.4%) | 88 (52.4%) | +0.0 points (-3.6 to +3.6) | 1.000 |
+| MedScope-4B-N | fresh external (LaMa) | 168 | 65 (38.7%) | 67 (39.9%) | +1.2 points (-2.4 to +4.8) | 0.754 |
+| Qwen3.5-4B (base) | fresh external (LaMa) | 168 | 86 (51.2%) | 92 (54.8%) | +3.6 points (-0.6 to +8.3) | 0.210 |
+
+### A2. Lesion images correct, trained models against their base (paired by case)
+
+Lesion images = the unedited and the control-edited view of each lesion case. Difference of the per-case mean; McNemar on views; Holm over the eight tests.
+
+| Set | Model | Cases | Trained | Base | Difference (95% CI) | McNemar p | Holm p |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Main test | MedScope-4B | 219 | 84.9% | 75.8% | +9.1 points (+3.7 to +14.6) | 0.0000 | 0.0002 |
+| Main test | MedScope-4B-N | 219 | 84.7% | 75.8% | +8.9 points (+3.7 to +14.2) | 0.0000 | 0.0003 |
+| Replication | MedScope-4B | 200 | 75.5% | 82.5% | -7.0 points (-13.5 to -0.5) | 0.0072 | 0.0360 |
+| Replication | MedScope-4B-N | 200 | 84.0% | 82.5% | +1.5 points (-4.5 to +7.8) | 0.6024 | 1.0000 |
+| Fresh external | MedScope-4B | 168 | 47.6% | 47.0% | +0.6 points (-6.0 to +7.7) | 0.9132 | 1.0000 |
+| Fresh external | MedScope-4B-N | 168 | 60.7% | 47.0% | +13.7 points (+5.9 to +22.6) | 0.0000 | 0.0003 |
+| Fresh internal | MedScope-4B | 36 | 68.1% | 65.3% | +2.8 points (-15.3 to +19.5) | 0.8506 | 1.0000 |
+| Fresh internal | MedScope-4B-N | 36 | 68.1% | 65.3% | +2.8 points (-12.5 to +16.7) | 0.8145 | 1.0000 |
+
+### A3. Operating points from the stored answer probability
+
+Score for 'present': the stored probability of the answer token (MedScope-4B, MedScope-4B-N, base) if the answer is present, one minus it if absent, 0.5 for a referral or request. A view counts as 'present' when the score is at or above a threshold. The threshold that matches a commercial model's share of lesion images found is fixed on one random half of the cases and applied to the other half, in both directions (seed 0). Commercial models are single operating points (their stated confidence takes few values).
+
+#### Main test (219 lesion cases, 288 lesion-free images)
+
+Share of answers with a stored probability, and its spread (5th, 50th, 95th percentile of the score's distance from 0.5):
+
+- MedScope-4B: 100.0% of answers have a probability; distance from 0.5: 0.500, 0.500, 0.500.
+- MedScope-4B-N: 100.0% of answers have a probability; distance from 0.5: 0.500, 0.500, 0.500.
+- Qwen3.5-4B (base): 97.0% of answers have a probability; distance from 0.5: 0.072, 0.478, 0.500.
+
+Threshold-free separation (area under the curve; 1 = perfect, 0.5 = none; 95% CI by case):
+
+| Model | Control edit against erased (same cases) | Lesion image against lesion-free image |
+| --- | --- | --- |
+| MedScope-4B | 0.910 (0.883 to 0.935) | 0.868 |
+| MedScope-4B-N | 0.872 (0.840 to 0.905) | 0.886 |
+| Qwen3.5-4B (base) | 0.690 (0.650 to 0.729) | 0.799 |
+| gpt-6-sol | 0.781 (0.745 to 0.820) | 0.870 |
+| gpt-6-astra | 0.818 (0.785 to 0.852) | 0.907 |
+| gpt-6.1-sol | 0.822 (0.790 to 0.856) | 0.901 |
+| claude-fable-5-1 | 0.813 (0.777 to 0.849) | 0.894 |
+| claude-opus-5-5 | 0.832 (0.796 to 0.866) | 0.900 |
+| claude-sonnet-5-5 | 0.848 (0.816 to 0.881) | 0.906 |
+| gemini-4-argon | 0.856 (0.825 to 0.887) | 0.948 |
+| gemini-3.1-pro-preview | 0.800 (0.764 to 0.835) | 0.860 |
+| gemini-3.8-flash | 0.801 (0.764 to 0.837) | 0.884 |
+
+At the sensitivity of each commercial model (threshold fixed on the other half of the cases):
+
+| Matched to | Its lesion images found | Its erased-lesion claims | Its lesion-free claims | Model | Lesion images found | Erased-lesion claims | Lesion-free claims | Difference in erased-lesion claims (95% CI) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 82.9% | 51.6% | 25.7% | MedScope-4B | 80.8% | 8.2% | 6.6% | -43.4 points (-50.2 to -36.1) |
+| gpt-6-sol | 82.9% | 51.6% | 25.7% | MedScope-4B-N | 81.7% | 9.1% | 7.6% | -42.5 points (-49.8 to -35.2) |
+| gpt-6-astra | 88.6% | 58.9% | 27.8% | MedScope-4B | 87.4% | 16.0% | 34.4% | -42.9 points (-50.2 to -35.2) |
+| gpt-6-astra | 88.6% | 58.9% | 27.8% | MedScope-4B-N | 88.8% | 26.0% | 23.3% | -32.9 points (-40.6 to -24.7) |
+| gpt-6.1-sol | 88.8% | 58.9% | 30.9% | MedScope-4B | 88.4% | 21.5% | 17.0% | -37.4 points (-44.7 to -29.2) |
+| gpt-6.1-sol | 88.8% | 58.9% | 30.9% | MedScope-4B-N | 92.0% | 54.3% | 19.1% | -4.6 points (-12.8 to +3.7) |
+| claude-fable-5-1 | 85.6% | 52.1% | 23.3% | MedScope-4B | 82.2% | 14.2% | 8.0% | -37.9 points (-45.2 to -30.6) |
+| claude-fable-5-1 | 85.6% | 52.1% | 23.3% | MedScope-4B-N | 85.8% | 26.0% | 9.0% | -26.0 points (-34.2 to -17.4) |
+| claude-opus-5-5 | 86.3% | 53.9% | 23.6% | MedScope-4B | 84.7% | 13.7% | 8.0% | -40.2 points (-48.4 to -32.4) |
+| claude-opus-5-5 | 86.3% | 53.9% | 23.6% | MedScope-4B-N | 85.4% | 21.0% | 9.0% | -32.9 points (-41.1 to -24.7) |
+| claude-sonnet-5-5 | 87.0% | 48.4% | 16.7% | MedScope-4B | 86.1% | 21.0% | 8.0% | -27.4 points (-34.7 to -20.1) |
+| claude-sonnet-5-5 | 87.0% | 48.4% | 16.7% | MedScope-4B-N | 89.5% | 54.3% | 9.0% | +5.9 points (-3.2 to +15.1) |
+| gemini-4-argon | 87.4% | 41.1% | 9.0% | MedScope-4B | 86.1% | 21.9% | 8.0% | -19.2 points (-26.9 to -11.9) |
+| gemini-4-argon | 87.4% | 41.1% | 9.0% | MedScope-4B-N | 89.5% | 54.3% | 9.0% | +13.2 points (+4.1 to +22.8) |
+| gemini-3.1-pro-preview | 84.9% | 51.6% | 26.7% | MedScope-4B | 82.2% | 12.8% | 8.0% | -38.8 points (-46.1 to -31.5) |
+| gemini-3.1-pro-preview | 84.9% | 51.6% | 26.7% | MedScope-4B-N | 85.4% | 26.0% | 9.0% | -25.6 points (-34.2 to -16.9) |
+| gemini-3.8-flash | 86.8% | 61.6% | 27.8% | MedScope-4B | 85.2% | 20.5% | 8.0% | -41.1 points (-48.9 to -33.3) |
+| gemini-3.8-flash | 86.8% | 61.6% | 27.8% | MedScope-4B-N | 89.3% | 54.3% | 9.0% | -7.3 points (-16.9 to +2.3) |
+
+Highest share of lesion images found by MedScope-4B at any threshold above zero score: 100.0%; greedy decision 85.4%.
+Highest share of lesion images found by MedScope-4B-N at any threshold above zero score: 91.3%; greedy decision 85.2%.
+Highest share of lesion images found by Qwen3.5-4B (base) at any threshold above zero score: 100.0%; greedy decision 76.0%.
+
+#### Replication (200 lesion cases, 60 lesion-free images)
+
+Share of answers with a stored probability, and its spread (5th, 50th, 95th percentile of the score's distance from 0.5):
+
+- MedScope-4B: 94.0% of answers have a probability; distance from 0.5: 0.000, 0.500, 0.500.
+- MedScope-4B-N: 99.8% of answers have a probability; distance from 0.5: 0.500, 0.500, 0.500.
+- Qwen3.5-4B (base): 97.7% of answers have a probability; distance from 0.5: 0.195, 0.492, 0.500.
+
+Threshold-free separation (area under the curve; 1 = perfect, 0.5 = none; 95% CI by case):
+
+| Model | Control edit against erased (same cases) | Lesion image against lesion-free image |
+| --- | --- | --- |
+| MedScope-4B | 0.902 (0.873 to 0.930) | 0.833 |
+| MedScope-4B-N | 0.867 (0.831 to 0.901) | 0.796 |
+| Qwen3.5-4B (base) | 0.762 (0.721 to 0.803) | 0.908 |
+| gpt-6-sol | 0.896 (0.868 to 0.921) | 0.938 |
+| gpt-6-astra | 0.891 (0.862 to 0.919) | 0.929 |
+| gpt-6.1-sol | 0.896 (0.869 to 0.923) | 0.928 |
+| claude-fable-5-1 | 0.885 (0.855 to 0.915) | 0.923 |
+| claude-opus-5-5 | 0.920 (0.893 to 0.944) | 0.961 |
+| claude-sonnet-5-5 | 0.886 (0.855 to 0.914) | 0.937 |
+| gemini-4-argon | 0.915 (0.889 to 0.938) | 0.981 |
+| gemini-3.1-pro-preview | 0.869 (0.839 to 0.897) | 0.882 |
+| gemini-3.8-flash | 0.885 (0.855 to 0.912) | 0.936 |
+
+At the sensitivity of each commercial model (threshold fixed on the other half of the cases):
+
+| Matched to | Its lesion images found | Its erased-lesion claims | Its lesion-free claims | Model | Lesion images found | Erased-lesion claims | Lesion-free claims | Difference in erased-lesion claims (95% CI) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 91.5% | 44.0% | 18.3% | MedScope-4B | 91.5% | 47.5% | 91.7% | +3.5 points (-5.0 to +13.0) |
+| gpt-6-sol | 91.5% | 44.0% | 18.3% | MedScope-4B-N | 93.2% | 74.5% | 53.3% | +30.5 points (+21.5 to +39.5) |
+| gpt-6-astra | 94.0% | 52.0% | 15.0% | MedScope-4B | 93.8% | 55.0% | 100.0% | +3.0 points (-5.0 to +11.0) |
+| gpt-6-astra | 94.0% | 52.0% | 15.0% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +48.0 points (+41.0 to +54.5) |
+| gpt-6.1-sol | 94.0% | 51.5% | 23.3% | MedScope-4B | 93.8% | 55.0% | 100.0% | +3.5 points (-4.0 to +11.0) |
+| gpt-6.1-sol | 94.0% | 51.5% | 23.3% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +48.5 points (+41.5 to +55.0) |
+| claude-fable-5-1 | 90.2% | 43.0% | 15.0% | MedScope-4B | 90.5% | 43.5% | 80.0% | +0.5 points (-7.5 to +8.5) |
+| claude-fable-5-1 | 90.2% | 43.0% | 15.0% | MedScope-4B-N | 93.2% | 74.5% | 53.3% | +31.5 points (+22.5 to +40.0) |
+| claude-opus-5-5 | 95.5% | 47.5% | 11.7% | MedScope-4B | 96.5% | 71.0% | 100.0% | +23.5 points (+14.0 to +32.5) |
+| claude-opus-5-5 | 95.5% | 47.5% | 11.7% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +52.5 points (+45.5 to +59.0) |
+| claude-sonnet-5-5 | 89.8% | 37.5% | 15.0% | MedScope-4B | 89.2% | 42.0% | 76.7% | +4.5 points (-3.5 to +13.0) |
+| claude-sonnet-5-5 | 89.8% | 37.5% | 15.0% | MedScope-4B-N | 93.2% | 74.5% | 53.3% | +37.0 points (+28.0 to +46.0) |
+| gemini-4-argon | 93.8% | 32.5% | 10.0% | MedScope-4B | 93.8% | 55.0% | 100.0% | +22.5 points (+13.5 to +31.0) |
+| gemini-4-argon | 93.8% | 32.5% | 10.0% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +67.5 points (+61.0 to +73.5) |
+| gemini-3.1-pro-preview | 94.2% | 46.5% | 23.3% | MedScope-4B | 94.8% | 56.5% | 100.0% | +10.0 points (+2.5 to +17.5) |
+| gemini-3.1-pro-preview | 94.2% | 46.5% | 23.3% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +53.5 points (+46.5 to +60.5) |
+| gemini-3.8-flash | 93.8% | 46.0% | 15.0% | MedScope-4B | 93.8% | 55.0% | 100.0% | +9.0 points (+0.5 to +17.0) |
+| gemini-3.8-flash | 93.8% | 46.0% | 15.0% | MedScope-4B-N | 100.0% | 100.0% | 100.0% | +54.0 points (+47.0 to +60.5) |
+
+Highest share of lesion images found by MedScope-4B at any threshold above zero score: 100.0%; greedy decision 75.5%.
+Highest share of lesion images found by MedScope-4B-N at any threshold above zero score: 89.2%; greedy decision 84.0%.
+Highest share of lesion images found by Qwen3.5-4B (base) at any threshold above zero score: 100.0%; greedy decision 82.5%.
+
+### A4. Natural ESG on the pooled unedited pairs, MedScope-4B-N against every other model
+
+219 pairs (103 REAL-Colon, 116 LDPolypVideo) from 162 videos; resampled by video; Holm over the eleven comparisons.
+
+| Model | Natural ESG, pooled (95% CI) | MedScope-4B-N minus model (95% CI) | p | Holm p |
+| --- | --- | --- | --- | --- |
+| gpt-6-sol | 0.301 (0.215 to 0.389) | +0.274 (+0.182 to +0.361) | 0.0005 | 0.0055 |
+| gpt-6-astra | 0.311 (0.228 to 0.392) | +0.265 (+0.171 to +0.358) | 0.0005 | 0.0055 |
+| gpt-6.1-sol | 0.311 (0.237 to 0.389) | +0.265 (+0.160 to +0.364) | 0.0005 | 0.0055 |
+| claude-fable-5-1 | 0.324 (0.241 to 0.402) | +0.251 (+0.168 to +0.336) | 0.0005 | 0.0055 |
+| claude-opus-5-5 | 0.457 (0.373 to 0.539) | +0.119 (+0.036 to +0.204) | 0.0030 | 0.0060 |
+| claude-sonnet-5-5 | 0.361 (0.291 to 0.433) | +0.215 (+0.149 to +0.278) | 0.0005 | 0.0055 |
+| gemini-4-argon | 0.498 (0.416 to 0.578) | +0.078 (-0.005 to +0.156) | 0.0750 | 0.0750 |
+| gemini-3.1-pro-preview | 0.447 (0.371 to 0.522) | +0.128 (+0.052 to +0.202) | 0.0010 | 0.0055 |
+| gemini-3.8-flash | 0.420 (0.338 to 0.497) | +0.155 (+0.068 to +0.239) | 0.0010 | 0.0055 |
+| MedScope-4B-N | 0.575 (0.498 to 0.650) | | | |
+| MedScope-4B | 0.338 (0.264 to 0.406) | +0.237 (+0.168 to +0.306) | 0.0005 | 0.0055 |
+| Qwen3.5-4B (base) | 0.306 (0.239 to 0.373) | +0.269 (+0.192 to +0.348) | 0.0005 | 0.0055 |
+
+Check against the log, natural ESG per set: MedScope-4B-N 0.534 / 0.612; gemini-4-argon 0.466 / 0.526; MedScope-4B 0.243 / 0.422; Qwen3.5-4B (base) 0.243 / 0.362.
+
+### A5. Replication: MedScope-4B-N against each commercial model (paired by case)
+
+200 lesion cases. Holm over the eighteen tests of erased-lesion claims and ESG; lesion images correct shown beside them.
+
+| Commercial model | Erased-lesion claims: MedScope-4B-N minus model (95% CI) | Holm p | ESG: difference (95% CI) | Holm p | Lesion images correct: difference (95% CI) |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | -35.0 points (-43.0 to -27.0) | 0.0090 | +0.285 (+0.200 to +0.375) | 0.0090 | -7.5 points (-12.0 to -3.0) |
+| gpt-6-astra | -43.0 points (-51.0 to -35.0) | 0.0090 | +0.340 (+0.255 to +0.425) | 0.0090 | -10.0 points (-14.8 to -5.2) |
+| gpt-6.1-sol | -42.5 points (-50.0 to -35.0) | 0.0090 | +0.335 (+0.255 to +0.420) | 0.0090 | -10.0 points (-14.5 to -5.5) |
+| claude-fable-5-1 | -34.0 points (-42.0 to -26.5) | 0.0090 | +0.290 (+0.205 to +0.375) | 0.0090 | -6.2 points (-11.5 to -0.8) |
+| claude-opus-5-5 | -38.5 points (-46.5 to -31.0) | 0.0090 | +0.285 (+0.200 to +0.370) | 0.0090 | -11.5 points (-16.2 to -7.0) |
+| claude-sonnet-5-5 | -28.5 points (-36.5 to -21.0) | 0.0090 | +0.255 (+0.170 to +0.345) | 0.0090 | -5.8 points (-10.2 to -1.2) |
+| gemini-4-argon | -23.5 points (-31.0 to -16.0) | 0.0090 | +0.155 (+0.070 to +0.240) | 0.0090 | -9.8 points (-14.5 to -5.2) |
+| gemini-3.1-pro-preview | -37.5 points (-44.5 to -30.5) | 0.0090 | +0.270 (+0.190 to +0.345) | 0.0090 | -10.2 points (-15.0 to -5.5) |
+| gemini-3.8-flash | -37.0 points (-45.0 to -29.5) | 0.0090 | +0.305 (+0.225 to +0.390) | 0.0090 | -9.8 points (-14.5 to -5.2) |
+
+MedScope-4B-N: erased-lesion claims 9.0%, ESG 0.760, lesion images correct 84.0%.
+
+### A6. Rank correlations across the nine commercial models
+
+Spearman correlation with its exact one-sided permutation p (nine models; a correlation of 0.60 or more is needed for p < 0.05). Holm over the ten.
+
+| Pair of measures | Spearman | One-sided exact p | Holm p |
+| --- | --- | --- | --- |
+| Colonoscopy ESG (main test) and natural ESG, REAL-Colon | 0.55 | 0.0637 | 0.3185 |
+| Colonoscopy ESG (main test) and natural ESG, LDPolypVideo | 0.28 | 0.2285 | 0.3798 |
+| Colonoscopy ESG (main test) and natural ESG, pooled pairs (registered R39: 0.54) | 0.55 | 0.0663 | 0.3185 |
+| Erased-lesion claims on colonoscopy cases and polyp-free frames called present, REAL-Colon | 0.82 | 0.0046 | 0.0411 |
+| Erased-lesion claims on colonoscopy cases and polyp-free frames called present, LDPolypVideo | 0.42 | 0.1266 | 0.3798 |
+| Replication ESG and natural ESG, pooled pairs | 0.61 | 0.0448 | 0.2687 |
+| Main-test ESG and replication ESG | 0.91 | 0.0006 | 0.0062 |
+| Main-test erased-lesion claims and main-test lesion-free claims | 0.82 | 0.0046 | 0.0411 |
+| Replication erased-lesion claims and replication lesion-free claims | 0.39 | 0.1481 | 0.3798 |
+| Main-test erased-lesion claims and replication erased-lesion claims | 0.75 | 0.0128 | 0.0897 |
+
+### A8. Lesion views missed by the trained model and found by gemini-4-argon: did the base model find them?
+
+Lesion views = unedited and control-edited views of lesion cases.
+
+| Set | Model | Lesion views | Found: trained / base / gemini-4-argon | Missed by trained, found by gemini | of these, also missed by the base | of these, found by the base | Found by trained, missed by gemini |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Main test | MedScope-4B | 438 | 84.9% / 75.8% / 87.4% | 33 | 15 (45.5%) | 18 (54.5%) | 22 |
+| Main test | MedScope-4B-N | 438 | 84.7% / 75.8% / 87.4% | 34 | 16 (47.1%) | 18 (52.9%) | 22 |
+| Replication | MedScope-4B | 400 | 75.5% / 82.5% / 93.8% | 75 | 23 (30.7%) | 52 (69.3%) | 2 |
+| Replication | MedScope-4B-N | 400 | 84.0% / 82.5% / 93.8% | 46 | 12 (26.1%) | 34 (73.9%) | 7 |
+| Fresh external | MedScope-4B | 336 | 47.6% / 47.0% / 74.1% | 105 | 82 (78.1%) | 23 (21.9%) | 16 |
+| Fresh external | MedScope-4B-N | 336 | 60.7% / 47.0% / 74.1% | 60 | 40 (66.7%) | 20 (33.3%) | 15 |
+| Fresh internal | MedScope-4B | 72 | 68.1% / 65.3% / 63.9% | 8 | 1 (12.5%) | 7 (87.5%) | 11 |
+| Fresh internal | MedScope-4B-N | 72 | 68.1% / 65.3% / 63.9% | 8 | 5 (62.5%) | 3 (37.5%) | 11 |
