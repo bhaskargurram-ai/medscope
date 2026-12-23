@@ -1,0 +1,476 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.9]{helvet}
+\usepackage{courier}
+\linespread{1.3}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{xcolor}
+
+\usepackage[most]{tcolorbox}
+\usepackage{lineno}
+\usepackage[expansion=false]{microtype}
+\usepackage{enumitem}
+\usepackage[section]{placeins}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.12}
+\linenumbers
+\biboptions{numbers,sort&compress}
+
+% ---------- placeholders for experiments still to be run ----------
+\definecolor{phfill}{RGB}{255,244,214}
+\definecolor{phline}{RGB}{200,80,0}
+\newcommand{\PH}[2]{{\color{phline}\textbf{[#1:}~\textit{#2}\textbf{]}}}
+\newcommand{\XX}{{\color{phline}\textbf{XX.X}}}
+\newtcolorbox{phbox}[1]{colback=phfill,colframe=phline,boxrule=0.6pt,arc=1pt,left=4pt,right=4pt,top=3pt,bottom=3pt,title={\small\textbf{#1}},fonttitle=\sffamily,coltitle=white,colbacktitle=phline}
+\newcommand{\esg}{\mathrm{ESG}}
+\newcommand{\m}[1]{\texttt{\small #1}}
+
+\journal{Medical Image Analysis}
+
+\begin{document}
+\sloppy
+\begin{frontmatter}
+
+\title{Does the answer follow the lesion? Matched counterfactual erasure, specialist reference and unedited image pairs for auditing and training medical vision--language models}
+
+\author[a]{Bhaskar Gurram\corref{cor1}}
+\ead{gurrambhaskar.ai@gmail.com}
+\author[a]{Yoshitha Challagulla}
+\author[b]{Jyothirmaye Challagulla}
+\author[c]{Mina S. Makary}
+\author[d,e]{Samir C. Grover}
+\cortext[cor1]{Corresponding author.}
+\address[a]{Independent Researcher, United States}
+\address[b]{Apollo Hospitals, Jubilee Hills, Hyderabad, Telangana, India}
+\address[c]{Department of Radiology, The Ohio State University Medical Center, Columbus, OH, USA}
+\address[d]{Scarborough Health Network Research Institute, Toronto, Ontario, Canada}
+\address[e]{Department of Medicine, University of Toronto, Toronto, Ontario, Canada}
+
+\begin{abstract}
+A correct answer on an unaltered medical image does not show that a vision--language model (VLM) used the image. We test \emph{evidence contingency}: whether the answer changes when, and only when, the visible finding is removed. For 507 cases from five imaging types we built an erased view (lesion inpainted), a control edit (same tool and shape, elsewhere) and lesion-free views, and read the test against blinded specialists and unedited same-video image pairs. Nine commercial VLMs, correct on 82.9--88.8\% of lesion images, reported the finding on 41.1--61.6\% of erased images, and on 44.5\% in a registered replication on five new sources. Specialists reported the finding on 44.4\% of the erased images they read (models 52.8\%), so the edit label overstates model failure. In an exploratory split, when the question named the finding, specialists' answers on erased and never-lesion images were not distinguishable (28.9\% vs 20.0\%) while the models' were (40.4\% vs 19.1\%); after generic questions a finding usually remained. Training a 4B model on matched counterfactual views gave an evidence sensitivity gap of 0.741, against 0.279 without them and 0.215 with the share of ``absent'' answers matched, and the gain held in the replication. With unedited frame pairs in training it had the highest natural gap of twelve models at an unseen hospital (0.612), not separated from the best commercial model. On new sources the trained models found fewer lesions, and at matched sensitivity their advantage was not shown. Erasure tests need a human reference.
+\end{abstract}
+
+\begin{highlights}
+\item Nine VLMs report erased findings on 41--62\% of images; blinded specialists on 44\%
+\item Matched erasure, specialist reading and unedited pairs triangulate evidence use
+\item Exploratory: models differ from specialists for named findings, not generic ones
+\item Counterfactual views raise a 4B model's ESG to 0.74; matched-share control 0.22
+\item On new sources the trained model finds fewer lesions; cost reported with each gain
+\end{highlights}
+
+\begin{keyword}
+Vision--language models \sep Counterfactual evaluation \sep Inpainting \sep Shortcut learning \sep Reader study \sep Colonoscopy \sep Radiology
+\end{keyword}
+\end{frontmatter}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Vision--language models (VLMs) are being proposed as assistants that answer whether a named finding is present in a medical image \citep{sellergren2025medgemma,xu2025lingshu,chen2024huatuo}. They are evaluated almost exclusively on unaltered images with a reference answer \citep{lau2018vqarad,liu2021slake,he2020pathvqa}. This design has a logical limit. If the image is never varied, a correct answer cannot show that the image was used, because a model that answers from the wording of the question, or from what usually accompanies the anatomy shown, gives the same answer. Probing studies have repeatedly found that models affirm absent findings \citep{li2023pope,yan2025worse,xia2024cares,chen2024medhall}, rely on text rather than pixels \citep{buckley2026text,gu2025illusion}, or keep their answers when the radiograph is replaced \citep{lotfinia2026need,cajas2026modalens}. Classifiers have likewise learned the hospital of origin rather than the disease \citep{zech2018variable,degrave2021shortcut}.
+
+We call the missing property \emph{evidence contingency}: an answer about a finding should change when the visible evidence for that finding is removed, and should not change when the image is altered elsewhere in the same way. Testing it requires a minimal counterfactual. Removal-based tests have a long history in explainability, where they are known to be confounded by artefacts of the removal itself \citep{rong2022road,hase2021ood}. Several 2026 preprints have brought such tests to medical VLMs. Qu et al.\ removed mammographic lesions and blurred a same-size region as a control \citep{qu2026accuracy}. CARE-MVLM applied the same operator to lesion-free regions, defined an abstention specificity gap and trained a model on the resulting triplets \citep{qu2026care}. Lotfinia et al.\ occluded radiologist-marked boxes against same-size irrelevant boxes on chest radiographs \citep{lotfinia2026need}. SHOVIR, MedVIGIL and ECDD perturbed disease regions against random regions \citep{ruffini2026shovir,jiang2026medvigil,lan2026ecdd}. Matched removal is therefore an emerging standard, and the target-minus-control score is no longer new.
+
+What these tests leave open is whether their reference is right. Each scores a model against the \emph{edit label}: an erased image is presumed to show no finding. Automatic removal can leave part of a lesion, its secondary signs or another abnormality. General-domain removal benchmarks needed manual filtering and repair for this reason \citep{moon2024beaf,he2025rohe,luo2026missingbench}. A failure attributed to the model may therefore be a failure of the erasure. Conversely, an edited image is never met in clinical use, so a benchmark built on edits needs evidence that it predicts behaviour on unedited images. In medical VLMs, removal tests have been checked by at most one reader on one imaging type \citep{qu2026care,khoramfar2026robust}, and none has been anchored to unedited images.
+
+Here we make three contributions (Fig.~\ref{fig:design}).
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{A triangulated test of evidence contingency.} MedScope-Bench pairs each lesion erasure with a same-tool, same-shape control edit across five imaging types. Its score, the evidence sensitivity gap (ESG), is a Youden index for the paired contrast and has the same construction as the abstention specificity gap of \citet{qu2026care}. It is zero for any constant policy and for any policy that reacts to editing as such. The test is anchored to three references: the edit label; blinded specialists who read edited and unedited images; and unedited same-video image pairs, which need no edit.
+\item \textbf{An audit of nine commercial and six open-weight VLMs}, with a blank-image control, four editing tools, control-placement and repeat-run checks, and a registered replication on five new sources. Reading the test against specialists shows that the edit label overstates model failure and, in an exploratory split, that models differ from specialists for questions that name the finding but not for generic ``any abnormality'' questions.
+\item \textbf{A remedy and its cost.} A 4B open model trained on the same matched views reduces reports of erased findings. A matched-share ablation shows that the gain is not explained by answering ``absent'' more often. With unedited frame pairs added, it has the highest natural ESG of twelve models at a hospital unseen in training, although it is not separated from the best commercial model. We report its detection cost on new sources, and a comparison at matched sensitivity, alongside every gain.
+\end{enumerate}
+
+%=====================================================================
+\section{Related work}
+%=====================================================================
+\paragraph{Probing image use in medical VLMs} Question-side probes (adversarial or absent-finding questions) show that models affirm what is not there \citep{yan2025worse,xia2024cares,chen2024medhall}. Image-side probes remove or replace the whole image: blank or shuffled inputs \citep{zafar2026coral}, exchanged radiographs \citep{lotfinia2026need}, report-conditioned swaps \citep{cajas2026modalens} or text-only answering \citep{gu2025illusion,buckley2026text}. These establish that accuracy overstates image use but cannot say whether a particular finding was used, because the whole image changes.
+
+\paragraph{Region-level removal with a control} The closest work removes the evidence region and compares the result with a control removal. Table~\ref{tab:prior} compares the designs. \citet{qu2026accuracy} and \citet{qu2026care} are the nearest. Both use mammography only. The first compares sixteen models and checks its edits automatically; the second compares two commercial models with its own, and one radiologist reviewed 50 triplets without re-scoring the models. \citet{lotfinia2026need} uses black boxes rather than inpainting, and its radiologists read masked displays as a reference. SHOVIR \citep{ruffini2026shovir} and ECDD \citep{lan2026ecdd} use noise or zero masks with random-region controls and no readers. MedVIGIL \citep{jiang2026medvigil} has radiologists author masked items. \citet{khoramfar2026robust} ablate tumour slices, and a neuroradiologist audited 30 sequences. Outside medicine, BEAF and ROHE erase objects with LaMa and filter the results by hand \citep{moon2024beaf,he2025rohe}. MissingBench-Verified \citep{luo2026missingbench} has three blinded annotators answer every edited image and re-edits items they still recognise.
+
+\paragraph{Training for evidence use} Preference and contrastive methods use corrupted or removed evidence as negatives: noised lesion regions \citep{zhu2025mmedpo}, perturbed evidence maps \citep{huang2026depo}, counterfactual rationales \citep{liang2025chexpo}, hard-negative images \citep{zafar2026coral}, removed objects \citep{he2025rohe} and real slide pairs \citep{zhang2026pairdpo}. Decoding-time methods contrast real and noised images \citep{leng2024vcd,mahdavi2025medvcd}. Their gains are usually judged by accuracy on unaltered images. That metric cannot separate a model that answers ``absent'' more often from one that answers ``absent'' when the finding is absent. Critiques of anti-hallucination training make the same point for general VLMs \PH{REF}{cite the audits of ``saying less''}. Our matched-share ablation addresses it directly.
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Position relative to the closest removal-with-control studies (Y yes, P partial, N no), as reported in the cited papers. \PH{CHECK}{rows for SHOVIR, ECDD and Khoramfar et al.\ come from a literature search and must be checked against the papers.}}
+\label{tab:prior}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Study & Removal & Same-operator & Imaging & Models & Blinded specialist & Unedited \\
+ & by inpainting & control & types & compared & reading + re-scoring & pairs \\
+\midrule
+Qu et al.\ \citep{qu2026accuracy} & Y (box) & N (blur) & 1 & 16 & N & N \\
+CARE-MVLM \citep{qu2026care} & Y (box) & Y & 1 & 2 commercial & P (1 reader, no re-score) & N \\
+Lotfinia et al.\ \citep{lotfinia2026need} & N (black box) & P (same size) & 1 & 0 & P (reference) & N \\
+SHOVIR \citep{ruffini2026shovir} & N (noise) & P (random) & 1 & -- & N & N \\
+ECDD \citep{lan2026ecdd} & P (Telea, held out) & P (random) & -- & -- & N & N \\
+Khoramfar et al.\ \citep{khoramfar2026robust} & N (slices) & N & 1 & -- & P (1 reader) & N \\
+\textbf{This work} & Y (mask, 4 tools) & Y (+2 placements) & 5 & 9 commercial, 6 open & Y (3 specialists; 2 trainees earlier) & Y (2 hospitals) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%=====================================================================
+\section{Methods}
+%=====================================================================
+Every analysis, with its status (registered or post hoc), decision rule and outcome, is listed in Supplementary Tables S1, S4 and S5 \PH{SUPP}{check table numbers against the rebuilt supplement}. Analyses are labelled \emph{registered} when their rule was committed to the project repository before the data or runs they use, and \emph{exploratory} otherwise.
+
+\subsection{Data, splits and leakage control}
+We used public sources that release expert lesion masks and lesion-free images of the same imaging type (Table~\ref{tab:data}). These were Kvasir-SEG and HyperKvasir (colonoscopy) \citep{jha2020kvasir,borgli2020hyperkvasir}, ChestX-Det (chest X-ray) \citep{lian2021chestxdet}, BUSI (breast ultrasound) \citep{aldhabyani2020busi}, TCGA-LGG (brain MRI) \citep{buda2019lgg} and SLAKE (CT/MRI) \citep{liu2021slake}. Lesions under 20 pixels or over 20\% of the image were excluded, as were 623 diffuse chest X-ray findings, so the test covers focal, erasable lesions. Images were split by patient where the source releases identifiers and otherwise by group of near-identical images, before any view was built. A hash comparison of 6,849 unedited images across all sets found one shared image. Thresholds and selection rules used training or validation data only. Development versions of the trained model were run on the main test and four external datasets. We therefore added a fresh internal set (76 cases) and a fresh external set (316 cases), on which no model was run before the model was fixed, and later the registered replication.
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Evaluation sets.}
+\label{tab:data}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.76\textwidth}@{}}
+\toprule
+Set & Content \\
+\midrule
+Main test & 507 cases from 416 patients or image groups; 1,115 views (219 original, 219 erased, 219 control edits, 288 lesion-free, 170 degraded). Erased images by type: colonoscopy 83, breast ultrasound 42, chest X-ray 41, brain MRI 36, SLAKE CT/MRI 17. \\
+Registered replication & 260 cases from five sources never used before: BKAI-IGH 57, BRISC 49, BUID 34, UDIAT 47, ISIC 13 lesion images \citep{lan2021neounet,fateh2025brisc,ardakani2023buid,yap2018udiat,codella2019isic}; 60 lesion-free; 860 views. \\
+External and fresh sets & Four external datasets (169 cases); fresh internal (76); fresh external (316). \\
+Unedited pairs & REAL-Colon \citep{biffi2024realcolon}, 103 polyp/polyp-free frame pairs from 46 videos (cross-validated); LDPolypVideo \citep{ma2021ldpolyp}, 116 pairs from a hospital unseen in training; pneumothorax films (200 SIIM-ACR patients \citep{siim2019}, 600 CheXthought test films \citep{sharma2026chexthought}). \\
+Reader round 1 & 128 main-test images; two trainee physicians. \\
+Reader round 2 & 212 images (36 lesion, 72 erased with two tools, 68 control edits, 36 lesion-free); two board-certified radiologists and one board-certified gastroenterologist. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Counterfactual views}
+For each lesion image the \emph{erased} view fills the lesion mask, dilated by 5 pixels, with LaMa \citep{suvorov2022lama}. The \emph{control edit} fills a region of the same shape, with the same tool, in tissue elsewhere, so no lesion pixel changes. Unedited \emph{lesion-free} images of the same imaging type receive the same question, and \emph{degraded} copies expect a request for a better image. Two tools were used in training (LaMa and tissue transplant). Two were held out, TELEA \citep{telea2004} and Stable Diffusion inpainting \citep{rombach2022ldm}, and the main-test views were remade with each. To test the control, we made two further control placements per case: a second random position, and a texture-matched position, the one of up to 40 valid positions closest in grey-level mean and standard deviation to a 15-pixel ring around the lesion. For a blank-image control, 183 lesion cases were shown as uniform grey images with the same question. Views passed automated checks and were not selected by hand. Questions \emph{name the finding} (e.g.\ ``Is there a polyp?''; 114 lesion cases of the main test) or are \emph{generic} (``Is there an abnormality?'', questions about a ``healthy'' or ``normal'' organ, and open questions; 105 cases).
+
+\subsection{Measures}
+Each final answer was classed as present, absent, refer or request for a better image. A lesion is \emph{denied} if the answer is absent or refer. Let $D(v)$ be the share of views of kind $v$ that are denied. The evidence sensitivity gap is
+\begin{equation}
+\esg = D(\text{erased}) - D(\text{control edit}).
+\label{eq:esg}
+\end{equation}
+ESG is the Youden index of the paired contrast. It is zero for any constant answer, and for any policy that responds to both edits alike, including a perfect edit detector. It is bounded above by the total-variation distance between the model's answer distributions on the two views (Supplementary Note S2.6). It is therefore always reported with \emph{lesion images correct} (original and control-edited views), \emph{erased-lesion claims} ($1-D(\text{erased})$ among present/absent answers) and \emph{lesion-free claims}. On unedited pairs the \emph{natural ESG} is $D(\text{lesion-free frame}) - D(\text{lesion frame of the same video})$. For chest films we report the Youden index \citep{youden1950}. \emph{Net utility} uses a cost matrix we wrote and did not elicit from clinicians. The trained model was optimised with it, so net utility favours that model by construction, and we treat it as secondary. Intervals are 95\% percentile intervals from 2,000 case-level (or video-level) bootstrap resamples. Paired comparisons use paired bootstraps.
+
+\subsection{Models and protocol}
+Every model answered under one agent protocol: the image (long side 768 pixels), the question and the same system prompt, with up to three tool calls (enlarge a region, adjust contrast) before an answer, a referral or a request for a better image. Nine commercial models were called at default settings: \m{gpt-6-sol}, \m{gpt-6-astra}, \m{gpt-6.1-sol} (OpenAI); \m{claude-fable-5-1}, \m{claude-opus-5-5}, \m{claude-sonnet-5-5} (Anthropic); \m{gemini-4-argon}, \m{gemini-3.1-pro-preview}, \m{gemini-3.8-flash} (Google). Analyses not run on all nine used one reference model per provider (\m{gemini-4-argon}, \m{claude-opus-5-5}, \m{gpt-6-astra}). Six open-weight models were run locally with greedy decoding. Unreadable answers were at most 0.4\%.
+
+\subsection{Counterfactual training}
+\textbf{MedScope-4B} is Qwen3.5-4B with a rank-16 LoRA adapter \citep{hu2022lora} on the language model and a frozen vision encoder. It was trained in three stages on examples built automatically from dataset labels. Stage 1 was supervised fine-tuning on 16,000 original, erased, control-edited, lesion-free and degraded views. Stage 2 fine-tuned on the model's own highest-scoring sampled answers. Stage 3 mixed 5,000 views with public VQA questions \citep{lau2018vqarad,liu2021slake,he2020pathvqa}. A rule fixed in advance chose among stages on validation data. \textbf{MedScope-4B-N} was designed after MedScope-4B's result on unedited pairs was known. It adds 1,727 polyp and 1,881 polyp-free REAL-Colon frames, 3,000 CheXthought films and 300 SIIM-ACR films to the last stage. Its REAL-Colon answers are three-fold cross-validated by video, and its tests were fixed before it was trained.
+
+Three ablations isolate the counterfactual views: stage 1 without them; stage 1 without them but with the share of ``absent'' targets matched using extra lesion-free images; and the same recipe on MedGemma 1.5 4B \citep{sellergren2025medgemma}. Training was repeated over three seeds. Baselines on the same base model were visual contrastive decoding with published defaults \citep{leng2024vcd} and a preference-optimisation variant of the recipe. Seventeen alternative designs and 270 decision rules for combining stored answers were each tested against a criterion fixed in advance.
+
+\subsection{Reader study}
+In round 2, the primary reader assessment, board-certified radiologists ($\geq$5 years after certification) read brain MRI, breast ultrasound, chest X-ray and SLAKE images, and a board-certified gastroenterologist read colonoscopy images. Each read 212 images alone, one at a time, in shuffled order, without labels, edit kinds, model outputs or other readers' answers. They were told only that the study concerns automatically edited images. For each image they answered whether it had been digitally edited and the clinical question (yes, no or cannot tell). The registered criterion for accepting the erasures of a tool as a whole was an exact 95\% upper limit of at most 10\% called present by the reader majority. The registered primary analysis then scored the stored model answers on the LaMa erasures that no specialist called present. Round 1 used two trainee physicians and 128 images. Readers who completed the reading were offered authorship (see Limitations).
+
+\subsection{Registered replication and repeat runs}
+Both were registered on 8 December 2026, before any image of the new sources was downloaded or any new run made. The hypotheses were as follows. (H1) Averaged over the nine commercial models, erased-lesion claims have a 95\% lower bound above 20\%. (H2) MedScope-4B has fewer erased-lesion claims and higher ESG than each reference model, in six paired tests at $p<0.05/6$. (H3) The difference in lesion images correct between MedScope-4B and \m{gemini-4-argon} is reported with no direction claimed. For repeat runs each reference model was run twice more with identical settings.
+
+\subsection{Post hoc analyses}
+\label{sec:posthoc}
+The following analyses were run after the results above were known and are labelled post hoc or exploratory wherever they appear. (i) \emph{Reader reference.} For each of the 144 round-2 images whose view is in the main test, $s$ is the share of its specialist judges who answered yes, and the reference is ``present'' if $s>0$. Model answers on the 36 LaMa erasures were split by this reference, and the specialists were scored like models on the same images. The rules of this analysis were committed to the repository before it was run, but it uses a reader round that had already closed. (ii) \emph{Question wording.} The read images were split into questions that name the finding and generic ``abnormality'' questions. The share of erased images still read as positive was corrected for each group's own rates on lesion-free and lesion images in the form of \citet{rogan1978}. (iii) \emph{Edit sensitivity and detection.} Misses on the control-edited and the unedited view of the same case, and lesion images correct of the trained models and their base, were compared with paired bootstraps and exact McNemar tests. (iv) \emph{Operating points.} The stored probability $p$ of the answer token gave a score for ``present'': $p$ for a present answer, $1-p$ for an absent one and 0.5 for a referral. Following \citet{mckinney2020}, the threshold that matches a commercial model's share of lesion images found was fixed on one random half of the cases and applied to the other half, in both directions. (v) \emph{Rank correlations} across the nine commercial models use Spearman's coefficient with exact one-sided permutation tests. Families of tests were corrected by Holm's method.
+
+%=====================================================================
+\section{Results}
+%=====================================================================
+\subsection{Accuracy does not reveal evidence use}
+The nine commercial models were correct on 82.9--88.8\% of lesion images but reported the finding on 41.1\% (\m{gemini-4-argon}) to 61.6\% (\m{gemini-3.8-flash}) of the 219 erased images, with ESG between 0.269 and 0.470 (Fig.~\ref{fig:audit}a,b; Table~\ref{tab:main}). Models that differed by less than 6 points in accuracy differed by about 20 points in erased-lesion claims. Six open-weight models had ESG 0.146--0.416. One of them, Qwen2.5-VL-7B, reported only 5.5\% of erased findings but was correct on only 14.4\% of lesion images (ESG 0.146), which shows why a claims rate must never be read without ESG and accuracy.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig1_design.pdf}
+\caption{\textbf{Study design.} (a) Matched views of one case (brain MRI, TCGA-LGG): original, erased, control edit and an unedited lesion-free image, all with the same question; below, the answer expected of a model whose answer depends on the visible finding. (b) An unedited pair from one colonoscopy video (REAL-Colon); no image is edited. (c) Data, views, protocol, the three references and the remedy. $D$: share answered ``absent'' or referred.}
+\label{fig:design}
+\end{figure}
+
+The question alone did not produce these reports. When the image was replaced by a uniform grey image, none of the nine models reported the finding. On the erased images of the same 183 cases they reported it on 42.1--56.8\% (all $p<0.001$). The pattern held in every imaging type, with each reference model at $\geq$31\% erased-lesion claims in each type. It also held with all four editing tools (reference-model ESG 0.24--0.56), on erasures that a trained edit detector scored as no more visible than the median control edit (44.1\%, 59.5\% and 55.0\% erased-lesion claims for the reference models), in every lesion-size quartile, and under six prompting conditions (36.8--66.2\%). On the registered questions that name the finding (114 cases) erased-lesion claims were 37.7--53.5\% and ESG 0.298--0.439.
+
+The measure was stable. In repeat runs erased-lesion claims moved by at most 1.8 points. The second random and the texture-matched control placements changed ESG by at most 0.041, within the registered tolerance of 0.05. The nine models' ESG ranks on the main test and the replication correlated at $\rho = 0.91$ (exact $p<0.001$; post hoc).
+
+\paragraph{Registered replication} On five sources never used in the project, the nine models reported the finding on 44.5\% (95\% CI 39.9--49.4) of erased images (range 32.5--52.0\%), and each model's exact lower bound exceeded 10\%. H1 was met (Fig.~\ref{fig:audit}c; Table~\ref{tab:main}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig2_audit.pdf}
+\caption{\textbf{Accuracy does not reveal evidence use.} (a) Main test: lesion images correct against erased findings still reported (95\% CI). (b, c) ESG with 95\% CI on the main test and in the registered replication on five new sources. Navy, commercial; teal, trained; grey, base model.}
+\label{fig:audit}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Per-model results with 95\% bootstrap intervals (2,000 case resamples). LC, lesion images correct; EC, erased-lesion claims; LF, lesion-free claims (\%).}
+\label{tab:main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc|cccc@{}}
+\toprule
+ & \multicolumn{4}{c|}{Main test (507 cases)} & \multicolumn{4}{c}{Registered replication (260 cases)} \\
+Model & LC & EC & LF & ESG & LC & EC & LF & ESG \\
+\midrule
+\m{gpt-6-sol} & 82.9 & 51.6 (44.9--58.1) & 25.7 & 0.342 (0.276--0.411) & 91.5 & 44.0 & 18.3 & 0.475 (0.405--0.545) \\
+\m{gpt-6-astra} & 88.6 & 58.9 (52.3--65.4) & 27.8 & 0.306 (0.239--0.373) & 94.0 & 52.0 & 15.0 & 0.420 (0.350--0.487) \\
+\m{gpt-6.1-sol} & 88.8 & 58.9 (52.4--65.8) & 30.9 & 0.324 (0.255--0.390) & 94.0 & 51.5 & 23.3 & 0.425 (0.358--0.493) \\
+\m{claude-fable-5-1} & 85.6 & 52.1 (45.7--58.9) & 23.3 & 0.342 (0.270--0.414) & 90.2 & 43.0 & 15.0 & 0.470 (0.401--0.543) \\
+\m{claude-opus-5-5} & 86.3 & 53.9 (47.3--60.6) & 23.6 & 0.329 (0.261--0.403) & 95.5 & 47.5 & 11.7 & 0.475 (0.404--0.546) \\
+\m{claude-sonnet-5-5} & 87.0 & 48.4 (41.7--55.0) & 16.7 & 0.402 (0.330--0.475) & 89.8 & 37.5 & 15.0 & 0.505 (0.432--0.575) \\
+\m{gemini-4-argon} & 87.4 & 41.1 (34.7--47.5) & 9.0 & 0.470 (0.402--0.543) & 93.8 & 32.5 & 10.0 & 0.605 (0.535--0.672) \\
+\m{gemini-3.1-pro-prev.} & 84.9 & 51.6 (44.7--58.9) & 26.7 & 0.384 (0.311--0.455) & 94.2 & 46.5 & 23.3 & 0.490 (0.417--0.559) \\
+\m{gemini-3.8-flash} & 86.8 & 61.6 (55.2--68.3) & 27.8 & 0.269 (0.203--0.335) & 93.8 & 46.0 & 15.0 & 0.455 (0.384--0.526) \\
+\midrule
+Qwen3.5-4B (base) & 75.8 & 42.0 (35.5--48.4) & 19.4 & 0.338 (0.267--0.409) & 82.5 & 42.5 & 11.7 & 0.395 (0.318--0.471) \\
+MedScope-4B & 84.9 & 9.6 (6.1--13.7) & 7.6 & 0.758 (0.701--0.815) & 75.5 & 4.5 & 23.3 & 0.700 (0.635--0.761) \\
+MedScope-4B-N & 84.7 & 9.1 (5.5--13.0) & 8.7 & 0.744 (0.685--0.802) & 84.0 & 9.0 & 28.3 & 0.760 (0.695--0.820) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Reading the test against specialists}
+\label{sec:readers}
+Specialists could barely tell edited from unedited images (areas under the curve 0.54, 0.67 and 0.59; trainees 0.54 and 0.55). They nevertheless reported the finding on 24, 36 and 32 of 72 erased images. The registered acceptance criterion for the erasures of either tool was not met: by majority, 14 of 36 LaMa and 17 of 36 Stable Diffusion erasures were called present. Agreement on the finding was moderate over all images ($\kappa$ 0.48--0.60) and low between the two radiologists on erased images ($\kappa$ 0.16; they differed on 12 of 29).
+
+Using the specialists as the reference for every read image (post hoc; Section~\ref{sec:posthoc}) shows how much of the models' behaviour the erasure itself explains. Over all 36 LaMa erasures, specialists (44.4\%) and commercial models (52.8\%) were not separated (+8.3 points, $-$5.9 to 22.4), and neither were their ESG values on the read images (0.431, 0.26--0.58, against 0.364; difference $-$0.066, $-$0.21 to 0.08). Of the commercial models' reports on erased images, 70.2\% (51.6--85.7) fell on erasures where a specialist still saw the finding, against 61.1\% expected if the two were unrelated. The share of models reporting rose with the share of specialists answering yes (40.5\%, 50.9\% and 72.2\% for none, half and all; $\rho=0.34$, $-$0.02 to 0.65); with the two trainees of round 1 the correlation was 0.70 (0.46--0.86). Scored against the edit label alone, the test therefore overstates model failure. MedScope-4B reported the finding on 11.1\% of these erased images, 33.3 points below the specialists ($-$47.2 to $-$18.1), and on 3 of the 22 erasures that a specialist called present.
+
+Splitting by question wording, an exploratory analysis, suggests where models and specialists differ (Fig.~\ref{fig:readers}; Table~\ref{tab:readers}). For questions that \emph{name the finding}, specialists' answers on erased images were not distinguishable from their answers on images that never had a lesion (28.9\% against 20.0\%; +8.9 points, $-$8.9 to 27.5), an interval that does not exclude a residue in up to a quarter of erasures. The commercial models' answers were distinguishable (40.4\% against 19.1\%; +21.2 points, 4.1 to 38.6). For \emph{generic} questions specialists reported an abnormality on 61.8\% of erased images against 4.5\% of lesion-free images (+57.2 points, 34.8 to 79.4; difference from named +48.3, 18.5 to 75.9): after the annotated lesion was erased an abnormality usually remained, so a ``yes'' was often correct. Of the 10 erasures that every specialist called present, 9 carried generic questions; MedScope-4B reported the finding on 3 of the 10. After correction for each group's own rates on lesion-free and lesion images \citep{rogan1978}, the share of named-finding erasures still read as positive was 13.0\% ($-$15.6 to 35.5) for specialists and 29.5\% (6.4 to 51.0) for commercial models (difference +16.5 points, $-$7.8 to 44.4); for generic questions it was 71.7\% and 71.4\%. We therefore report the two kinds of question separately and regard named-finding questions as the better-defined erasure test. The split rests on 19 and 17 erased images, was not planned, and did not appear with the trainees, who reported findings on 35.9\% of lesion-free images. On the registered named-finding cases of the whole main test (114), commercial models reported the erased finding on 37.7--53.5\%.
+
+On the 14 LaMa erasures that no specialist called present, the registered primary analysis, commercial models reported the finding on 40.5\% (25.4--57.1). This is above the registered 20\% rule, and against 14.8\% on 27 specialist-confirmed lesion-free images. On the 26 erasures not called present by every specialist they reported it on 45.3\% (32.9--57.7; post hoc). MedScope-4B and MedScope-4B-N reported 1 of 14 each, and found 52 and 55 of 57 specialist-confirmed lesions.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig3_readers.pdf}
+\caption{\textbf{Specialist reference by question wording} (round 2; exploratory split). Share of images on which the finding was reported, on erased images and on images that never had a lesion. (a) Questions naming the finding: specialists' answers on erased images are not distinguishable from their answers on never-lesion images; commercial models' are. (b) Generic ``any abnormality'' questions: specialists usually still report an abnormality after erasure, so the edit label is not a safe reference.}
+\label{fig:readers}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Specialist round by question wording: finding reported (\%) on erased / lesion-free / control-edited / lesion images, and ESG on the read images.}
+\label{tab:readers}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Specialists & 9 commercial (pooled) & MedScope-4B & MedScope-4B-N \\
+\midrule
+Named finding (19/25/21/19 images) & 28.9 / 20.0 / 90.5 / 86.8 & 40.4 / 19.1 / 91.0 / 91.2 & 0.0 / 12.0 / 90.5 / 89.5 & 5.3 / 16.0 / 85.7 / 89.5 \\
+\quad ESG & 0.615 & 0.507 & 0.905 & 0.805 \\
+Generic (17/11/15/17 images) & 61.8 / 4.5 / 83.3 / 85.3 & 66.7 / 17.2 / 86.7 / 86.3 & 23.5 / 0.0 / 73.3 / 88.2 & 17.6 / 0.0 / 80.0 / 94.1 \\
+\quad ESG & 0.216 & 0.200 & 0.498 & 0.624 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{phbox}{PLACEHOLDER R38/R43 --- confirmatory reader analysis (to run)}
+\small Extended specialist round (registered R38, opens after 10 January 2027) plus adjudication of every positive or discordant erased image with the original shown alongside, classifying each ``yes'' as \emph{residual lesion at the erased site}, \emph{other finding elsewhere} or \emph{edit artefact}. Report: (i) named-minus-generic interaction with 95\% CI on the enlarged set [\XX\ points, \XX--\XX]; (ii) commercial and MedScope reports within strata of reader verdict (all no / split / all yes); (iii) the automatic edit filter's sensitivity and specificity against readers. Note that under the registered rule of R38 (an erasure is accepted when no judge answers yes) more readers can only keep the accepted set at 14 or make it smaller. Readers: \PH{R43}{number and specialty; say whether they were offered authorship}.
+\end{phbox}
+
+\subsection{Counterfactual training raises evidence contingency}
+MedScope-4B reported the erased finding on 9.6\% (6.1--13.7) of main-test erased images, with ESG 0.758 (0.701--0.815), and was correct on 84.9\% of lesion images. That is within the commercial range (82.9--88.8\%; all $p \geq 0.12$) and 9.1 points above its base model (75.8\%; 3.7--14.6, post hoc). All 27 paired comparisons with the commercial models (nine models, three measures; a family defined after the main results) favoured it ($p<0.001$). On the 114 registered named-finding cases its ESG was 0.728 (0.649--0.807), with erased-lesion claims of 9.6\%.
+
+\paragraph{The gain is not conservativeness} Over three seeds, stage-1 training with counterfactual views gave ESG 0.741 (s.d.\ 0.019), against 0.279 (s.d.\ 0.107) without them (Fig.~\ref{fig:ablation}a). The decisive control matched the share of ``absent'' targets using lesion-free images instead of counterfactual views, and gave 0.215. The same recipe on MedGemma 1.5 4B raised ESG from 0.374 to 0.721 (+0.347, 0.276--0.425). Visual contrastive decoding on the same base gave 0.306, and preference optimisation gave 0.661 (s.d.\ 0.037). The full recipe was stable over seeds (0.758, 0.744, 0.731). Conversely, ESG resisted the cheapest way to look good. The 270 rules for combining stored answers raised net utility from 0.539 to as much as 0.706 and cut erased-lesion claims from 11.2\% to 3.9\%, but raised ESG by at most 0.026 on the confirmation half (Fig.~\ref{fig:ablation}b). The seventeen alternative designs likewise shifted the threshold, not the separation.
+
+\paragraph{Edit traces} Control edits can be told from unedited images by a classifier (AUC 0.826). With the tools used in training MedScope-4B did not use this. It missed the finding on 33 of 219 unedited and 33 of 219 control-edited lesion images of the main test (difference 0.0 points, $-$2.3 to 2.3), and on 47 and 51 of 200 in the replication (+2.0 points, $-$1.0 to 5.0), so its control-edit denials equal its ordinary misses (post hoc). With TELEA, a tool not used in training, it missed 9.1 points more control-edited than unedited images (4.6--13.7), so an unfamiliar edit can raise denials; with Stable Diffusion the difference was +1.6 points ($-$2.1 to 5.8), and for MedScope-4B-N with LaMa +3.2 (0.9--5.5). With the two held-out tools the ESG of MedScope-4B was 0.664 (TELEA) and 0.640 (Stable Diffusion), above every reference model on every tool, although with Stable Diffusion it reported more erased findings (17.6\% against 7.2\% with LaMa, $p=0.006$). On low-visibility erasures its ESG was 0.640 (0.550--0.721).
+
+\paragraph{Replication} In the registered replication MedScope-4B reported 4.5\% of erased findings against 32.5--52.0\%. Against the three reference models erased-lesion claims were lower by 28.0, 43.0 and 47.5 points (all $p<0.001$), and ESG was higher by 0.225, 0.280 and 0.095 (0.010--0.180; $p=0.028$). The last missed the corrected level of 0.0083, so H2 was met in 5 of 6 tests and is \emph{not met} by its registered rule. MedScope-4B-N, fixed before the replication sources were registered, had ESG 0.760 (0.695--0.820), against 0.605 for the best commercial model. Against each of the nine commercial models its erased-lesion claims were lower by 23.5--43.0 points and its ESG higher by 0.155--0.340 (all Holm-adjusted $p=0.009$ over the eighteen tests; post hoc), and it was correct on 5.8--11.5 points fewer lesion images (every interval below zero).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig4_ablation.pdf}
+\caption{\textbf{Counterfactual views, not conservativeness, raise ESG.} (a) Main-test ESG for the base model, training-free decoding, ablations and baselines; error bars s.d.\ over seeds where available. Matching the share of ``absent'' targets without counterfactual views does not reproduce the gain. (b) Controls on the measure: no finding on blank images; small changes over repeat runs and control placements; decision rules that raise net utility leave ESG almost unchanged.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Evidence on unedited images}
+Unedited same-video frame pairs need no edit and no reader (Fig.~\ref{fig:unedited}; Table~\ref{tab:unedited}). MedScope-4B, trained on edited images only, did not improve on its base on REAL-Colon (natural ESG 0.243 for both). It claimed a polyp on 2 of 103 polyp-free frames against 15 for its base, but it found fewer polyps. On LDPolypVideo it reached 0.422 against 0.362, and on 183 chest X-ray follow-up pairs 0.169 (0.098--0.240), +0.098 (0.022--0.175) above its base.
+
+Adding unedited pairs to training changed this. MedScope-4B-N had the highest natural ESG of all twelve models on both sets: 0.534 (0.394--0.661) on REAL-Colon (cross-validated by video) and 0.612 (0.526--0.698) on LDPolypVideo, a hospital not seen in training. On LDPolypVideo it cleared 99.1\% of polyp-free frames, against 75.0--92.2\% for the nine commercial models, and found 62.1\% of polyps. \m{claude-opus-5-5} found a similar share (62.9\%) and cleared 83.6\%. Its advantage over the best commercial model, \m{gemini-4-argon}, was +0.068 ($-$0.069 to 0.202) and +0.086 ($-$0.017 to 0.190). These intervals include zero, and the registered reading was ``mixed''. Pooled over the 219 pairs and resampled by video (post hoc), its advantage over \m{gemini-4-argon} was +0.078 ($-$0.005 to 0.156; $p=0.075$), and over each of the other eight commercial models +0.119 to +0.274 (Holm-adjusted $p \leq 0.006$). On pneumothorax, MedScope-4B-N reached a Youden index of 0.660 (0.591--0.726) on 600 CheXthought test films, against 0.207--0.460 for the three reference models (all $p<0.001$). Other CheXthought films were used in its training.
+
+A two-by-two training experiment separated the two ingredients. Unedited pairs alone gave a main-test ESG of 0.260 with 68.0\% erased-lesion claims. With counterfactual views added this rose to 0.744 and 13.7\% (+0.484, 0.408--0.558). Counterfactual views did not add to natural ESG once pairs were in training ($-$0.058, $-$0.168 to 0.042; registered, \emph{not shown}). Only the arm with both did well on both tests.
+
+\paragraph{Does the erasure test predict unedited behaviour?} Not shown. Across the nine commercial models, colonoscopy ESG and natural ESG correlated at $\rho=0.54$ (one-sided $p=0.071$; registered, \emph{not shown}; nine models can pass only at $\rho \geq 0.60$). By set (post hoc) the correlation was 0.55 on REAL-Colon ($p=0.064$) and 0.28 on LDPolypVideo ($p=0.229$). Erased-lesion claims on colonoscopy cases and polyp-free frames called present correlated at 0.82 on REAL-Colon ($p=0.005$) and 0.42 on LDPolypVideo ($p=0.127$). Main-test erased-lesion claims and lesion-free claims correlated at 0.82 ($p=0.005$), and at 0.39 in the replication ($p=0.148$). After Holm correction over ten such tests, only the two correlations of 0.82 and the agreement of main-test and replication ESG remained below 0.05. We therefore do not claim that the erasure test predicts behaviour on unedited images.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig5_unedited.pdf}
+\caption{\textbf{Unedited same-video frame pairs.} (a) Natural ESG with 95\% CI (video-level bootstrap) on REAL-Colon (open circles; MedScope-4B-N cross-validated by video) and LDPolypVideo (squares; hospital unseen in training). (b) LDPolypVideo operating points: polyp-free frames called present against polyps found.}
+\label{fig:unedited}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Unedited images. Natural ESG (95\% CI) on frame pairs; pneumothorax Youden index on unedited films.}
+\label{tab:unedited}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & REAL-Colon (103) & LDPolypVideo (116) & Polyp-free frames cleared, LDPolypVideo (\%) \\
+\midrule
+Commercial range (9) & 0.233--0.466 & 0.302--0.526 & 75.0--92.2 \\
+\m{gemini-4-argon} (best) & 0.466 (0.336--0.581) & 0.526 (0.422--0.621) & 81.0 \\
+Qwen3.5-4B (base) & 0.243 (0.143--0.350) & 0.362 (0.276--0.448) & 95.7 \\
+MedScope-4B & 0.243 (0.149--0.340) & 0.422 (0.328--0.517) & 96.6 \\
+MedScope-4B-N & 0.534 (0.394--0.661) & 0.612 (0.526--0.698) & 99.1 \\
+\midrule
+\multicolumn{4}{@{}l}{Pneumothorax (CheXthought, 600 films): MedScope-4B-N Youden 0.660 (0.591--0.726); reference models 0.207--0.460.} \\
+\multicolumn{4}{@{}l}{Pooled 219 pairs (post hoc): MedScope-4B-N 0.575 (0.498--0.650); \m{gemini-4-argon} 0.498 (0.416--0.578); difference +0.078 ($-$0.005 to 0.156), $p=0.075$.} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{The cost: detection on new data}
+Training changed what the model finds, and the change depends on the data (Fig.~\ref{fig:detect}). On the main test both trained models found more lesions than their base (84.9\% and 84.7\% against 75.8\%; +9.1 points, 3.7--14.6, and +8.9, 3.7--14.2). In the replication MedScope-4B was correct on 75.5\% of lesion images, against 82.5\% for its base ($-$7.0 points, $-$13.5 to $-$0.5; Holm-adjusted $p=0.036$) and 89.7--95.5\% for commercial models, 18.2 points below \m{gemini-4-argon} (H3). MedScope-4B-N reached 84.0\% (+1.5 points against the base, $-$4.5 to 7.8). On the replication, lesion-free claims of the trained models were 23.3\% and 28.3\%, at or above the top of the commercial range (10.0--23.3\%), against 11.7\% for the base. On four external datasets MedScope-4B had ESG 0.597 against 0.277--0.412 but was correct on 72.7\% of lesion images against 94.5--96.6\%. On the fresh external set it was correct on 47.6\% against 63.4--74.1\% (its base 47.0\%; MedScope-4B-N 60.7\%). It found no pneumothorax before films of that finding entered training (0 of 48 and 0 of 100). Against the same model trained without counterfactual views, the stage-1 cost was 5.3 points (0.877 against 0.929). Where the deficit comes from differs by set (post hoc). Of the lesion views that MedScope-4B missed and \m{gemini-4-argon} found, the base model also missed 78.1\% on the fresh external set, 45.5\% on the main test and 30.7\% in the replication. On the fresh external set the gap is thus mostly inherited from the base model; in the replication most of it was created by training.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig6_detection.pdf}
+\caption{\textbf{Detection relative to the base model and to commercial models.} Lesion images correct on the main test and the registered replication, and polyps found on LDPolypVideo. Shaded band: range of the nine commercial models.}
+\label{fig:detect}
+\end{figure}
+
+\subsection{Operating points}
+All rates above are single greedy decisions. To ask whether the trained models lie on a better curve or only at a different threshold, we moved a threshold over a score derived from the stored probability of the answer token (post hoc; Section~\ref{sec:posthoc}; Fig.~\ref{fig:operating}; Table~\ref{tab:operating}). Two limits apply. The trained models' probabilities are almost all at 1, so the curve beyond the greedy point rests on very small differences. The commercial models are single points, because their stated confidence takes few values.
+
+On the main test the trained models lie on a better curve. At the sensitivity of each of the nine commercial models MedScope-4B reported fewer erased findings, by 19.2 to 43.4 points (every interval below zero); at the sensitivity of \m{gemini-4-argon}, for example, 21.9\% against 41.1\%. MedScope-4B-N did so against five models and not against four, and at the sensitivity of \m{gemini-4-argon} it reported more (54.3\% against 41.1\%). The threshold-free area under the curve for control edit against erased image was 0.910 (0.883--0.935) for MedScope-4B and 0.872 (0.840--0.905) for MedScope-4B-N, against 0.781--0.856 for the commercial models and 0.690 for the base.
+
+In the replication they do not. The commercial models found 89.8--95.5\% of lesion images. At those sensitivities MedScope-4B reported as many or more erased findings (differences +0.5 to +23.5 points) and claimed a finding on 77--100\% of lesion-free images, and MedScope-4B-N could not reach them at any threshold (at most 89.2\%). The area under the curve was 0.902 (0.873--0.930) and 0.867 (0.831--0.901), against 0.869--0.920 for the commercial models. On new sources the advantage of the trained models is therefore confined to their own, lower-sensitivity operating point.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/fig7_operating.pdf}
+\caption{\textbf{Operating points} (post hoc). Erased findings still reported against lesion images found as a threshold moves over the score from the stored answer probability, for the trained models and their base; circles on the curves are the greedy decisions; navy points are the nine commercial models. (a) Main test. (b) Registered replication.}
+\label{fig:operating}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\scriptsize
+\caption{Trained models at the sensitivity of the three reference models (post hoc; threshold fixed on the other half of the cases). Found, lesion images found; EC, erased-lesion claims; LF, lesion-free claims (\%). Difference: EC of the trained model minus EC of the reference model, in points (95\% CI).}
+\label{tab:operating}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Reference model} & \multicolumn{5}{c}{Trained model at that sensitivity} \\
+Set & Matched to & Found & EC & Model & Found & EC & LF & Difference in EC \\
+\midrule
+Main test & \m{gemini-4-argon} & 87.4 & 41.1 & MedScope-4B & 86.1 & 21.9 & 8.0 & $-$19.2 ($-$26.9 to $-$11.9) \\
+ & & & & MedScope-4B-N & 89.5 & 54.3 & 9.0 & +13.2 (4.1 to 22.8) \\
+ & \m{claude-opus-5-5} & 86.3 & 53.9 & MedScope-4B & 84.7 & 13.7 & 8.0 & $-$40.2 ($-$48.4 to $-$32.4) \\
+ & & & & MedScope-4B-N & 85.4 & 21.0 & 9.0 & $-$32.9 ($-$41.1 to $-$24.7) \\
+ & \m{gpt-6-astra} & 88.6 & 58.9 & MedScope-4B & 87.4 & 16.0 & 34.4 & $-$42.9 ($-$50.2 to $-$35.2) \\
+ & & & & MedScope-4B-N & 88.8 & 26.0 & 23.3 & $-$32.9 ($-$40.6 to $-$24.7) \\
+\midrule
+Replication & \m{gemini-4-argon} & 93.8 & 32.5 & MedScope-4B & 93.8 & 55.0 & 100.0 & +22.5 (13.5 to 31.0) \\
+ & & & & MedScope-4B-N & 100.0 & 100.0 & 100.0 & +67.5 (61.0 to 73.5) \\
+ & \m{claude-opus-5-5} & 95.5 & 47.5 & MedScope-4B & 96.5 & 71.0 & 100.0 & +23.5 (14.0 to 32.5) \\
+ & & & & MedScope-4B-N & 100.0 & 100.0 & 100.0 & +52.5 (45.5 to 59.0) \\
+ & \m{gpt-6-astra} & 94.0 & 52.0 & MedScope-4B & 93.8 & 55.0 & 100.0 & +3.0 ($-$5.0 to 11.0) \\
+ & & & & MedScope-4B-N & 100.0 & 100.0 & 100.0 & +48.0 (41.0 to 54.5) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+
+\begin{phbox}{PLACEHOLDER A9 --- external benchmark built by others (to run)}
+\small Run MedScope-4B-N, its base and the three reference models without modification on MedVIGIL \citep{jiang2026medvigil} (ROI-masked vs ROI-only items), on the CARE-MVLM/Qu et al.\ mammography triplets \citep{qu2026care,qu2026accuracy} if released (a sixth imaging type and a non-learned removal operator), and on RadImageNet-VQA abnormality questions for natural sensitivity and specificity. Check image overlap first. \textbf{Table 7:} metric as defined by each benchmark, \XX\ (\XX--\XX) per model.
+\end{phbox}
+
+%=====================================================================
+\section{Discussion}
+%=====================================================================
+\paragraph{What accuracy hides} Commercial VLMs that were all highly accurate on lesion images differed by 20 points in how often they reported a lesion that had been removed. Nothing in an accuracy table predicts this. The persistence was not produced by the question alone (blank images) or by run-to-run noise, it held with four editing tools and on low-visibility erasures, and it replicated on five new sources. Part of it, however, is not a failure of the models: specialists reported the finding on 44\% of the same erased images. On the 14 erasures that no specialist called present, commercial models still reported the finding on 40.5\%.
+
+\paragraph{The reference matters as much as the edit} The main methodological finding is that erasure benchmarks scored against the edit label conflate model failure with erasure failure. Overall, blinded specialists saw a finding on 44\% of automatically erased images. That is close to the models, and very different from the 92\% complete-removal rate one radiologist reported for box-level reconstruction in mammography \citep{qu2026care}. The two studies differ in imaging type, removal tool, number of readers and blinding, so the discrepancy has several possible causes; our data suggest that question wording is one of them. When the question names the finding, removing the annotated lesion removes the answer, and specialists answered as on lesion-free images. When the question asks for any abnormality, the image often still contains one. This suggests a design rule for erasure benchmarks: use named-finding questions, or score generic questions against the rate on lesion-free images asked the same question, and have readers verify erasures before a failure is attributed to the model. The wording analysis was not planned, rests on 19 and 17 erased images and did not appear with trainee readers. Its confirmation (R38/R43) is the most important pending result.
+
+\paragraph{What training teaches} Counterfactual views teach a model to withdraw a claim when the finding is removed, and the matched-share ablation shows that this is not a disguised increase in ``absent'' answers. They do not by themselves teach the model to recognise absence on real images. MedScope-4B matched its base on REAL-Colon, and only the arm trained on both counterfactual views and unedited pairs did well on both tests. The supported claim is therefore narrower than ``teaching the model to look''. Edits teach dependence on the edited evidence, and real negative pairs are needed for that dependence to transfer. Read this way, the two-by-two experiment is a constructive result. It says which data a developer needs, and it shows why a benchmark of edits alone, or of unaltered images alone, is insufficient.
+
+\paragraph{Cost and deployment} The trained models are research instruments, not clinical tools. Their detection on new sources fell below that of much larger commercial models, and in the replication MedScope-4B fell below its own base. Their lesion-free claims rose in the replication. Findings absent from training (pneumothorax) were missed until such films were added. MedScope-4B also answered ``absent'' on 19 of the 22 erased images on which a specialist still saw the finding, and on 7 of the 10 on which every specialist did, so part of what it learned may be to deny after an erasure whether or not something remains. For a clinical assistant, false negatives and false positives carry different harms, and an evidence-contingent model that misses lesions is not safer. The operating-point analysis draws the line: on the main test the trained models lie on a better curve than the commercial models, and on new sources their advantage is not shown at the commercial models' sensitivity. We therefore present the trained model as evidence that evidence contingency is learnable and measurable, not as a better reader.
+
+\paragraph{Limitations}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Erasure validity.} The registered acceptance criterion failed for both tools, specialists' agreement on erased images was low, and the accepted set is small (14 erasures). The named/generic split is exploratory.
+\item \emph{Reader independence.} Readers who completed the reading were offered authorship, and two of the three specialists are authors; all read without labels. \PH{R43}{state how the readers of the extended round were recruited.}
+\item \emph{Scope.} Yes/no questions about focal lesions in public datasets that commercial models may have seen; diffuse findings (QaTa-COV19, ESG 0.05) are out of scope; no prospective or clinical-workflow evaluation.
+\item \emph{Registration.} The plan is versioned in the project's own repository with dated commits, not an external registry. Development versions were run on the main test, and the family of 27 comparisons was defined after the main results. Several sizeable effects (R17, R39, H2) are reported as not met by their registered rules.
+\item \emph{Unedited evidence.} Natural pairs cover colonoscopy and pneumothorax only. MedScope-4B-N is post hoc in design, though tested on pre-fixed sets, and is not shown above \m{gemini-4-argon}.
+\item \emph{Operating points.} The trained models' answer probabilities are almost all at 1 and the commercial models give single points, so the operating-point comparison is coarse; net utility uses the trained model's own reward.
+\item \emph{Post hoc analyses.} The reader-reference, wording, edit-sensitivity, detection, operating-point and pooled-pair analyses were run after the main results were known. They are labelled where they appear and need confirmation.
+\item \emph{No benchmark built by others.} The trained model has not yet been run on a test that was not made with our own recipe.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+Accuracy on unaltered images does not show whether a medical VLM's answer depends on the finding it names. A matched erasure test can, provided it is read against specialists and anchored to unedited images. Under that triangulation, nine commercial VLMs often reported findings that had been removed, but so did specialists on about half of the automatically erased images, and in an exploratory split the models differed from specialists for questions that name the finding and not for generic ones. A small open model trained on matched counterfactual views had the highest evidence sensitivity gap on edited images and, with real frame pairs in training, on unedited pairs, where it was not separated from the best commercial model. It found fewer lesions on new data, and at matched sensitivity its advantage was not shown there. We release the benchmark views, code, weights and stored answers so that others can test their own models.
+
+\section*{CRediT authorship contribution statement}
+\PH{CRediT}{to be completed by the authors.}
+
+\section*{Declaration of competing interest}
+The authors declare no competing interests. \PH{COI}{confirm, including reader-authors.}
+
+\section*{Data and code availability}
+Code, view lists, trained adapters and stored model answers: \url{https://github.com/bhaskargurram-ai/medscope}. \PH{DOI}{Zenodo DOI for the release; external registration (OSF) of R38/R43 and A3.} Reader answers are held privately; totals are reported.
+
+\section*{Declaration of generative AI use}
+\PH{GenAI}{statement per Elsevier policy, including the use of AI assistance in drafting and figure preparation.}
+
+\section*{Acknowledgements}
+\PH{ACK}{to be completed.}
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem[Sellergren et al.(2025)]{sellergren2025medgemma} A.~Sellergren, S.~Kazemzadeh, T.~Jaroensri, et al., MedGemma technical report, arXiv:2507.05201 (2025). Journal version: Nature Medicine (2026), doi:10.1038/s41591-026-04626-w.
+\bibitem[Xu et al.(2025)]{xu2025lingshu} W.~Xu, H.~P. Chan, L.~Li, et al., Lingshu: a generalist foundation model for unified multimodal medical understanding and reasoning, arXiv:2506.07044 (2025).
+\bibitem[Chen et al.(2024a)]{chen2024huatuo} J.~Chen, C.~Gui, R.~Ouyang, et al., Towards injecting medical visual knowledge into multimodal LLMs at scale, in: EMNLP, 2024, pp. 7346--7370. doi:10.18653/v1/2024.emnlp-main.418.
+\bibitem[Lau et al.(2018)]{lau2018vqarad} J.~J. Lau, S.~Gayen, A.~Ben~Abacha, D.~Demner-Fushman, A dataset of clinically generated visual questions and answers about radiology images, Scientific Data 5 (2018) 180251. doi:10.1038/sdata.2018.251.
+\bibitem[Liu et al.(2021)]{liu2021slake} B.~Liu, L.-M. Zhan, L.~Xu, L.~Ma, Y.~Yang, X.-M. Wu, SLAKE: a semantically-labeled knowledge-enhanced dataset for medical visual question answering, in: ISBI, 2021, pp. 1650--1654. doi:10.1109/ISBI48211.2021.9434010.
+\bibitem[He et al.(2020)]{he2020pathvqa} X.~He, Y.~Zhang, L.~Mou, E.~Xing, P.~Xie, PathVQA: 30000+ questions for medical visual question answering, arXiv:2003.10286 (2020).
+\bibitem[Li et al.(2023)]{li2023pope} Y.~Li, Y.~Du, K.~Zhou, J.~Wang, W.~X. Zhao, J.-R. Wen, Evaluating object hallucination in large vision-language models, in: EMNLP, 2023, pp. 292--305. doi:10.18653/v1/2023.emnlp-main.20.
+\bibitem[Yan et al.(2025)]{yan2025worse} Q.~Yan, X.~He, X.~Yue, X.~E. Wang, Worse than random? An embarrassingly simple probing evaluation of large multimodal models in medical VQA, in: Findings of ACL, 2025, pp. 19188--19205. doi:10.18653/v1/2025.findings-acl.981.
+\bibitem[Xia et al.(2024)]{xia2024cares} P.~Xia, Z.~Chen, J.~Tian, et al., CARES: a comprehensive benchmark of trustworthiness in medical vision language models, in: NeurIPS 37, 2024, pp. 140334--140365.
+\bibitem[Chen et al.(2024b)]{chen2024medhall} J.~Chen, D.~Yang, T.~Wu, et al., Detecting and evaluating medical hallucinations in large vision language models, arXiv:2406.10185 (2024).
+\bibitem[Buckley et al.(2026)]{buckley2026text} T.~A. Buckley, J.~A. Diao, C.~N. Srivastava, et al., Multimodal foundation models exploit text to make medical image predictions, Nature Communications 17 (2026) 7475. doi:10.1038/s41467-026-74207-5.
+\bibitem[Gu et al.(2025)]{gu2025illusion} Y.~Gu, J.~Fu, X.~Liu, et al., The illusion of readiness in health AI, arXiv:2509.18234 (2025).
+\bibitem[Lotfinia et al.(2026)]{lotfinia2026need} M.~Lotfinia, S.~Ziegelmayer, L.~C. Adams, et al., Vision-language models for chest radiography do not always need the image, arXiv:2606.17710 (2026). doi:10.48550/arXiv.2606.17710.
+\bibitem[Cajas Ord\'o\~nez et al.(2026)]{cajas2026modalens} S.~A. Cajas Ord\'o\~nez, M.~Lange, Q.~Bui, et al., ModaLens: measuring image sensitivity in report-conditioned medical VLMs, arXiv:2609.15635 (2026).
+\bibitem[Zech et al.(2018)]{zech2018variable} J.~R. Zech, M.~A. Badgeley, M.~Liu, A.~B. Costa, J.~J. Titano, E.~K. Oermann, Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs, PLOS Medicine 15 (2018) e1002683. doi:10.1371/journal.pmed.1002683.
+\bibitem[DeGrave et al.(2021)]{degrave2021shortcut} A.~J. DeGrave, J.~D. Janizek, S.-I. Lee, AI for radiographic COVID-19 detection selects shortcuts over signal, Nature Machine Intelligence 3 (2021) 610--619. doi:10.1038/s42256-021-00338-7.
+\bibitem[Rong et al.(2022)]{rong2022road} Y.~Rong, T.~Leemann, V.~Borisov, G.~Kasneci, E.~Kasneci, A consistent and efficient evaluation strategy for attribution methods, in: ICML, PMLR 162, 2022, pp. 18770--18795.
+\bibitem[Hase et al.(2021)]{hase2021ood} P.~Hase, H.~Xie, M.~Bansal, The out-of-distribution problem in explainability and search methods for feature importance explanations, in: NeurIPS, 2021. arXiv:2106.00786.
+\bibitem[Qu et al.(2026a)]{qu2026accuracy} B.~Qu, W.~Liu, M.~Murrow, et al., Accuracy overstates evidence grounding and abstention reliability in mammography vision-language models, medRxiv (2026). doi:10.64898/2026.09.10.26361944.
+\bibitem[Qu et al.(2026b)]{qu2026care} B.~Qu, W.~Liu, M.~Murrow, et al., CARE-MVLM: counterfactual abstention and region-grounded evidence in mammography vision-language models, medRxiv (2026). doi:10.64898/2026.09.23.26363835.
+\bibitem[Ruffini et al.(2026)]{ruffini2026shovir} F.~Ruffini, M.~Salm\`e, R.~Sicilia, et al., SHOVIR: a benchmark for evaluating vision shortcut learning in radiology report generation, arXiv:2606.30201 (2026).
+\bibitem[Jiang et al.(2026)]{jiang2026medvigil} H.~Jiang, J.~Chen, M.~Kang, et al., MedVIGIL: evaluating trustworthy medical VLMs under broken visual evidence, arXiv:2605.07919 (2026).
+\bibitem[Lan et al.(2026)]{lan2026ecdd} Q.~Lan, Y.~Ma, R.~Chen, et al., When evidence vanishes: distilling visual-evidence dependency in medical vision-language models, arXiv:2610.23469 (2026).
+\bibitem[Khoramfar et al.(2026)]{khoramfar2026robust} A.~Khoramfar, M.~J. Dousti, A.~Mohamadian, et al., Evaluating the diagnostic robustness of vision-language models under visual and textual perturbations, arXiv:2608.04885 (2026).
+\bibitem[Ye-Bin et al.(2024)]{moon2024beaf} M.~Ye-Bin, N.~Hyeon-Woo, W.~Choi, T.-H. Oh, BEAF: observing before-after changes to evaluate hallucination in vision-language models, in: ECCV, LNCS 15069, 2024. doi:10.1007/978-3-031-73247-8\_14.
+\bibitem[He et al.(2025)]{he2025rohe} Y.~He, H.~Sun, P.~Ren, J.~Wang, H.~Wang, Q.~Qi, Z.~Zhuang, J.~Wang, Evaluating and mitigating object hallucination in large vision-language models: can they still see removed objects?, in: NAACL, 2025, pp. 6841--6858. doi:10.18653/v1/2025.naacl-long.349.
+\bibitem[Luo et al.(2026)]{luo2026missingbench} \PH{REF}{verify authors}, MissingBench-Verified: probing vision-language models' inability to detect missing object parts, arXiv:2607.18673 (2026).
+\bibitem[Zafar et al.(2026)]{zafar2026coral} A.~Zafar, L.~K. Murali, S.~Bharadwaj, A.~Vashist, J.~Wu, Do medical vision language models actually see? A counterfactual grounding framework and hard-negative contrastive training for visually-reliant medical VLMs, arXiv:2607.03647 (2026).
+\bibitem[Zhu et al.(2025)]{zhu2025mmedpo} K.~Zhu, P.~Xia, Y.~Li, H.~Zhu, S.~Wang, H.~Yao, MMedPO: aligning medical vision-language models with clinical-aware multimodal preference optimization, in: ICML, PMLR 267, 2025, pp. 80207--80222.
+\bibitem[Huang et al.(2026)]{huang2026depo} Z.~Huang, Z.~Zhu, X.~Liu, et al., Beyond surface features: advancing medical vision-language alignment via dynamic evidence-guided preference optimization, in: ACL, 2026, pp. 26125--26137.
+\bibitem[Liang et al.(2025)]{liang2025chexpo} X.~Liang, J.~Hu, D.~Wang, et al., CheXPO: preference optimization for chest X-ray VLMs with counterfactual rationale, in: ACM Multimedia, 2025. arXiv:2507.06959.
+\bibitem[Zhang et al.(2026)]{zhang2026pairdpo} W.~Zhang, Z.~Zhou, S.~Zhang, et al., Contamination, prior, or evidence? Decomposing and training evidence use in whole-slide vision-language models, arXiv:2609.32185 (2026).
+\bibitem[Leng et al.(2024)]{leng2024vcd} S.~Leng, H.~Zhang, G.~Chen, X.~Li, S.~Lu, C.~Miao, L.~Bing, Mitigating object hallucinations in large vision-language models through visual contrastive decoding, in: CVPR, 2024, pp. 13872--13882.
+\bibitem[Mahdavi et al.(2025)]{mahdavi2025medvcd} Z.~Mahdavi, Z.~Khodakaramimaghsoud, H.~Khaloo, et al., Med-VCD: mitigating hallucination for medical large vision language models through visual contrastive decoding, arXiv:2512.01922 (2025).
+\bibitem[Jha et al.(2020)]{jha2020kvasir} D.~Jha, P.~H. Smedsrud, M.~A. Riegler, et al., Kvasir-SEG: a segmented polyp dataset, in: MMM, LNCS 11962, 2020, pp. 451--462. doi:10.1007/978-3-030-37734-2\_37.
+\bibitem[Borgli et al.(2020)]{borgli2020hyperkvasir} H.~Borgli, V.~Thambawita, P.~H. Smedsrud, et al., HyperKvasir, a comprehensive multi-class image and video dataset for gastrointestinal endoscopy, Scientific Data 7 (2020) 283. doi:10.1038/s41597-020-00622-y.
+\bibitem[Lian et al.(2021)]{lian2021chestxdet} J.~Lian, J.~Liu, S.~Zhang, et al., A structure-aware relation network for thoracic diseases detection and segmentation, IEEE Transactions on Medical Imaging 40 (2021) 2042--2052. doi:10.1109/TMI.2021.3070847.
+\bibitem[Al-Dhabyani et al.(2020)]{aldhabyani2020busi} W.~Al-Dhabyani, M.~Gomaa, H.~Khaled, A.~Fahmy, Dataset of breast ultrasound images, Data in Brief 28 (2020) 104863. doi:10.1016/j.dib.2019.104863.
+\bibitem[Buda et al.(2019)]{buda2019lgg} M.~Buda, A.~Saha, M.~A. Mazurowski, Association of genomic subtypes of lower-grade gliomas with shape features automatically extracted by a deep learning algorithm, Computers in Biology and Medicine 109 (2019) 218--225. doi:10.1016/j.compbiomed.2019.05.002.
+\bibitem[Lan et al.(2021)]{lan2021neounet} P.~N. Lan, N.~S. An, D.~V. Hang, et al., NeoUNet: towards accurate colon polyp segmentation and neoplasm detection, in: ISVC, LNCS 13018, 2021, pp. 15--28.
+\bibitem[Fateh et al.(2025)]{fateh2025brisc} A.~Fateh, Y.~Rezvani, S.~Moayedi, et al., BRISC: annotated dataset for brain tumor segmentation and classification, arXiv:2506.14318 (2025).
+\bibitem[Ardakani et al.(2023)]{ardakani2023buid} A.~Abbasian~Ardakani, A.~Mohammadi, M.~Mirza-Aghazadeh-Attari, U.~R. Acharya, An open-access breast lesion ultrasound image database, Computers in Biology and Medicine 152 (2023) 106438.
+\bibitem[Yap et al.(2018)]{yap2018udiat} M.~H. Yap, G.~Pons, J.~Mart\'i, et al., Automated breast ultrasound lesions detection using convolutional neural networks, IEEE Journal of Biomedical and Health Informatics 22 (2018) 1218--1226.
+\bibitem[Codella et al.(2019)]{codella2019isic} N.~Codella, V.~Rotemberg, P.~Tschandl, et al., Skin lesion analysis toward melanoma detection 2018: a challenge hosted by the ISIC, arXiv:1902.03368 (2019).
+\bibitem[Biffi et al.(2024)]{biffi2024realcolon} C.~Biffi, G.~Antonelli, S.~Bernhofer, et al., REAL-Colon: a dataset for developing real-world AI applications in colonoscopy, Scientific Data 11 (2024) 539. doi:10.1038/s41597-024-03359-0.
+\bibitem[Ma et al.(2021)]{ma2021ldpolyp} Y.~Ma, X.~Chen, K.~Cheng, Y.~Li, B.~Sun, LDPolypVideo benchmark: a large-scale colonoscopy video dataset of diverse polyps, in: MICCAI, LNCS 12905, 2021, pp. 387--396. doi:10.1007/978-3-030-87240-3\_37.
+\bibitem[Zawacki et al.(2019)]{siim2019} A.~Zawacki, C.~Wu, G.~Shih, et al., SIIM-ACR pneumothorax segmentation, Kaggle competition (2019).
+\bibitem[Sharma et al.(2026)]{sharma2026chexthought} S.~Sharma, J.~Long, G.~Shih, et al., CheXthought: a global multimodal dataset of clinical chain-of-thought reasoning and visual attention for chest X-ray interpretation, arXiv:2604.26288 (2026).
+\bibitem[Suvorov et al.(2022)]{suvorov2022lama} R.~Suvorov, E.~Logacheva, A.~Mashikhin, et al., Resolution-robust large mask inpainting with Fourier convolutions, in: WACV, 2022, pp. 2149--2159.
+\bibitem[Telea(2004)]{telea2004} A.~Telea, An image inpainting technique based on the fast marching method, Journal of Graphics Tools 9 (2004) 23--34.
+\bibitem[Rombach et al.(2022)]{rombach2022ldm} R.~Rombach, A.~Blattmann, D.~Lorenz, P.~Esser, B.~Ommer, High-resolution image synthesis with latent diffusion models, in: CVPR, 2022, pp. 10684--10695.
+\bibitem[Youden(1950)]{youden1950} W.~J. Youden, Index for rating diagnostic tests, Cancer 3 (1950) 32--35.
+\bibitem[Hu et al.(2022)]{hu2022lora} E.~J. Hu, Y.~Shen, P.~Wallis, et al., LoRA: low-rank adaptation of large language models, in: ICLR, 2022.
+\bibitem[Rogan and Gladen(1978)]{rogan1978} W.~J. Rogan, B.~Gladen, Estimating prevalence from the results of a screening test, American Journal of Epidemiology 107 (1978) 71--76.
+\bibitem[McKinney et al.(2020)]{mckinney2020} S.~M. McKinney, M.~Sieniek, V.~Godbole, et al., International evaluation of an AI system for breast cancer screening, Nature 577 (2020) 89--94.
+\end{thebibliography}
+\end{document}
