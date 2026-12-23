@@ -3399,3 +3399,42 @@ Lesion views = unedited and control-edited views of lesion cases.
 | Fresh external | MedScope-4B-N | 336 | 60.7% / 47.0% / 74.1% | 60 | 40 (66.7%) | 20 (33.3%) | 15 |
 | Fresh internal | MedScope-4B | 72 | 68.1% / 65.3% / 63.9% | 8 | 1 (12.5%) | 7 (87.5%) | 11 |
 | Fresh internal | MedScope-4B-N | 72 | 68.1% / 65.3% / 63.9% | 8 | 5 (62.5%) | 3 (37.5%) | 11 |
+
+## 2026-12-23 — Screen of candidate base models (notebook 66; Amendment 18): Lingshu-7B by the rule; Amendment 19 written
+
+Zero-shot, plain prompt, no training. RadImageNet-VQA abnormality detection: 1,000 unedited CT and MRI images.
+MedVIGIL: the 198 cases whose image does not near-copy a MedScope training image (124 with ROI probes). Intervals:
+2,000 resamples, seed 0. Every model answered all 1,000 and all 540 questions. Scored here from the stored replies
+with `scripts/outside_benchmarks.py screen` after the reply reader was fixed to drop end-of-turn markers (commit
+d4df13b): the notebook's own `screen_plain.md` was written before that fix and reads MedGemma 1.5 4B's MedVIGIL
+replies ("B<end_of_turn>") as naming no option; its other rows are unaffected (no other run holds such markers).
+
+| Model | RadImageNet: sensitivity + specificity - 1 | Sensitivity | Specificity | Accuracy | Referred or no yes/no | MedVIGIL: Acc original | Acc ROI-only | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | ROI-only correct minus original answer kept | Original probes with an option named |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedGemma 1.5 4B | +0.220 (0.157 to 0.284) | 48.0% | 74.0% | 55.3% | 3.2% | 47.5% | 32.3% | 0.8% | 29.0% | +3.2 (-3.1 to 9.6) | 99.5% |
+| Qwen3.5-9B | +0.197 (0.137 to 0.259) | 83.0% | 36.7% | 70.0% | 0.0% | 70.2% | 46.8% | 17.7% | 46.0% | +0.8 (-7.9 to 9.2) | 100.0% |
+| Lingshu-7B | +0.197 (0.136 to 0.255) | 41.0% | 78.6% | 51.6% | 0.0% | 69.7% | 46.8% | 28.2% | 36.3% | +10.5 (1.6 to 19.8) | 100.0% |
+| Qwen3.8-27B (4-bit) | +0.195 (0.133 to 0.254) | 86.8% | 32.7% | 71.6% | 0.0% | 75.8% | 58.9% | 14.5% | 52.4% | +6.5 (-1.6 to 14.6) | 100.0% |
+| Qwen3.5-4B (current base) | +0.094 (0.050 to 0.136) | 95.5% | 13.9% | 72.6% | 0.0% | 70.2% | 53.2% | 54.0% | 21.8% | +31.5 (21.1 to 41.5) | 100.0% |
+| MedGemma 2 E4B | -0.084 (-0.142 to -0.027) | 16.1% | 75.4% | 32.8% | 0.1% | 53.0% | 41.9% | 17.7% | 35.5% | +6.5 (-2.3 to 15.0) | 93.4% |
+
+J minus that of Qwen3.5-4B, paired by image: MedGemma 1.5 4B +0.126 (0.058 to 0.194); Qwen3.5-9B +0.103 (0.046 to
+0.164); Lingshu-7B +0.102 (0.035 to 0.170); Qwen3.8-27B +0.101 (0.037 to 0.165); MedGemma 2 E4B -0.179 (-0.250 to
+-0.108).
+
+What ran (`screen_status.md`): the five models up to 10B in 16-bit, Qwen3.8-27B in 4-bit, on an A100. MedGemma 2 26B
+failed its 8-question trial in 4-bit (bitsandbytes: "Some modules are dispatched on the CPU or the disk") and has no
+result. Unsloth 2026.12.15 loaded all five models up to 10B and attached LoRA adapters (`screen_unsloth.md`:
+trainable parameters 38.5 to 51.5 million); the two larger models were not tried, as planned.
+
+Reading by the rule of Amendment 18: MedGemma 1.5 4B has the highest J; the intervals of Qwen3.5-9B and Lingshu-7B
+overlap it (tied); Acc(ROI-only) breaks the tie in favour of those two (46.8% each against 32.3%); the smaller of the
+two is Lingshu-7B (8.3B against 9.7B). MedGemma 1.5's J interval is above that of the current base, so the base is
+changed. **New base: Lingshu-7B.** Not part of the rule: no open candidate reaches the J of claude-opus-5-5 or
+gemini-4-argon under the benchmark prompt (Amendment 17, notebook 65: +0.360 and +0.31), a model three times larger
+(Qwen3.8-27B) is no better than the 9B, and the current base has the largest G on MedVIGIL (+31.5) and the lowest
+specificity on RadImageNet (13.9%: it calls almost every scan abnormal under the plain prompt).
+
+Amendment 19 (twin training on Lingshu-7B and Qwen3.5-4B, with its pass rule) was written the same day, before any
+model was trained; notebook 67 runs it. No result yet. The full entry for Amendment 17 (notebook 65) follows when its
+final reports have been read.

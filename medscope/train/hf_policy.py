@@ -331,6 +331,39 @@ class HFPolicy:
         logp = torch.log_softmax(logits.float(), dim=-1)
         return logp.gather(-1, target.unsqueeze(-1)).squeeze(-1).squeeze(0)
 
+    def target_logprobs_full(self, messages: Optional[list[dict]], target_ids, inputs=None):
+        """Log-probabilities over the whole vocabulary at each target position, shape (len(target), vocabulary),
+        with gradients. Twin training (medscope/train/twin.py) reads the decision between two tokens and the
+        distribution of the first answer token from it."""
+        torch = self.torch
+        inputs = self.encode(messages) if inputs is None else inputs.to(self.model.device)
+        prompt = inputs["input_ids"]
+        target = target_ids.to(prompt.device).unsqueeze(0)
+        n_prompt, n_target = prompt.shape[1], target.shape[1]
+        batch = {}
+        for k, v in inputs.items():
+            if torch.is_tensor(v) and v.dim() >= 2 and v.shape[:2] == prompt.shape:
+                pad_val = 1 if k == "attention_mask" else 0
+                extra = torch.full((v.shape[0], n_target, *v.shape[2:]), pad_val, dtype=v.dtype, device=v.device)
+                batch[k] = torch.cat([v, extra], dim=1)
+            else:
+                batch[k] = v
+        batch["input_ids"] = torch.cat([prompt, target], dim=1)
+        try:
+            logits = self.model(**batch, use_cache=False, logits_to_keep=n_target + 1).logits[:, :n_target]
+        except TypeError:
+            logits = self.model(**batch, use_cache=False).logits[:, n_prompt - 1:n_prompt - 1 + n_target]
+        return torch.log_softmax(logits.float(), dim=-1).squeeze(0)
+
+    def base_logprobs_full(self, messages: Optional[list[dict]], target_ids, inputs=None):
+        """The same, from the base model alone: the LoRA adapters are switched off for this call and no gradient is
+        kept. This is the teacher of the anchor in twin training (what the model said before it was trained)."""
+        torch = self.torch
+        if not hasattr(self.model, "disable_adapter"):
+            raise RuntimeError("the model has no LoRA adapter to switch off: the anchor needs a PEFT model")
+        with torch.no_grad(), self.model.disable_adapter():
+            return self.target_logprobs_full(messages, target_ids, inputs=inputs).detach()
+
     def token_logprobs_pair(self, messages: list[dict], target_a, target_b, inputs=None):
         """Per-token log-probs of two candidate replies to the same conversation, in one forward pass of batch 2
         (the prompt, image included, is encoded once and repeated). Returns (logp_a, logp_b), each 1-D."""

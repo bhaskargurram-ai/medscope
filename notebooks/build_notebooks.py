@@ -8316,6 +8316,227 @@ open(f'{RESULTS}/screen_unsloth.md', 'w').write('\n'.join(rows) + '\n')
 
 
 
+def nb67_twin_training() -> list[dict]:
+    """Notebook 67 (Amendment 19): twin training with Unsloth on Lingshu-7B and Qwen3.5-4B, the choice of a
+    checkpoint on validation data, and the pass or fail reading against each model's own base."""
+    return [md("""
+# MedScope 67: twin training on two base models (Amendment 19)
+
+The earlier models learned to say "no" outside their task. This notebook trains a new recipe on two base models and
+tests each trained model against its own base. The recipe, the choice of the checkpoint and the pass rule were
+written in `docs/REVIEW_EXPERIMENTS.md`, Amendment 19, before this notebook ran. Every result is reported.
+
+1. **Data.** The v4 training views, the general-question pool, and the two outside benchmarks that notebook 65 built.
+   RadImageNet-VQA is split once into a dev part (300 images, used to choose the checkpoint) and a test part (700).
+2. **Trial.** Each base model is loaded with Unsloth, trained for 6 steps and tested on 8 questions. This shows in the
+   first minutes whether everything loads, and prints the expected training time. If a model cannot be trained or
+   tested through Unsloth here, the trial is repeated with the plain PEFT loader (same adapters) and that is reported.
+3. **Base models.** Each base answers the validation images, the main test, MedVIGIL and RadImageNet-VQA.
+4. **Training.** 800 steps per model, a checkpoint every 200.
+5. **Choice of the checkpoint** on validation images and the dev part, by the rule of Amendment 19.
+6. **Tests and reading.** The chosen checkpoint on the main test, MedVIGIL and the test part of RadImageNet-VQA; then
+   PASS or FAIL against its own base.
+
+**Runtime:** an A100 (40 GB or more). About 12 to 16 hours in all; step 2 prints a better estimate. Every step
+resumes: after a disconnect, Run all again and nothing finished is repeated.
+
+**Needs:** notebook 65 done (it built the two outside benchmarks), the v4 data (notebook 22) and the general-question
+pool (notebook 15). No API calls.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`.
+""" + SECRETS_NOTE),
+        code(r"""
+# short tag, name, Hugging Face id. The first is the base chosen by the screen (Amendment 18);
+# the second is the base of every earlier model.
+# The last number is the batch size of the test runs (a batch that does not fit is halved by itself).
+ARMS = [('lingshu', 'Lingshu-7B', 'lingshu-medical-mllm/Lingshu-7B', 8),
+        ('qwen', 'Qwen3.5-4B', 'Qwen/Qwen3.5-4B', 24)]
+STEPS, SAVE_EVERY, SEED = 800, 200, 0      # fixed in Amendment 19
+"""),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code(r"""
+import torch
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 38:
+    raise SystemExit('Runtime > Change runtime type > A100, then run all again (Lingshu-7B is trained in 16-bit).')
+# Unsloth last among the libraries: everything below runs with the libraries as they are after this line
+!pip install -q -U unsloth
+!pip install -q -U huggingface_hub datasets
+"""),
+        code(RESTORE_ALL), code(RESTORE_V4),
+        code(r"""
+import sys, json, time, shutil, subprocess, glob
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 19' in doc, 'Amendment 19 missing: pull the repository'
+OUT = f'{DRIVE}/outside'
+MV_VIEWS, RIN_VIEWS = f'{OUT}/medvigil/views_medvigil.jsonl', f'{OUT}/radimagenet/views_radimagenet.jsonl'
+MV_OVERLAP = f'{OUT}/medvigil/overlap.json'
+REPLAY = f'{DRIVE}/external/vqa_train/views_vqa_train.jsonl'
+V12 = f'{DRIVE}/v12'
+os.makedirs(V12, exist_ok=True)
+need = {MV_VIEWS: 'notebook 65', RIN_VIEWS: 'notebook 65', REPLAY: 'notebook 15'}
+need.update({f: 'notebooks 01, 07 and 22' for f in (f'{TRAIN_V4} {TRAIN_NEG_V4} {VAL_V4} {VAL_NEG_V4} {TEST_VIEWS} {TEST_NEG}').split()})
+missing = [f'{f} ({nb})' for f, nb in need.items() if not os.path.exists(f)]
+if missing:
+    raise SystemExit('Missing, from earlier notebooks:\n  ' + '\n  '.join(missing))
+VAL, TEST = f'{VAL_V4} {VAL_NEG_V4}', f'{TEST_VIEWS} {TEST_NEG}'
+TRAIN_ARGS = f'--views {TRAIN_V4} --negatives {TRAIN_NEG_V4} --replay {REPLAY}'
+R = lambda run: f'{RESULTS}/{run}'
+A = lambda tag: f'{ADAPTERS}/v12_{tag}'
+CKPTS = list(range(SAVE_EVERY, STEPS + 1, SAVE_EVERY))
+
+import importlib.metadata
+def version_of(package):
+    try:
+        return importlib.metadata.version(package)
+    except Exception:
+        return 'not installed'
+VERSIONS = ', '.join(f'{p} {version_of(p)}' for p in ('unsloth', 'transformers', 'peft', 'torch', 'bitsandbytes', 'accelerate'))
+print('libraries:', VERSIONS)
+open(f'{V12}/libraries.txt', 'w').write(VERSIONS + '\n')
+sh('cd /content/medscope && python -m pytest -q tests/test_twin.py tests/test_twin_rule.py')
+
+def done(run):
+    return os.path.exists(f'{R(run)}/summary.json')
+
+def evaluate(repo, adapter, views, out, name, split, batch, limit=None):
+    # the benchmark's prompt for every run; 16-bit, the precision the adapters are trained in
+    cmd = (f'python scripts/evaluate.py --model {repo} ' + (f'--adapter {adapter} ' if adapter else '')
+           + f'--views {views} --out {out} --name {name} --split {split} --quant none --batch-size {batch}'
+           + (f' --limit-cases {limit}' if limit else ''))
+    sh('cd /content/medscope && ' + cmd)
+
+def run(repo, adapter, views, run_name, name, split, batch, limit=None):
+    if done(run_name):
+        print(run_name, 'already done')
+        return
+    t0 = time.time()
+    evaluate(repo, adapter, views, R(run_name), name, split, batch, limit)
+    print(f'{run_name} finished in {round((time.time() - t0) / 60)} min')
+print('ready')
+"""),
+        md("## 1. Data: the split of the outside benchmark and the training pools (nothing is trained yet)"),
+        code(r"""
+sh(f'cd /content/medscope && python scripts/twin_rule.py split --rin-views {RIN_VIEWS} --out {V12} --dev 300')
+RIN_DEV, RIN_TEST = f'{V12}/views_radimagenet_dev.jsonl', f'{V12}/views_radimagenet_test.jsonl'
+sh(f'cd /content/medscope && python scripts/train_twin.py --model none {TRAIN_ARGS} --out {WORK}/unused --mix-only {V12}/pools.json')
+POOLS = json.load(open(f'{V12}/pools.json'))
+print(json.dumps(POOLS, indent=1))
+# the sets every model answers: (short name, views, split label, limit on cases)
+DEV_SETS = [('val', VAL, 'validation', 300), ('rindev', RIN_DEV, 'radimagenet_dev', None)]
+FINAL_SETS = [('test', TEST, 'test', None), ('mv', MV_VIEWS, 'medvigil', None), ('rintest', RIN_TEST, 'radimagenet_test', None)]
+"""),
+        md("""## 2. Trial: 6 training steps and 8 questions per model (about 10 to 20 minutes, most of it downloads)
+
+This is where a problem with a library or a model shows. If it stops here, copy the error into the chat: nothing
+long has run yet."""),
+        code(r"""
+TRIAL_FILE = f'{V12}/trial.json'
+TRIAL = json.load(open(TRIAL_FILE)) if os.path.exists(TRIAL_FILE) else {}
+for tag, name, repo, batch in ARMS:
+    if TRIAL.get(tag, {}).get('ok'):
+        print(f'{name}: trial already passed')
+        continue
+    t = f'/content/trial_{tag}'
+    # Unsloth first; if its adapter cannot be trained, attached in full or tested here, the same trial with the
+    # PEFT loader of this repository (same adapters). The loader that passes is the one the training uses.
+    for loader_arg in ('auto', 'peft'):
+        shutil.rmtree(t, ignore_errors=True)
+        try:
+            sh(f'cd /content/medscope && python scripts/train_twin.py --model {repo} --loader {loader_arg} --quant none '
+               f'{TRAIN_ARGS} --limit 60 --steps 6 --save-every 3 --seed {SEED} --out {t}/adapter')
+            # the adapter must be attached in full by the loader that tests it, and a test run must go through
+            sh(f'cd /content/medscope && python scripts/check_adapter.py --model {repo} --adapter {t}/adapter/final --quant none')
+            evaluate(repo, f'{t}/adapter/final', MV_VIEWS, f'{t}/eval', f'trial-{tag}', 'medvigil', batch, limit=8)
+            break
+        except SystemExit as e:
+            print(f'*** {name}: the trial with --loader {loader_arg} failed:\n{str(e)[:600]}')
+            if loader_arg == 'peft':
+                raise SystemExit(f'{name} could not be trained and tested with either loader. Copy the errors above into the chat.')
+            print('*** trying the PEFT loader')
+    log = [json.loads(l) for l in open(f'{t}/adapter/train_log.jsonl')]
+    loader = json.load(open(f'{t}/adapter/loader.json'))
+    per_step = log[-1]['secs'] / log[-1]['step']
+    TRIAL[tag] = {'ok': True, 'loader': loader['loader'], 'loader_arg': loader_arg, 'precision': loader['precision'],
+                  'trainable_millions': loader['trainable_millions'], 'seconds_per_step': round(per_step, 1),
+                  'training_hours': round(per_step * STEPS / 3600, 1)}
+    json.dump(TRIAL, open(TRIAL_FILE, 'w'), indent=1)
+    shutil.rmtree(t, ignore_errors=True)
+print()
+for tag, name, repo, batch in ARMS:
+    x = TRIAL[tag]
+    print(f"{name}: loader {x['loader']}, {x['precision']}, {x['trainable_millions']}M trainable, "
+          f"{x['seconds_per_step']} s per step -> about {x['training_hours']} h for {STEPS} steps")
+"""),
+        md("""## 3 to 6. Base runs, training, choice of the checkpoint, tests (one model after the other; resumes)
+
+For each model: its base answers every set; it is trained; each checkpoint answers the validation images and the dev
+part; the rule picks one; that one answers the main test, MedVIGIL and the test part of RadImageNet-VQA."""),
+        code(r"""
+CHOICE = {}
+for tag, name, repo, batch in ARMS:
+    print(f'\n=========== {name} ===========')
+    base = lambda s: f'v12_{tag}_base_{s}'
+    # 3. the base model, same prompt and libraries as the trained one
+    for s, views, split, limit in DEV_SETS + FINAL_SETS:
+        run(repo, None, views, base(s), f'{tag}-base-{s}', split, batch, limit)
+    # 4. training (resumes from its last checkpoint)
+    if not os.path.exists(f'{A(tag)}/final/adapter_config.json'):
+        sh(f'cd /content/medscope && python scripts/train_twin.py --model {repo} --loader {TRIAL[tag]["loader_arg"]} '
+           f'--quant none {TRAIN_ARGS} --steps {STEPS} --save-every {SAVE_EVERY} --seed {SEED} --out {A(tag)}')
+    sh(f'cd /content/medscope && python scripts/check_adapter.py --model {repo} --adapter {A(tag)}/ckpt_{CKPTS[0]} --quant none')
+    # 5. every checkpoint on the validation images and the dev part; then the rule
+    for step in CKPTS:
+        for s, views, split, limit in DEV_SETS:
+            run(repo, f'{A(tag)}/ckpt_{step}', views, f'v12_{tag}_c{step}_{s}', f'{tag}-step{step}-{s}', split, batch, limit)
+    ck = ' '.join(f'{step}={R(f"v12_{tag}_c{step}_val")},{R(f"v12_{tag}_c{step}_rindev")}' for step in CKPTS)
+    sh(f'cd /content/medscope && python scripts/twin_rule.py choose --arm "{name}" --rin-views {RIN_DEV} '
+       f'--base {R(base("val"))},{R(base("rindev"))} --ckpt {ck} --adapters {A(tag)} '
+       f'--out {V12}/choice_{tag}.json --report {V12}/choice_{tag}.md')
+    CHOICE[tag] = json.load(open(f'{V12}/choice_{tag}.json'))
+    # 6. the chosen checkpoint on the final sets
+    for s, views, split, limit in FINAL_SETS:
+        run(repo, CHOICE[tag]['adapter'], views, f'v12_{tag}_{s}', f'{tag}-twin-{s}', split, batch, limit)
+print({t: (c['step'], c['guard']) for t, c in CHOICE.items()})
+"""),
+        md("## The reading (rule of Amendment 19) and the report"),
+        code(r"""
+from medscope.colab import twin_log_summary
+arms = ' '.join(f'"{name}={R(f"v12_{tag}_base_test")},{R(f"v12_{tag}_test")},{R(f"v12_{tag}_base_mv")},{R(f"v12_{tag}_mv")},'
+                f'{R(f"v12_{tag}_base_rintest")},{R(f"v12_{tag}_rintest")}"' for tag, name, repo, batch in ARMS)
+# earlier runs of other models on the same sets, shown for orientation only (rows are left out if a run is missing)
+refs = ' '.join(f'"{n}={R(t)},{R(m)},{R(r)}"' for n, t, m, r in [
+    ('MedScope-4B-N (earlier recipe, Qwen3.5-4B)', 'v6_test', 'a9_v6_mv', 'a9_v6_rin'),
+    ('MedScope-4B (earlier recipe, Qwen3.5-4B)', 'v4_final_test', 'a9_v4_mv', 'a9_v4_rin'),
+    ('gemini-4-argon', 'v2_gemini_test', 'a9_gemini_mv', 'a9_gemini_rin'),
+    ('claude-opus-5-5', 'v2_claudeopus_test', 'a9_claudeopus_mv', 'a9_claudeopus_rin'),
+    ('gpt-6-astra', 'v2_gpt6astra_test', 'a9_gpt6astra_mv', 'a9_gpt6astra_rin')])
+sh(f'cd /content/medscope && python scripts/twin_rule.py read --arm {arms} --mv-views {MV_VIEWS} --rin-views {RIN_TEST} '
+   f'--overlap {MV_OVERLAP} --ref {refs} --out {RESULTS}/v12_reading.md')
+with open(f'{RESULTS}/v12_setup.md', 'w') as fh:
+    fh.write(f'# What ran\n\nLibraries: {VERSIONS}\n\nTraining pools: {json.dumps(POOLS)}\n\n'
+             '| Model | Loader | Precision | Trainable parameters (millions) | Seconds per step (trial) | Checkpoint chosen | Guard |\n'
+             '| --- | --- | --- | --- | --- | --- | --- |\n')
+    for tag, name, repo, batch in ARMS:
+        x, c = TRIAL[tag], CHOICE[tag]
+        ld = json.load(open(f'{A(tag)}/loader.json'))
+        fh.write(f"| {name} ({repo}) | {ld['loader']} | {ld['precision']} | {ld['trainable_millions']} | "
+                 f"{x['seconds_per_step']} | step {c['step']} | {c['guard']} |\n")
+print(open(f'{RESULTS}/v12_setup.md').read())
+"""),
+        publish("MedScope report - 67 twin training", """
+    ('Reading', read_text(f'{RESULTS}/v12_reading.md')),
+    ('What ran', read_text(f'{RESULTS}/v12_setup.md')),
+    *[(f'Choice of the checkpoint: {name}', read_text(f'{V12}/choice_{tag}.md')) for tag, name, repo, batch in ARMS],
+    *[(f'Training log: {name}', twin_log_summary(f'{A(tag)}/train_log.jsonl')) for tag, name, repo, batch in ARMS],
+"""),
+        md("## Done\n\nThe reading is in `MyDrive/medscope/results/v12_reading.md`. Tell me when it has finished and I will "
+           "read it with you."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -8419,6 +8640,7 @@ NOTEBOOKS = {
     "64_pairs_intervals_placements.ipynb": nb64_pairs_intervals_placements,
     "65_outside_benchmarks.ipynb": nb65_outside_benchmarks,
     "66_screen_bases.ipynb": nb66_screen_bases,
+    "67_twin_training.ipynb": nb67_twin_training,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

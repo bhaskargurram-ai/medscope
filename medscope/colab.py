@@ -98,6 +98,26 @@ def train_log_summary(path: str | Path, window: int = 10) -> str:
     return "\n".join(rows)
 
 
+def twin_log_summary(path: str | Path, window: int = 10) -> str:
+    """Markdown table of the log of a twin training (medscope/train/twin.py), averaged over windows of records."""
+    p = Path(path)
+    if not p.exists():
+        return f"(no training log at {p})"
+    recs = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    recs = [r for r in recs if "s_present" in r]
+    if not recs:
+        return "(training log is empty)"
+    keys = ("format", "pair", "kl", "s_present", "s_absent", "right")
+    rows = ["| steps | format loss | pair loss | anchor KL | decision value, finding present | decision value, finding absent | "
+            "decisions on the right side |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for i in range(0, len(recs), window):
+        chunk = recs[i:i + window]
+        m = {k: float(np.nanmean([r[k] for r in chunk])) for k in keys}
+        rows.append(f"| {chunk[0]['step']}-{chunk[-1]['step']} | {m['format']:.3f} | {m['pair']:.3f} | {m['kl']:.4f} | "
+                    f"{m['s_present']:+.1f} | {m['s_absent']:+.1f} | {m['right']:.0%} |")
+    return "\n".join(rows)
+
+
 NEG_DOMAINS = {"slakeneg_": "SLAKE CT/MRI (cross-domain)", "hkneg_": "HyperKvasir colonoscopy (in-domain)"}
 
 

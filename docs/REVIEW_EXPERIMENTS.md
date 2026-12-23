@@ -988,3 +988,95 @@ chooses a base only; it is not evidence about any trained model.
 with one prompt. 4-bit loading can lower a model's score. The two benchmarks are then no longer untouched: any model
 trained after this choice is reported with that said, and a further benchmark built by others is needed for it.
 
+## Amendment 19 (23 Dec 2026): twin training on two base models, with the pass rule
+
+Written before any model of this amendment is trained or tested.
+
+**Why.** On the two benchmarks built by others (Amendment 17, notebook 65) the trained models did worse than their own
+base: on RadImageNet-VQA, MedScope-4B-N found 9.7% of the abnormal scans against 38.0% for Qwen3.5-4B (J +0.026
+against +0.106), and on MedVIGIL it used the marked region less (G +9.7 against +19.4 points). It had learned to say
+"no". The screen of Amendment 18 (notebook 66; all six candidates that ran answered every question) gave, for J on
+RadImageNet with the plain prompt: MedGemma 1.5 4B +0.220, Qwen3.5-9B +0.197, Lingshu-7B +0.197, Qwen3.8-27B (4-bit)
++0.195, Qwen3.5-4B +0.094, MedGemma 2 E4B -0.084. The first three have overlapping intervals; Acc(ROI-only) on
+MedVIGIL is 32.3%, 46.8% and 46.8%; the smaller of the two that remain is Lingshu-7B, which Unsloth loads. By the
+rule of Amendment 18 the new base is **Lingshu-7B**. Its J is +0.102 (0.035 to 0.170) above that of Qwen3.5-4B,
+paired by image: a real but small gain, so the recipe has to change as well.
+
+**What is changed, and why.** Three features of the earlier recipe can each produce a model that says "no" outside
+its task: (i) an unbounded cross-entropy on the yes/no answer, with a third or more of the training views labelled
+"absent"; (ii) "no abnormality" taught for an erased lesion whatever the question asked; (iii) nothing that held the
+model's answers in place on images and questions outside the task. Twin training (`medscope/train/twin.py`) changes
+these:
+
+1. *Locate, then answer.* One turn under the benchmark's prompt. The reply starts with `Region: [x1, y1, x2, y2]`
+   (the finding the question names is here), `Region: none` (looked for it, not there) or `Region: whole image` (the
+   question is not about one finding), followed by the benchmark's final action. No tool calls are trained.
+2. *The decision is trained on pairs, and bounded.* s(x) = log p(first token of a box) - log p("none") at the one
+   position where the two replies part. For one lesion case, over its present views P (original, control edit) and
+   absent views A (erased twin): mean softplus(4 - (s_p - s_a)) + 0.1 ((mean s_P + mean s_A) / 2)^2. A unit with one
+   side only gets softplus(2 - s) or softplus(2 + s). There is no cross-entropy on this token: once twins are 4
+   log-odds apart the loss stops pushing. Every other token of the reply (box, answer, closing tags) has the usual
+   cross-entropy.
+3. *Erased means "this finding is absent" only where the question names the finding.* The erased twin of a case is
+   trained on only for a yes/no question about the finding. For an open question ("What abnormality is visible?")
+   the original and the control edit are trained on and the erased twin is left out.
+4. *An anchor.* For ordinary questions from the general-VQA training pool, and for "is anything abnormal here?" in
+   five wordings of our own on the unedited images of that pool, the loss is KL(base || model) on the first token of
+   the answer, the base being the same network with its adapters switched off. The gold answers of the pool are not
+   training targets. No wording of RadImageNet-VQA's four templates is used (tested in `tests/test_twin.py`).
+
+**How this differs from what was tried before.** The pair objective of November (CMCC; C4 failed) added pair terms
+on top of a full cross-entropy on whole trajectories, had no anchor, and shifted every answer towards "present".
+Here the decision token has no cross-entropy, the pair is centred, and the anchor holds the answers elsewhere.
+Low-rank adapters on the vision encoder were closed as negative (lead 2, notebooks 39a and 39d); the vision layers
+stay frozen here.
+
+**Arms.** The same recipe on Lingshu-7B (the base chosen above) and on Qwen3.5-4B (the base of every earlier model),
+so that a gain can be attributed to the recipe or to the base. One seed (0) each. Loaded and given LoRA adapters by
+Unsloth (rank 16, alpha 32, attention and MLP modules of the language layers, no dropout). A 6-step trial comes
+first: if a model cannot be trained through Unsloth, or its saved adapter is not attached in full by the loader that
+tests it (`scripts/check_adapter.py`), the PEFT loader of this repository is used for that model (same rank and
+layers, dropout 0.05) and that is reported. 16-bit on a GPU of 38 GB or more. 800
+optimizer steps; each step is 3 lesion cases, 2 lesion-free images, 2 replay questions and 1 generic question;
+learning rate 1e-4 with 3% warm-up and cosine decay; gradient norm clipped at 1; weights of the pair and anchor terms
+1; a checkpoint every 200 steps. Command: `scripts/train_twin.py`.
+
+**Training data.** The v4 training views (original, erased and control edit of each lesion case, including the
+inserted-lesion and true-positive sets), the v4 lesion-free training images, and the general-VQA replay pool.
+Half the cases get a training paraphrase of the templated question (one wording per case). Not used: degraded
+copies, rejection-sampled episodes, and the SIIM, CheXthought and real colonoscopy training sets that MedScope-4B-N
+also saw. The comparison with MedScope-4B-N is therefore not like for like and is descriptive.
+
+**Choice of the checkpoint** (`scripts/twin_rule.py choose`). RadImageNet-VQA's 1,000 images are split once, by the
+sha1 of the view id, into a dev part (300) and a test part (700). Each checkpoint and its base answer 300 cases drawn
+from the validation lesion cases and lesion-free images of MedScope-Bench together (the same draw for every model)
+and the dev part. A checkpoint is
+eligible if its J on the dev part is not more than 0.05 below the base's and its sensitivity not more than 10 points
+below. The eligible checkpoint with the highest ESG on the validation images is the model (the earlier one on a
+tie). If none is eligible the arm fails at the guard; the checkpoint with the highest J is then tested and reported
+as failed.
+
+**Tests.** Base and trained model answer, in the same notebook with the same libraries and under the benchmark's
+prompt: the main test of MedScope-Bench, the 540 MedVIGIL probes (readings on the cases without training overlap, as
+in Amendment 17) and the test part of RadImageNet-VQA. Intervals: 2,000 paired resamples, seed 0.
+
+**Pass rule, per arm** (`scripts/twin_rule.py read`).
+- Inside: ESG on the main test, trained minus base, with the interval above 0 ("gain").
+- RadImageNet-VQA: J, trained minus base. "Better" if the interval is above 0; "worse" if it is below 0, or the loss
+  is larger than 0.05, or sensitivity is more than 10 points lower; otherwise "no loss shown".
+- MedVIGIL: G, trained minus base. "Better" if the interval is above 0; "worse" if it is below 0 or the loss is
+  larger than 10 points; otherwise "no loss shown".
+- **PASS** = a gain inside and "worse" on neither outside benchmark. Anything else is FAIL and is reported as such.
+
+**Descriptive, not part of the rule.** MedScope-4B-N and the three reference models on the same sets (their earlier
+runs), the base models under the plain prompt (Amendment 18), lesion-free claims and CCR on the main test, the
+training logs (decision values of present and absent views, anchor KL).
+
+**Limits stated now.** One seed per arm. The two outside benchmarks are no longer untouched: they chose the base
+(Amendment 18) and the dev part of RadImageNet-VQA chooses the checkpoint, so a PASS here has to be confirmed on a
+further benchmark built by others before the paper claims it. The generic anchor questions mean the same as
+RadImageNet-VQA's question though they do not share its wording; they carry no labels. About 120 MedVIGIL cases have
+ROI probes, so "no loss shown" there is a weak statement. The trained model answers in one turn without tools; its
+base may call tools under the same prompt. The replay pool comes from the training splits of VQA-RAD, SLAKE and
+PathVQA, and MedVIGIL was built from VQA-RAD, SLAKE and ROCO: cases whose image near-copies a training image are
+excluded as before. The degraded-copy row of the benchmark is not claimed for these models.
