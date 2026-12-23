@@ -3148,8 +3148,9 @@ A9 (benchmarks built by others) and the adjudicated reader round need new runs o
 - A3: the stored answer probabilities of the trained models are almost all at 1 (5th percentile of the distance from
   0.5 is 0.500 on the main test), so a threshold moves few answers and the curve beyond the greedy point rests on very
   small differences. Main test: at the sensitivity of each commercial model MedScope-4B has fewer erased-lesion claims
-  (differences -19.2 to -43.4 points, all intervals below zero); MedScope-4B-N has fewer against six and not against
-  three (gemini-4-argon +13.2, 4.1 to 22.8). Replication: at the commercial models' sensitivity (89.8% to 95.5%) the
+  (differences -19.2 to -43.4 points, all intervals below zero); MedScope-4B-N has fewer against five and not against
+  four (gpt-6.1-sol, claude-sonnet-5-5 and gemini-3.8-flash with intervals that include zero; gemini-4-argon +13.2,
+  4.1 to 22.8). Replication: at the commercial models' sensitivity (89.8% to 95.5%) the
   trained models' erased-lesion claims are equal or higher (MedScope-4B +0.5 to +23.5 points; MedScope-4B-N +30.5 to
   +67.5) and their lesion-free claims are 53% to 100%. Area under the curve, control edit against erased: main test
   MedScope-4B 0.910 (0.883 to 0.935), MedScope-4B-N 0.872, commercial 0.781 to 0.856, base 0.690; replication 0.902 and
