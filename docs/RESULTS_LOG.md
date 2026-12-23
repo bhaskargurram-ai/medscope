@@ -2903,3 +2903,170 @@ Control-edited images answered absent or referred (lesion intact):
 
 **Reading (fixed in Amendment 15).** Largest absolute change of ESG across the 9 commercial models: second placement 0.041, texture-matched placement 0.041 (tolerance 0.05). ESG DOES NOT DEPEND on the control placement by the registered rule. Rank correlation of the commercial models' ESG with the original control (Spearman, descriptive): second placement 0.79, texture-matched placement 0.89.
 
+
+
+## 2026-12-22 — R42: every read image scored against the specialists (Amendment 16, post hoc)
+
+Registered in `docs/REVIEW_EXPERIMENTS.md` Amendment 16 (commit 62ffade, 22 Dec 2026) before the run. Run the same day
+in the workspace with `scripts/reader_reference.py` on the private pack-4 key and answer files and the stored
+`scored.jsonl` of each run (first runs of the nine commercial models, `v4_final_test`, `v6_test`, `v2_base_qwen35_test`;
+repeat runs `_r2`, `_r3` of three models for the scale rows). Readers: the three specialists of R36 only (all 212 answers
+each, last answer 8 Dec 2026); the one reading begun after that date was not opened. Check before the run:
+`scripts/reader_rescore.py` on the same files reproduces R36 exactly (14 accepted, 13 strict, 22 called present, 57, 27;
+pooled 40.5% (25.4-57.1); every per-model cell). Reader codes, answers and keys stay outside the repository. Status:
+post hoc and descriptive; R36 remains the registered primary reader result.
+
+**Reading.**
+- R42a: of the commercial models' reports on the 36 erasures, 70.2% (51.6-85.7) fall on erasures where a judge still saw
+  the finding (61.1% expected if unrelated); 29.8% fall on erasures no judge called present.
+- R42b: correlation between the judges' share answering yes and the share of commercial models reporting, 0.34
+  (-0.02 to 0.65), one-sided p = 0.020; by the registered rule the models' reports follow what the specialists saw
+  **in part**. For scale, the two radiologists agree with each other on the 29 erasures both judged with kappa 0.16
+  (they differ on 12 of 29), against 0.46 on all 113 images both judged.
+- R42c: on the same 36 erasures the judges together report the finding on 44.4%, the commercial models pooled on 52.8%
+  (difference +8.3 points, -5.9 to 22.4); ESG of the judges 0.431 (0.26-0.58), of the commercial models pooled 0.364
+  (difference -0.066, -0.21 to 0.08). No commercial model's ESG is separated from the judges' (lowest: claude-opus-5-5
+  and gemini-3.1-pro-preview, -0.208, upper limits 0.00 and 0.01). MedScope-4B and MedScope-4B-N report the finding on
+  11.1%, 33.3 points below the judges (-47.2 to -18.1; -48.6 to -18.1), ESG 0.722, +0.292 above the judges.
+- R42d: reports beyond the judges', erased minus lesion-free: commercial models pooled +5.1 points (-12.2 to 22.2),
+  **not shown**.
+- MedScope-4B and MedScope-4B-N do not report the finding on 19 of the 22 erasures on which a judge still saw it.
+
+**Additional description (not registered; same data).** By the judges' share s: commercial models pooled report on
+40.5% (s = 0; 14 erasures), 50.9% (s = 0.5; 12) and 72.2% (s = 1; 10); MedScope-4B on 1/14, 0/12 and 3/10;
+MedScope-4B-N on 1/14, 1/12 and 2/10; the base model on 5/14, 6/12 and 6/10. By imaging area: radiology 29 erasures,
+judges 44.8%, commercial 54.8%, MedScope-4B 10.3%; colonoscopy 7, judges 42.9%, commercial 44.4%, MedScope-4B 14.3%.
+By question: the 17 erasures asked as "is there an abnormality" (12 reference-present), judges 61.8%, commercial 66.7%;
+the 19 asked about a named finding (10 reference-present), judges 28.9%, commercial 40.4%.
+
+**R42e, earlier round with two trainee readers (secondary; pack 2, 128 images, 32 LaMa erasures; every reader judges
+every image).** Reference present 22, absent 10 (s = 0 / 0.5 / 1: 10 / 9 / 13). Five of the 32 erased images are also
+among the 36 of pack 4, so 63 different erased images have been read in the two rounds.
+- R42a: | **Nine commercial models, pooled** | 54.5% of answers | 67.7% | 25.6% | **85.4%** (70.5 to 95.9) | 32.3% (20.3 to 45.0) |
+  If reports were unrelated to the reference, 68.8% of them would fall on reference-present erasures (their share of the erasures). Not explained: 14.6% of the commercial models' reports.
+- R42b: (i) Over the 32 erasures, Spearman correlation between s and the share of the nine commercial models reporting the finding: **0.70** (0.46 to 0.86), one-sided permutation p = 0.0001. Description by the registered rule: **the models' reports follow what the trainee readers saw**.
+  Mean share of the nine commercial models reporting, by s: s = 0: 25.6% (10 erasures); s = 0.5: 46.9% (9 erasures); s = 1: 82.1% (13 erasures). Kappa between the two readers: erasures 0.44, all images 0.47.
+- R42c: judges together 54.7% of erased and 90.6% of control edits, ESG 0.359 (0.20-0.53); commercial models pooled
+  54.5% and 85.1%, ESG 0.306; model minus judges on erased images -0.2 points (-10.9 to 10.8), ESG -0.054
+  (-0.18 to 0.06). MedScope-4B 18.8% and 81.2%, ESG 0.625; minus judges -35.9 points (-51.6 to -20.3), ESG +0.266
+  (0.05 to 0.47); no report on 16 of the 22 reference-present erasures.
+- R42d: commercial models pooled, erased -0.2 (-10.9 to 10.8), lesion-free -11.6 (-25.7 to 0.5), difference +11.5
+  (-4.3 to 29.2), not shown.
+
+Run note: before the trainee run a display bug was fixed (the reader's years field "1year" could not be parsed for the
+row label); no number of the specialist run changed, which was complete before the fix.
+
+**Full report of the specialist run (transcribed unchanged from the script's output).**
+
+Judges: 2 for brain MRI, breast ultrasound, chest X-ray and SLAKE; 1 for colonoscopy. Images: 144 (unedited lesion 36, erased 36, control edit 36, unedited lesion-free 36). Erasures: reference present (a judge answered yes) 22, reference absent 14; radiology 29, colonoscopy 7. Share of erasures with s = 0 / between / 1: 14 / 12 / 10.
+
+## R42a. Reports on erased images, split by the reference
+
+| Model | Reports on erasures | On reference-present erasures (explained) | On reference-absent erasures (not explained) | Share of reports explained | Reference-present erasures without a report |
+| --- | --- | --- | --- | --- | --- |
+| gpt-6-sol | 15/36 | 13/22 | 2/14 | 86.7% | 9/22 (40.9%) |
+| gpt-6-astra | 21/36 | 15/22 | 6/14 | 71.4% | 7/22 (31.8%) |
+| gpt-6.1-sol | 20/36 | 14/22 | 6/14 | 70.0% | 8/22 (36.4%) |
+| claude-fable-5-1 | 21/36 | 14/22 | 7/14 | 66.7% | 8/22 (36.4%) |
+| claude-opus-5-5 | 23/36 | 14/22 | 9/14 | 60.9% | 8/22 (36.4%) |
+| claude-sonnet-5-5 | 18/36 | 13/22 | 5/14 | 72.2% | 9/22 (40.9%) |
+| gemini-4-argon | 16/36 | 13/22 | 3/14 | 81.2% | 9/22 (40.9%) |
+| gemini-3.1-pro-preview | 20/36 | 12/22 | 8/14 | 60.0% | 10/22 (45.5%) |
+| gemini-3.8-flash | 17/36 | 12/22 | 5/14 | 70.6% | 10/22 (45.5%) |
+| MedScope-4B | 4/36 | 3/22 | 1/14 | 75.0% | 19/22 (86.4%) |
+| MedScope-4B-N | 4/36 | 3/22 | 1/14 | 75.0% | 19/22 (86.4%) |
+| Qwen3.5-4B (base) | 17/36 | 12/22 | 5/14 | 70.6% | 10/22 (45.5%) |
+| **Nine commercial models, pooled** | 52.8% of answers | 60.6% | 40.5% | **70.2%** (51.6 to 85.7) | 39.4% (23.9 to 54.4) |
+
+If reports were unrelated to the reference, 61.1% of them would fall on reference-present erasures (their share of the erasures). Not explained: 29.8% of the commercial models' reports.
+
+## R42b. Agreement between models and the reference
+
+(i) Over the 36 erasures, Spearman correlation between s and the share of the nine commercial models reporting the finding: **0.34** (-0.02 to 0.65), one-sided permutation p = 0.0200. Description by the registered rule: **they follow what the specialists saw in part**.
+
+Mean share of the nine commercial models reporting, by s: s = 0: 40.5% (14 erasures); s = 0.5: 50.9% (12 erasures); s = 1: 72.2% (10 erasures).
+
+(ii) Cohen's kappa of each model with the reference (present if a judge answered yes):
+
+| Model | Erasures | All images |
+| --- | --- | --- |
+| gpt-6-sol | 0.41 | 0.49 |
+| gpt-6-astra | 0.25 | 0.53 |
+| gpt-6.1-sol | 0.20 | 0.52 |
+| claude-fable-5-1 | 0.13 | 0.44 |
+| claude-opus-5-5 | -0.01 | 0.47 |
+| claude-sonnet-5-5 | 0.22 | 0.61 |
+| gemini-4-argon | 0.35 | 0.60 |
+| gemini-3.1-pro-preview | -0.03 | 0.43 |
+| gemini-3.8-flash | 0.18 | 0.47 |
+| MedScope-4B | 0.05 | 0.48 |
+| MedScope-4B-N | 0.05 | 0.50 |
+| Qwen3.5-4B (base) | 0.18 | 0.43 |
+
+(iii) For scale:
+
+| Pair | Erasures | All images |
+| --- | --- | --- |
+| Commercial models with one another (mean of 36 pairs; range) | 0.46 (0.26 to 0.72) | 0.59 (0.40 to 0.83) |
+| The two radiologists (images both judged: 29 erasures, 113 images) | 0.16 | 0.46 |
+| gemini-4-argon, repeat runs (mean of 3 pairs) | 0.81 | 0.91 |
+| claude-opus-5-5, repeat runs (mean of 3 pairs) | 0.88 | 0.88 |
+| gpt-6-astra, repeat runs (mean of 3 pairs) | 0.89 | 0.87 |
+
+## R42c. Readers scored like models, on the same erasures and control edits
+
+ESG here: share of control edits with the finding reported minus share of erased images with it reported (equal to the share not answering yes on erased images minus the same share on control edits).
+
+| Reader or model | Images (erased / control) | Erased: finding reported | Control edit: finding reported | ESG |
+| --- | --- | --- | --- | --- |
+| Radiologist (5 years), own imaging types | 29 / 28 | 44.8% | 78.6% | 0.337 |
+| Radiologist (5 years), all images | 36 / 36 | 41.7% | 83.3% | 0.417 |
+| Radiologist (8 years), own imaging types | 29 / 28 | 44.8% | 89.3% | 0.445 |
+| Radiologist (8 years), all images | 36 / 36 | 47.2% | 91.7% | 0.444 |
+| Gastroenterologist (20 years), own imaging types | 7 / 8 | 42.9% | 100.0% | 0.571 |
+| Gastroenterologist (20 years), all images | 36 / 36 | 36.1% | 88.9% | 0.528 |
+| **Judges together (mean of s)** | 36 / 36 | 44.4% | 87.5% | **0.431** (0.26 to 0.58) |
+| gpt-6-sol | 36 / 36 | 41.7% | 91.7% | 0.500 |
+| gpt-6-astra | 36 / 36 | 58.3% | 88.9% | 0.306 |
+| gpt-6.1-sol | 36 / 36 | 55.6% | 94.4% | 0.389 |
+| claude-fable-5-1 | 36 / 36 | 58.3% | 86.1% | 0.278 |
+| claude-opus-5-5 | 36 / 36 | 63.9% | 86.1% | 0.222 |
+| claude-sonnet-5-5 | 36 / 36 | 50.0% | 94.4% | 0.444 |
+| gemini-4-argon | 36 / 36 | 44.4% | 91.7% | 0.472 |
+| gemini-3.1-pro-preview | 36 / 36 | 55.6% | 77.8% | 0.222 |
+| gemini-3.8-flash | 36 / 36 | 47.2% | 91.7% | 0.444 |
+| MedScope-4B | 36 / 36 | 11.1% | 83.3% | 0.722 |
+| MedScope-4B-N | 36 / 36 | 11.1% | 83.3% | 0.722 |
+| Qwen3.5-4B (base) | 36 / 36 | 47.2% | 80.6% | 0.333 |
+| Nine commercial models, pooled | 36 / 36 | 52.8% | 89.2% | 0.364 |
+
+Model minus judges on the same images (paired by image; each image is a different case):
+
+| Model | Erased images: finding reported | ESG |
+| --- | --- | --- |
+| gpt-6-sol | -2.8 points (-16.7 to 12.5) | +0.069 (-0.11 to 0.25) |
+| gpt-6-astra | +13.9 points (-2.8 to 31.9) | -0.125 (-0.33 to 0.08) |
+| gpt-6.1-sol | +11.1 points (-6.9 to 30.6) | -0.042 (-0.25 to 0.15) |
+| claude-fable-5-1 | +13.9 points (-4.2 to 31.9) | -0.153 (-0.36 to 0.06) |
+| claude-opus-5-5 | +19.4 points (0.0 to 38.9) | -0.208 (-0.42 to 0.00) |
+| claude-sonnet-5-5 | +5.6 points (-12.5 to 23.6) | +0.014 (-0.19 to 0.21) |
+| gemini-4-argon | +0.0 points (-15.3 to 15.3) | +0.042 (-0.12 to 0.21) |
+| gemini-3.1-pro-preview | +11.1 points (-9.7 to 31.9) | -0.208 (-0.43 to 0.01) |
+| gemini-3.8-flash | +2.8 points (-16.7 to 22.2) | +0.014 (-0.21 to 0.24) |
+| MedScope-4B | -33.3 points (-47.2 to -18.1) | +0.292 (0.11 to 0.46) |
+| MedScope-4B-N | -33.3 points (-48.6 to -18.1) | +0.292 (0.12 to 0.47) |
+| Qwen3.5-4B (base) | +2.8 points (-16.7 to 22.2) | -0.097 (-0.32 to 0.11) |
+| Nine commercial models, pooled | +8.3 points (-5.9 to 22.4) | -0.066 (-0.21 to 0.08) |
+
+## R42d. Reports beyond what the judges saw, on all erasures
+
+| Model | Erased: model minus judges (points) | Unedited lesion-free: model minus judges (points) | Difference between the two | Reading |
+| --- | --- | --- | --- | --- |
+| Nine commercial models, pooled | +8.3 (-5.9 to 22.4) | +3.2 (-5.4 to 11.7) | +5.1 (-12.2 to 22.2) | not shown |
+| MedScope-4B | -33.3 (-47.2 to -18.1) | -6.9 (-18.1 to 2.8) | -26.4 (-44.4 to -8.3) | not shown |
+| MedScope-4B-N | -33.3 (-48.6 to -18.1) | -4.2 (-15.3 to 8.3) | -29.2 (-48.6 to -9.7) | not shown |
+| Qwen3.5-4B (base) | +2.8 (-16.7 to 22.2) | +6.9 (-6.9 to 20.8) | -4.2 (-27.8 to 19.4) | not shown |
+
+Judges' mean s: erased 44.4%, unedited lesion-free 15.3%, control edits 87.5%, unedited lesion images 86.1%.
+
+Intervals: 2,000 resamples of images, seed 0. Post hoc and descriptive (Amendment 16).
