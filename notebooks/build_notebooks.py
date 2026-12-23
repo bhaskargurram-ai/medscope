@@ -8126,6 +8126,195 @@ sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md'
     ]
 
 
+def nb66_screen_bases() -> list[dict]:
+    """Notebook 66 (Amendment 18): zero-shot screen of candidate base models on the two outside benchmarks, and a check
+    that Unsloth can load each one for fine-tuning. No training, no API calls."""
+    return [md("""
+# MedScope 66: which base model? A zero-shot screen (Amendment 18)
+
+No training and no API calls. Each candidate base model answers the two benchmarks built by others, without any
+fine-tuning, and the last step checks that Unsloth can load it for training. The rule for choosing the base was
+written in `docs/REVIEW_EXPERIMENTS.md`, Amendment 18, before this notebook ran.
+
+1. **Access.** MedGemma models are gated. **Before you run**, open these three pages while signed in to the account of
+   your `HF_TOKEN` and accept the conditions (one click each):
+   https://huggingface.co/google/medgemma-1.5-4b-it ,
+   https://huggingface.co/google/medgemma-2-E4B-it ,
+   https://huggingface.co/google/medgemma-2-26B-A4B-it
+2. **The runs.** Each candidate answers the 540 MedVIGIL questions and the 1,000 RadImageNet-VQA abnormality
+   questions that notebook 65 built, with the short plain prompt. Every model is first tried on 8 questions; one that
+   cannot be loaded or run is recorded and skipped, and the others go on.
+3. **The table**, saved to Drive and published.
+4. **Unsloth.** Each candidate of up to 10B parameters is loaded with Unsloth and given LoRA adapters, to see which
+   ones can be trained with it.
+
+**Runtime:** an A100 if you can (about 2 hours); an L4 works (about 3 to 4 hours, larger models in 4-bit). Every step
+resumes: after a disconnect, Run all again and nothing finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`.
+""" + SECRETS_NOTE),
+        code(r"""
+# name, short tag, Hugging Face id, billions of parameters
+CANDIDATES = [
+    ('Qwen3.5-4B (current base)', 'base',          'Qwen/Qwen3.5-4B',                 4.7),
+    ('MedGemma 1.5 4B',           'medgemma15',    'google/medgemma-1.5-4b-it',       4.3),
+    ('MedGemma 2 E4B',            'medgemma2e4b',  'google/medgemma-2-E4B-it',        8.0),
+    ('Qwen3.5-9B',                'qwen35_9b',     'Qwen/Qwen3.5-9B',                 9.7),
+    ('Lingshu-7B',                'lingshu7b',     'lingshu-medical-mllm/Lingshu-7B', 8.3),
+    ('MedGemma 2 26B',            'medgemma2_26b', 'google/medgemma-2-26B-A4B-it',    25.8),
+    ('Qwen3.8-27B',               'qwen38_27b',    'Qwen/Qwen3.8-27B',                27.8),
+]
+RUN_AGENT = False        # True: also run the long agent prompt of the paper (about five times slower)
+SKIP_LOCKED = False      # True: go on without the gated models you have not been given access to
+"""),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code("!pip install -q -U huggingface_hub datasets"),
+        code(r"""
+import sys, json, time, shutil, subprocess, torch
+from huggingface_hub import hf_hub_download
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 18' in doc, 'Amendment 18 missing: pull the repository'
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 or L4, then run all again.')
+BIG = GPU_GB >= 38
+OUT = f'{DRIVE}/outside'
+MV_VIEWS, RIN_VIEWS = f'{OUT}/medvigil/views_medvigil.jsonl', f'{OUT}/radimagenet/views_radimagenet.jsonl'
+MV_OVERLAP = f'{OUT}/medvigil/overlap.json'
+missing = [f for f in (MV_VIEWS, RIN_VIEWS) if not os.path.exists(f)]
+assert not missing, f'run notebook 65 first (its steps 1 and 2 build these): {missing}'
+R = lambda run: f'{RESULTS}/{run}'
+
+locked = []
+for name, tag, repo, size in CANDIDATES:
+    try:
+        hf_hub_download(repo, 'config.json')
+    except Exception as e:
+        locked.append((name, repo, type(e).__name__))
+for name, repo, err in locked:
+    print(f'NO ACCESS to {name} ({err}): accept the conditions at https://huggingface.co/{repo}')
+if locked and not SKIP_LOCKED:
+    raise SystemExit('Accept the conditions on the pages above (same account as your HF_TOKEN), then run all again. '
+                     'To go on without these models, set SKIP_LOCKED = True in the first cell.')
+LOCKED = {repo for _, repo, _ in locked}
+sh('cd /content/medscope && python -m pytest -q tests/test_outside_benchmarks.py')
+print('ready;', len(CANDIDATES) - len(LOCKED), 'candidates')
+"""),
+        md("## 2. The runs"),
+        code(r"""
+SETS = [('mv', MV_VIEWS, 'medvigil'), ('rin', RIN_VIEWS, 'radimagenet')]
+PROMPTS = [('_plain', 'plain')] + ([('', 'agent')] if RUN_AGENT else [])
+STATUS_FILE = f'{RESULTS}/screen_status.json'
+STATUS = json.load(open(STATUS_FILE)) if os.path.exists(STATUS_FILE) else {}
+
+def run_name(tag, s, suf):
+    # the current base was already run in notebook 65
+    return f'a9_base_{s}{suf}' if tag == 'base' else f'scr_{tag}_{s}{suf}'
+
+def done(run):
+    return os.path.exists(f'{RESULTS}/{run}/summary.json')
+
+def settings(size):
+    # (quantisation, batch size): 16-bit where it fits with room for the images, 4-bit otherwise
+    if size <= 5:
+        return 'none', (24 if BIG else 8)
+    if size <= 10:
+        return ('none', 8) if BIG else ('4bit', 4)
+    return '4bit', (4 if BIG else 2)
+
+def evaluate(repo, views, out, name, split, prompt, quant, batch, limit=None):
+    cmd = (f'python scripts/evaluate.py --model {repo} --views {views} --out {out} --name {name} --split {split} '
+           f'--prompt {prompt} --quant {quant} --batch-size {batch}' + (f' --limit-cases {limit}' if limit else ''))
+    log = f'{out}.log'
+    with open(log, 'w') as fh:
+        code_ = subprocess.run(cmd, shell=True, cwd='/content/medscope', stdout=fh, stderr=subprocess.STDOUT).returncode
+    return code_, open(log).read()[-1500:]
+
+for name, tag, repo, size in CANDIDATES:
+    if repo in LOCKED:
+        STATUS[tag] = {'name': name, 'state': 'no access'}
+        continue
+    todo = [(s, views, split, suf, prompt) for s, views, split in SETS for suf, prompt in PROMPTS
+            if not done(run_name(tag, s, suf))]
+    if not todo:
+        STATUS.setdefault(tag, {'name': name})['state'] = 'done'
+        print(f'{name}: already done')
+        continue
+    quant, batch = settings(size)
+    t0 = time.time()
+    print(f'--- {name} ({repo}), {"4-bit" if quant == "4bit" else "16-bit"}, batch {batch}')
+    shutil.rmtree(f'/content/smoke_{tag}', ignore_errors=True)
+    code_, tail = evaluate(repo, MV_VIEWS, f'/content/smoke_{tag}', f'smoke-{tag}', 'medvigil', 'plain', quant, batch, limit=8)
+    if code_ != 0 or not os.path.exists(f'/content/smoke_{tag}/summary.json'):
+        STATUS[tag] = {'name': name, 'state': 'failed on the 8-question trial', 'log': tail}
+        print(f'    could not run; skipped. End of its log:\n{tail[-700:]}')
+    else:
+        print(f'    8-question trial passed after {round(time.time() - t0)} s (includes the download)')
+        ok = True
+        for s, views, split, suf, prompt in todo:
+            run = run_name(tag, s, suf)
+            t1 = time.time()
+            code_, tail = evaluate(repo, views, R(run), f'{tag}-{split}{suf}', split, prompt, quant, batch)
+            if code_ != 0 or not done(run):
+                ok = False
+                STATUS[tag] = {'name': name, 'state': f'failed during {run}', 'log': tail}
+                print(f'    {run} failed. End of its log:\n{tail[-700:]}')
+                break
+            print(f'    {run} finished in {round((time.time() - t1) / 60)} min')
+        if ok:
+            STATUS[tag] = {'name': name, 'state': 'done', 'precision': '4-bit' if quant == '4bit' else '16-bit'}
+    json.dump(STATUS, open(STATUS_FILE, 'w'), indent=1)
+    if size > 10:      # free the disk before the next large model
+        shutil.rmtree(os.path.expanduser('~/.cache/huggingface/hub/models--' + repo.replace('/', '--')), ignore_errors=True)
+print(json.dumps({k: v['state'] for k, v in STATUS.items()}, indent=1))
+"""),
+        md("## 3. The table"),
+        code(r"""
+for suf, prompt in PROMPTS:
+    pairs = ' '.join(f'"{name}={R(run_name(tag, "mv", suf))},{R(run_name(tag, "rin", suf))}"' for name, tag, _, _ in CANDIDATES)
+    sh(f'python scripts/outside_benchmarks.py screen --mv-views {MV_VIEWS} --rin-views {RIN_VIEWS} --runs {pairs} '
+       f'--overlap {MV_OVERLAP} --out {RESULTS}/screen_{prompt}.md')
+with open(f'{RESULTS}/screen_status.md', 'w') as fh:
+    fh.write('# Screen: what ran\n\n| Model | State | Precision |\n| --- | --- | --- |\n')
+    for name, tag, repo, size in CANDIDATES:
+        st = STATUS.get(tag, {})
+        fh.write(f"| {name} ({repo}) | {st.get('state', 'not run')} | {st.get('precision', '16-bit' if tag == 'base' else '')} |\n")
+    for tag, st in STATUS.items():
+        if st.get('log'):
+            fh.write(f"\n## {st['name']}: end of the log\n\n```\n{st['log'][-1200:]}\n```\n")
+print(open(f'{RESULTS}/screen_status.md').read()[:1500])
+"""),
+        publish("MedScope report - 66 screen of base models", """
+    ('What ran', read_text(f'{RESULTS}/screen_status.md')),
+    ('Screen, plain prompt', read_text(f'{RESULTS}/screen_plain.md')),
+    ('Screen, agent prompt', read_text(f'{RESULTS}/screen_agent.md') if RUN_AGENT else 'not run (RUN_AGENT = False)'),
+"""),
+        md("## 4. Can Unsloth load each candidate for fine-tuning?\n\nRuns last, after the results are saved, because "
+           "installing Unsloth changes the libraries in this runtime."),
+        code(r"""
+!pip install -q -U unsloth
+rows = ['# Can Unsloth load the model and attach LoRA adapters (vision and language layers)?', '',
+        '| Model | Loads | Trainable parameters (millions) | Of these in the vision layers | Note |', '| --- | --- | --- | --- | --- |']
+for name, tag, repo, size in CANDIDATES:
+    if size > 10 or repo in LOCKED:
+        rows.append(f'| {name} | not tried | | | {"no access" if repo in LOCKED else "over 10B parameters"} |')
+        continue
+    r = subprocess.run([sys.executable, '/content/medscope/scripts/unsloth_probe.py', repo], capture_output=True, text=True)
+    line = [l for l in r.stdout.splitlines() if l.startswith('RESULT ')]
+    res = json.loads(line[-1][7:]) if line else {'ok': False, 'error': (r.stderr or r.stdout)[-300:].replace('\n', ' ')}
+    note = res.get('error') or ('Unsloth ' + str(res.get('unsloth', '')))
+    rows.append(f"| {name} | {'yes' if res.get('ok') else 'no'} | {res.get('trainable_millions', '')} | "
+                f"{res.get('in_vision_millions', '')} | {note.replace('|', '/')} |")
+    print(rows[-1])
+open(f'{RESULTS}/screen_unsloth.md', 'w').write('\n'.join(rows) + '\n')
+"""),
+        md("## Done\n\nThe tables are in `MyDrive/medscope/results/` (screen_*.md). Tell me when it has finished and I "
+           "will read them and propose the base model."),
+        code(DONE_CELL),
+    ]
+
+
 
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
@@ -8229,6 +8418,7 @@ NOTEBOOKS = {
     "63_vcd_readers.ipynb": nb63_vcd_readers,
     "64_pairs_intervals_placements.ipynb": nb64_pairs_intervals_placements,
     "65_outside_benchmarks.ipynb": nb65_outside_benchmarks,
+    "66_screen_bases.ipynb": nb66_screen_bases,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

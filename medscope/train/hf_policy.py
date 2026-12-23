@@ -96,14 +96,26 @@ class HFPolicy:
         template = getattr(self.processor, "chat_template", None) or getattr(self.tokenizer, "chat_template", None) or ""
         self.template_kwargs = {"enable_thinking": False} if "enable_thinking" in str(template) else {}
 
-        model_cls = getattr(transformers, "AutoModelForImageTextToText", None) or transformers.AutoModelForMultimodalLM
+        # newer families (Gemma 4, MedGemma 2) are registered under AutoModelForMultimodalLM only: try both
+        classes = [c for c in (getattr(transformers, "AutoModelForImageTextToText", None),
+                               getattr(transformers, "AutoModelForMultimodalLM", None)) if c is not None]
         kwargs: dict[str, Any] = dict(dtype=self.dtype, device_map="auto")
         if load_in_4bit:
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=self.dtype, bnb_4bit_use_double_quant=True,
                 llm_int8_skip_modules=VISION_MODULES + ["lm_head"])
-        model = model_cls.from_pretrained(model_id, **kwargs)
+        model, refused = None, None
+        for model_cls in classes:
+            try:
+                model = model_cls.from_pretrained(model_id, **kwargs)
+                break
+            except ValueError as e:                    # "Unrecognized configuration class": this loader has no entry
+                if "Unrecognized configuration class" not in str(e):
+                    raise
+                refused = e
+        if model is None:
+            raise refused
 
         if trainable or adapter or new_lora:
             from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training

@@ -8,7 +8,7 @@ import numpy as np
 
 from scripts.outside_benchmarks import (benchmark_letter, ground, is_abnormality_question, letter_of, medvigil_arrays,
                                         medvigil_score, medvigil_views, radimagenet_arrays, radimagenet_score,
-                                        radimagenet_view, reply_of, share, vgr, yes_no, youden)
+                                        radimagenet_view, reply_of, screen, share, vgr, yes_no, youden)
 
 CH = {"A": "Yes, a mass is present", "B": "No", "C": "A cyst is present", "D": "Findings suggest a haematoma", "E": "Cannot be determined from the available information"}
 
@@ -163,3 +163,23 @@ def test_reports_are_written_from_stored_transcripts(tmp_path):
     radimagenet_score(rviews, {"MedScope-4B-N": right, "always no": always_no}, "MedScope-4B-N", tmp_path / "rin.md")
     text = (tmp_path / "rin.md").read_text()
     assert "| MedScope-4B-N | 100.0% (100.0 to 100.0) |" in text and "| always no | 50.0%" in text
+
+
+def test_screen_orders_models_by_separation_and_marks_missing_runs(tmp_path):
+    vs = views_for()
+    mv = tmp_path / "mv.jsonl"
+    mv.write_text("".join(json.dumps(v) + "\n" for v in vs))
+    rv = [radimagenet_view(i, {"question": "Is this image abnormal?", "answer": "yes" if i < 3 else "no", "question_type": "c",
+                               "metadata": {"is_abnormal": i < 3, "modality": "CT", "question_id": i}}, f"/x/{i}.png") for i in range(6)]
+    rin = tmp_path / "rin.jsonl"
+    rin.write_text("".join(json.dumps(v) + "\n" for v in rv))
+    good = (write_run(tmp_path / "g_mv", vs, lambda v: ("answer", v["meta"]["correct_letter"])),
+            write_run(tmp_path / "g_rin", rv, lambda v: ("answer", v["answer"])))
+    weak = (write_run(tmp_path / "w_mv", vs, lambda v: ("answer", v["meta"]["original_letter"])),
+            write_run(tmp_path / "w_rin", rv, lambda v: ("answer", "No")))
+    screen(mv, rin, {"says no": ",".join(weak), "sees it": ",".join(good), "absent": f"{tmp_path}/none,{tmp_path}/none"},
+           None, tmp_path / "s.md")
+    rows = [l for l in (tmp_path / "s.md").read_text().splitlines() if l.startswith("| ") and "Model" not in l and "---" not in l]
+    assert [r.split("|")[1].strip() for r in rows] == ["sees it", "says no", "absent"]
+    assert "+1.000" in rows[0] and "+0.000" in rows[1] and "not run" in rows[2]
+    assert all(r.count("|") == rows[0].count("|") for r in rows)            # every row has every column

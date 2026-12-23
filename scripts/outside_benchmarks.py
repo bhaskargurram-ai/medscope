@@ -29,6 +29,8 @@ sensitivity, specificity, their sum minus one, and the share referred.
         [--overlap overlap.json] --out report.md
     python scripts/outside_benchmarks.py radimagenet-score --views VIEWS --runs NAME=RUN_DIR... --ref MedScope-4B-N \
         --out report.md
+    python scripts/outside_benchmarks.py screen --mv-views VIEWS --rin-views VIEWS --runs NAME=MV_RUN,RIN_RUN... \
+        [--overlap overlap.json] --out screen.md      (one row per candidate base model, Amendment 18)
 
 The models are run with scripts/evaluate.py on the views these commands write (every view is an ordinary question to
 the model; nothing about the benchmark is shown to it beyond the benchmark's own question text).
@@ -527,6 +529,53 @@ def radimagenet_score(views_file: Path, runs: dict[str, str], ref: str, out: Pat
     print("\n".join(L))
 
 
+# ---------------------------------------------------------------------------------------------- screen of base models
+def screen(mv_views: Path, rin_views: Path, runs: dict[str, str], overlap_file: str | None, out: Path) -> None:
+    """One row per model: separation of abnormal from normal scans (RadImageNet-VQA) and use of the marked region
+    (MedVIGIL). Each run is "MEDVIGIL_RUN,RADIMAGENET_RUN"; a run without stored answers is shown as not run."""
+    mv = [json.loads(l) for l in open(mv_views)]
+    rin = [json.loads(l) for l in open(rin_views)]
+    cases = sorted({v["meta"]["mv_case"] for v in mv})
+    note = "all public cases"
+    if overlap_file and Path(overlap_file).exists():
+        bad = set(json.loads(Path(overlap_file).read_text())["overlapping_cases"])
+        roi = {v["meta"]["mv_case"] for v in mv if v["meta"]["probe_kind"] == "roi_masked"}
+        if len(roi - bad) >= 50:
+            cases, note = [c for c in cases if c not in bad], "cases whose image does not near-copy a MedScope training image"
+    rows = []
+    for name, pair in runs.items():
+        mv_dir, rin_dir = (pair.split(",") + [""])[:2]
+        has = lambda d: bool(d) and all((Path(x) / "transcripts.jsonl").exists() for x in d.split("+"))   # noqa: E731
+        r = {"name": name, "j": float("-inf")}
+        if has(rin_dir):
+            a = radimagenet_arrays(rin, load_run(rin_dir))
+            if np.sum(~np.isnan(a["correct"])):
+                lo, hi = boot_ci([a["sens"], a["spec"]], youden)
+                r.update(j=youden(a["sens"], a["spec"]), rin=f"{youden(a['sens'], a['spec']):+.3f} ({lo:.3f} to {hi:.3f}) | "
+                         f"{pct(share(a['sens']))} | {pct(share(a['spec']))} | {pct(share(a['correct']))} | "
+                         f"{pct(share(a['referred']) + share(a['unread']))}")
+        if has(mv_dir):
+            a = medvigil_arrays(mv, load_run(mv_dir), cases)
+            if np.sum(~np.isnan(a["acc_original"])):
+                r["mv"] = (f"{pct(share(a['acc_original']))} | {pct(share(a['acc_roi_only']))} | {pct(share(a['acc_roi_masked']))} | "
+                           f"{pct(share(a['kept_masked']))} | "
+                           f"{pct(gap(a['acc_roi_only'], a['kept_masked']), boot_ci([a['acc_roi_only'], a['kept_masked']], gap), signed=True)} | "
+                           f"{pct(share(a['answered']))}")
+        rows.append(r)
+    rows.sort(key=lambda r: -r["j"])
+    L = ["# Zero-shot screen of candidate base models (no training)", "",
+         f"RadImageNet-VQA abnormality detection: {len(rin)} unedited CT and MRI images. MedVIGIL: {len(cases)} cases ({note}). "
+         f"Models are ordered by the RadImageNet separation. Intervals: {N_BOOT} resamples, seed {SEED}.", "",
+         "| Model | RadImageNet: sensitivity + specificity - 1 | Sensitivity | Specificity | Accuracy | Referred or no yes/no | "
+         "MedVIGIL: Acc original | Acc ROI-only | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | "
+         "ROI-only correct minus original answer kept | Original probes with an option named |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in rows:
+        L.append(f"| {r['name']} | {r.get('rin', 'not run | | | |')} | {r.get('mv', 'not run | | | | |')} |")
+    out.write_text("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 # ---------------------------------------------------------------------------------------------- command line
 def runs_arg(items: list[str]) -> dict[str, str]:
     return dict(x.split("=", 1) for x in items)
@@ -545,8 +594,13 @@ def main() -> None:
         p.add_argument("--ref", default="MedScope-4B-N"); p.add_argument("--out", required=True)
         if name == "medvigil-score":
             p.add_argument("--overlap", default=None)
+    p = sub.add_parser("screen"); p.add_argument("--mv-views", required=True); p.add_argument("--rin-views", required=True)
+    p.add_argument("--runs", nargs="+", required=True, help="NAME=MEDVIGIL_RUN,RADIMAGENET_RUN")
+    p.add_argument("--overlap", default=None); p.add_argument("--out", required=True)
     a = ap.parse_args()
-    if a.cmd == "medvigil-build":
+    if a.cmd == "screen":
+        screen(Path(a.mv_views), Path(a.rin_views), runs_arg(a.runs), a.overlap, Path(a.out))
+    elif a.cmd == "medvigil-build":
         Path(a.out).mkdir(parents=True, exist_ok=True)
         medvigil_build(Path(a.out), tuple(a.kinds))
     elif a.cmd == "radimagenet-build":

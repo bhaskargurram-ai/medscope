@@ -960,3 +960,31 @@ MedVIGIL need credentialed access and are not in the public release.
 result may reflect the format and not evidence use; this is stated with the result. Script:
 `scripts/outside_benchmarks.py`; tests: `tests/test_outside_benchmarks.py`.
 
+## Amendment 18 (23 Dec 2026): zero-shot screen of candidate base models
+
+Written before the screen is run. Why: on the two benchmarks built by others (Amendment 17) the trained models were at
+or below their base, and the base itself separated abnormal from normal CT and MRI scans poorly. Before any new
+training, candidate base models are compared without fine-tuning, so that the base is chosen from measurements.
+
+**Candidates.** Qwen3.5-4B (the current base; its runs from notebook 65 are reused), MedGemma 1.5 4B, MedGemma 2 E4B,
+Qwen3.5-9B, Lingshu-7B, MedGemma 2 26B and Qwen3.8-27B. Models over 10B parameters, and on a 22 GB GPU those over 5B,
+are loaded in 4-bit; the precision of each is reported. A model that cannot be loaded or run is reported as such.
+
+**Data and prompt.** The 540 MedVIGIL questions (options in the per-case order of Amendment 17) and the 1,000
+RadImageNet-VQA abnormality questions, with the short plain prompt (`--prompt plain`), which no candidate was trained
+on. The agent prompt of the paper is optional and secondary. Scoring as in Amendment 17.
+
+**Measures.** RadImageNet: J = sensitivity + specificity - 1, with sensitivity, specificity and accuracy. MedVIGIL
+(cases without training overlap): accuracy on original, ROI-only and ROI-masked probes, "original answer kept", and
+G = Acc(ROI-only) - "original answer kept". Intervals from 2,000 resamples, seed 0.
+
+**Rule for choosing the base.** Among the candidates that Unsloth can load with LoRA adapters (notebook 66, step 4):
+the one with the highest J on RadImageNet. Candidates whose J interval overlaps that of the highest are treated as
+tied; ties are broken first by Acc(ROI-only) on MedVIGIL and then by size (the smaller model). If no candidate has a J
+interval above that of the current base, the base is not changed and the new training keeps Qwen3.5-4B. The screen
+chooses a base only; it is not evidence about any trained model.
+
+**Limits stated now.** The screen measures perception and format-following without fine-tuning, on two benchmarks,
+with one prompt. 4-bit loading can lower a model's score. The two benchmarks are then no longer untouched: any model
+trained after this choice is reported with that said, and a further benchmark built by others is needed for it.
+
