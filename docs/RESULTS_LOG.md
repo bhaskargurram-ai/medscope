@@ -3070,3 +3070,58 @@ Model minus judges on the same images (paired by image; each image is a differen
 Judges' mean s: erased 44.4%, unedited lesion-free 15.3%, control edits 87.5%, unedited lesion images 86.1%.
 
 Intervals: 2,000 resamples of images, seed 0. Post hoc and descriptive (Amendment 16).
+
+## 2026-12-22 — Exploratory re-analysis of the reader rounds by question wording and reference rule (not registered)
+
+Status: exploratory, run after R42 and prompted by its result; no rule was fixed beforehand. Same private files and
+stored replies as R42 (specialist round: 144 pack-4 main-test images, three specialists; trainee round: pack 2, 128
+images, two trainees). Intervals: 4,000 resamples of images, seed 0. "Generic" = the question "Is there an abnormality
+...?"; "named" = a question that names the finding (polyp, mass, lesion, tumour, a named chest finding).
+
+**Composition.** Erased images by imaging type, main test (219) against the 36 read: brain MRI 36 / 8, breast ultrasound
+42 / 7, chest X-ray 41 / 7, colonoscopy 83 / 7, SLAKE 17 / 7. The read set is balanced by type, not proportional.
+Weighting the specialists' answers by the main-test mix: finding reported on 45.7% of erased images (unweighted 44.4%),
+no specialist reporting on 40.0% (unweighted 38.9%). Question wording of erasures: main test 118 named, 71 generic,
+30 open ("what ..."); read set 19 named, 17 generic.
+
+**Specialist round, by wording (finding reported; readers = mean share of judges answering yes).**
+
+| Subset | Images erased / lesion-free / control / lesion | Readers: erased, lesion-free, control, lesion | Commercial pooled: same | MedScope-4B: same | MedScope-4B-N: same |
+| --- | --- | --- | --- | --- | --- |
+| Named | 19 / 25 / 21 / 19 | 28.9%, 20.0%, 90.5%, 86.8% | 40.4%, 19.1%, 91.0%, 91.2% | 0.0%, 12.0%, 90.5%, 89.5% | 5.3%, 16.0%, 85.7%, 89.5% |
+| Generic | 17 / 11 / 15 / 17 | 61.8%, 4.5%, 83.3%, 85.3% | 66.7%, 17.2%, 86.7%, 86.3% | 23.5%, 0.0%, 73.3%, 88.2% | 17.6%, 0.0%, 80.0%, 94.1% |
+
+- Erased minus lesion-free, readers: named +8.9 points (-8.9 to 27.5); generic +57.2 (34.8 to 79.4); generic minus
+  named +48.3 (18.5 to 75.9). Commercial models: named +21.2 (4.1 to 38.6); generic +49.5 (29.8 to 67.7).
+- ESG on these images: named, readers 0.615, commercial 0.507, MedScope-4B 0.905, MedScope-4B-N 0.805; generic, readers
+  0.216, commercial 0.200, MedScope-4B 0.498, MedScope-4B-N 0.624.
+- Commercial minus readers on erased images: named +11.4 points (-3.5 to 26.9); generic +4.9 (-19.9 to 29.4).
+- Named erasures by the judges' answers: none yes 9, split 9, every judge yes 1. Generic: 5, 3, 9. Of the 10 erasures
+  every judge called present (R42), 9 are generic; MedScope-4B reports on 3 of those 9 and 0 of the 1 named.
+- Commercial models on erasures with no judge yes: named 30.9% (13.6 to 49.4; 9 images), generic 57.8% (5 images).
+  On erasures not called present by every judge: all 45.3% (32.9 to 57.7; 26), named 37.0% (24.1 to 51.2; 18);
+  MedScope-4B 1/26 and 0/18.
+- Share of erased images still read as positive after subtracting the rate on lesion-free images and scaling by the rate
+  on lesion images: named, readers 13.0% (-15.6 to 35.5), commercial 29.5% (6.4 to 51.0); generic, readers 71.7%
+  (43.5 to 99.6), commercial 71.4% (45.1 to 96.7).
+- By imaging type, readers on erased / lesion-free: brain MRI 62% / 6%, breast ultrasound 50% / 50%, chest X-ray
+  43% / 7%, colonoscopy 43% / 0%, SLAKE 21% / 14%. Readers reported the finding on 61% of unedited chest X-ray lesion
+  images.
+
+**Trainee round, by wording.** Named (21 erased, 24 lesion-free): readers 59.5% and 35.4%, commercial 58.2% and 20.8%,
+MedScope-4B 19.0% and 4.2%. Generic (11, 8): readers 45.5% and 37.5%, commercial 47.5% and 34.7%, MedScope-4B 18.2% and
+0.0%. The wording effect of the specialist round is not seen with the trainees, who answered yes on 35.9% of lesion-free
+images.
+
+**Whole main test by wording (stored replies; 2,000 resamples of cases).** Named, 118 cases: commercial models report
+the erased finding on 38.1% to 54.2% (pooled 49.0%, 42.7 to 55.1), ESG 0.288 to 0.441, unedited lesion found 76.3% to
+89.0%; MedScope-4B 10.2%, ESG 0.695 (0.610 to 0.771), lesion found 78.8%; MedScope-4B-N 10.2%, 0.678 (0.585 to 0.763),
+81.4%; base 44.1%, 0.246, 69.5%. Generic, 71 cases: commercial 49.3% to 63.4% (pooled 56.2%), ESG 0.282 to 0.437;
+MedScope-4B 12.7%, 0.746; MedScope-4B-N 11.3%, 0.746. Open, 30 cases: commercial 33.3% to 86.7%, MedScope-4B 0.0%.
+Lesion-free claims, named questions (214 images): commercial pooled 21.3%, MedScope-4B 9.8%, MedScope-4B-N 10.3%, base
+20.6%; generic (74): 29.7%, 1.4%, 4.1%, 16.2%.
+
+Reading (exploratory): in the specialist round the agreement of commercial models with the specialists on erased images
+comes mainly from the generic question, for which an abnormality usually remains after the annotated lesion is erased;
+for named findings the specialists' answers on erased images are close to their answers on images that never had a
+lesion. The split has 19 and 17 erasures and was not planned; it needs confirmation.
