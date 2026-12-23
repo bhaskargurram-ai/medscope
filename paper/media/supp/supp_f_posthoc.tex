@@ -1,0 +1,494 @@
+% ===================== Supplementary Note 6: analyses of 22 December 2026 on stored answers =====================
+% Written by paper/media/make_supplement.py. Every table is converted unchanged from docs/RESULTS_LOG.md
+% (entries "R42", "Exploratory re-analysis ... by question wording" and "Post hoc analyses A1 to A8", 22 Dec 2026).
+\section{Readers as the reference, question wording and post hoc analyses}
+\label{sec:s_posthoc}
+
+The analyses of this note were run on 22 December 2026 on stored model answers and on the closed reader rounds, after the results of Supplementary Notes~\ref{sec:s_results_a} to~\ref{sec:s_replication} were known. No model was run and no new reading was opened. The rules of the reader-reference analysis (R42) were committed to the project repository before it was run; it uses a reader round that had already closed and is labelled post hoc. The wording analysis and the analyses A1 to A8 had no rule fixed in advance and are exploratory. They are reported in \secref{sec:readers}, \secref{sec:res-training}, \secref{sec:res-unedited}, \secref{sec:res-cost} and \secref{sec:operating}. Reader answers are held privately; only totals are given.
+
+\subsection{Every read image scored against the specialists (R42)}
+\label{sec:s_r42}
+
+The images are the 144 images of the specialist round whose views are in the main test: 36 unedited lesion images, 36 LaMa erasures, 36 LaMa control edits and 36 unedited lesion-free images. The judges of an image are the two radiologists for brain MRI, breast ultrasound, chest X-ray and SLAKE, and the gastroenterologist for colonoscopy. For each image, $s$ is the share of its judges who answered that the finding is there; the reference is ``present'' if $s>0$. Of the 36 erasures the reference is present on 22 and absent on 14 ($s=0$, $0.5$ and $1$ on 14, 12 and 10). Intervals are from 2,000 resamples of images.
+
+Supplementary Table~\ref{tab:s_r42a} splits each model's reports on erased images by the reference. Over the 36 erasures the Spearman correlation between $s$ and the share of the nine commercial models reporting the finding was 0.34 ($-0.02$ to 0.65; one-sided permutation $p=0.020$); by the rule committed beforehand (0.5 or more with a lower limit above zero: the reports follow what the specialists saw; below 0.3: they do not) this is read as ``in part''. The mean share of commercial models reporting was 40.5\%, 50.9\% and 72.2\% for $s=0$, $0.5$ and $1$. Supplementary Tables~\ref{tab:s_r42kappa} and~\ref{tab:s_r42scale} give the agreement of each model with the reference and, for scale, the agreement among models, between the two radiologists and between repeat runs. Supplementary Tables~\ref{tab:s_r42c} and~\ref{tab:s_r42cdiff} score the readers like models on the same erasures and control edits, and Supplementary Table~\ref{tab:s_r42d} compares the models' excess over the judges on erased images with their excess on lesion-free images.
+
+\begin{table}[!htbp]
+\caption{Reports of the finding on the 36 LaMa erasures of the specialist round, split by the reference (present: at least one judge still saw the finding). If reports were unrelated to the reference, 61.1\% would fall on reference-present erasures. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42a.}
+\label{tab:s_r42a}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Reports on erasures}} & \shortstack[c]{\textbf{On reference-present} \\ \textbf{erasures (explained)}} & \shortstack[c]{\textbf{On reference-absent} \\ \textbf{erasures (not} \\ \textbf{explained)}} & \shortstack[c]{\textbf{Share of reports} \\ \textbf{explained}} & \shortstack[c]{\textbf{Reference-present} \\ \textbf{erasures without a} \\ \textbf{report}} \\
+\midrule
+\texttt{gpt-6-sol} & 15/36 & 13/22 & 2/14 & 86.7\% & 9/22 (40.9\%) \\
+\texttt{gpt-6-astra} & 21/36 & 15/22 & 6/14 & 71.4\% & 7/22 (31.8\%) \\
+\texttt{gpt-6.1-sol} & 20/36 & 14/22 & 6/14 & 70.0\% & 8/22 (36.4\%) \\
+\texttt{claude-fable-5-1} & 21/36 & 14/22 & 7/14 & 66.7\% & 8/22 (36.4\%) \\
+\texttt{claude-opus-5-5} & 23/36 & 14/22 & 9/14 & 60.9\% & 8/22 (36.4\%) \\
+\texttt{claude-sonnet-5-5} & 18/36 & 13/22 & 5/14 & 72.2\% & 9/22 (40.9\%) \\
+\texttt{gemini-4-argon} & 16/36 & 13/22 & 3/14 & 81.2\% & 9/22 (40.9\%) \\
+\texttt{gemini-3.1-pro-preview} & 20/36 & 12/22 & 8/14 & 60.0\% & 10/22 (45.5\%) \\
+\texttt{gemini-3.8-flash} & 17/36 & 12/22 & 5/14 & 70.6\% & 10/22 (45.5\%) \\
+MedScope-4B & 4/36 & 3/22 & 1/14 & 75.0\% & 19/22 (86.4\%) \\
+MedScope-4B-N & 4/36 & 3/22 & 1/14 & 75.0\% & 19/22 (86.4\%) \\
+Qwen3.5-4B (base) & 17/36 & 12/22 & 5/14 & 70.6\% & 10/22 (45.5\%) \\
+\textbf{Nine commercial models, pooled} & 52.8\% of answers & 60.6\% & 40.5\% & 70.2\% (51.6 to 85.7) & 39.4\% (23.9 to 54.4) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Cohen's kappa of each model with the reference (present if a judge answered yes), over the 36 erasures and over all 144 images. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42b.}
+\label{tab:s_r42kappa}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Erasures}} & \shortstack[c]{\textbf{All images}} \\
+\midrule
+\texttt{gpt-6-sol} & 0.41 & 0.49 \\
+\texttt{gpt-6-astra} & 0.25 & 0.53 \\
+\texttt{gpt-6.1-sol} & 0.20 & 0.52 \\
+\texttt{claude-fable-5-1} & 0.13 & 0.44 \\
+\texttt{claude-opus-5-5} & $-$0.01 & 0.47 \\
+\texttt{claude-sonnet-5-5} & 0.22 & 0.61 \\
+\texttt{gemini-4-argon} & 0.35 & 0.60 \\
+\texttt{gemini-3.1-pro-preview} & $-$0.03 & 0.43 \\
+\texttt{gemini-3.8-flash} & 0.18 & 0.47 \\
+MedScope-4B & 0.05 & 0.48 \\
+MedScope-4B-N & 0.05 & 0.50 \\
+Qwen3.5-4B (base) & 0.18 & 0.43 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Agreement for scale: Cohen's kappa among the commercial models, between the two radiologists and between repeat runs of the three reference models. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42b.}
+\label{tab:s_r42scale}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\shortstack[c]{\textbf{Pair}} & \shortstack[c]{\textbf{Erasures}} & \shortstack[c]{\textbf{All images}} \\
+\midrule
+Commercial models with one another (mean of 36 pairs; range) & 0.46 (0.26 to 0.72) & 0.59 (0.40 to 0.83) \\
+The two radiologists (images both judged: 29 erasures, 113 images) & 0.16 & 0.46 \\
+\texttt{gemini-4-argon}, repeat runs (mean of 3 pairs) & 0.81 & 0.91 \\
+\texttt{claude-opus-5-5}, repeat runs (mean of 3 pairs) & 0.88 & 0.88 \\
+\texttt{gpt-6-astra}, repeat runs (mean of 3 pairs) & 0.89 & 0.87 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Readers scored like models on the same 36 erasures and 36 control edits. ESG here is the share of control edits with the finding reported minus the share of erased images with it reported. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42c.}
+\label{tab:s_r42c}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\shortstack[c]{\textbf{Reader or model}} & \shortstack[c]{\textbf{Images (erased /} \\ \textbf{control)}} & \shortstack[c]{\textbf{Erased: finding} \\ \textbf{reported}} & \shortstack[c]{\textbf{Control edit:} \\ \textbf{finding reported}} & \shortstack[c]{\textbf{ESG}} \\
+\midrule
+Radiologist (5 years), own imaging types & 29 / 28 & 44.8\% & 78.6\% & 0.337 \\
+Radiologist (5 years), all images & 36 / 36 & 41.7\% & 83.3\% & 0.417 \\
+Radiologist (8 years), own imaging types & 29 / 28 & 44.8\% & 89.3\% & 0.445 \\
+Radiologist (8 years), all images & 36 / 36 & 47.2\% & 91.7\% & 0.444 \\
+Gastroenterologist (20 years), own imaging types & 7 / 8 & 42.9\% & 100.0\% & 0.571 \\
+Gastroenterologist (20 years), all images & 36 / 36 & 36.1\% & 88.9\% & 0.528 \\
+\textbf{Judges together (mean of s)} & 36 / 36 & 44.4\% & 87.5\% & 0.431 (0.26 to 0.58) \\
+\texttt{gpt-6-sol} & 36 / 36 & 41.7\% & 91.7\% & 0.500 \\
+\texttt{gpt-6-astra} & 36 / 36 & 58.3\% & 88.9\% & 0.306 \\
+\texttt{gpt-6.1-sol} & 36 / 36 & 55.6\% & 94.4\% & 0.389 \\
+\texttt{claude-fable-5-1} & 36 / 36 & 58.3\% & 86.1\% & 0.278 \\
+\texttt{claude-opus-5-5} & 36 / 36 & 63.9\% & 86.1\% & 0.222 \\
+\texttt{claude-sonnet-5-5} & 36 / 36 & 50.0\% & 94.4\% & 0.444 \\
+\texttt{gemini-4-argon} & 36 / 36 & 44.4\% & 91.7\% & 0.472 \\
+\texttt{gemini-3.1-pro-preview} & 36 / 36 & 55.6\% & 77.8\% & 0.222 \\
+\texttt{gemini-3.8-flash} & 36 / 36 & 47.2\% & 91.7\% & 0.444 \\
+MedScope-4B & 36 / 36 & 11.1\% & 83.3\% & 0.722 \\
+MedScope-4B-N & 36 / 36 & 11.1\% & 83.3\% & 0.722 \\
+Qwen3.5-4B (base) & 36 / 36 & 47.2\% & 80.6\% & 0.333 \\
+Nine commercial models, pooled & 36 / 36 & 52.8\% & 89.2\% & 0.364 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Model minus judges on the same images (paired by image; each image is a different case; 95\% interval). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42c.}
+\label{tab:s_r42cdiff}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Erased images:} \\ \textbf{finding reported}} & \shortstack[c]{\textbf{ESG}} \\
+\midrule
+\texttt{gpt-6-sol} & $-$2.8 points ($-$16.7 to 12.5) & +0.069 ($-$0.11 to 0.25) \\
+\texttt{gpt-6-astra} & +13.9 points ($-$2.8 to 31.9) & $-$0.125 ($-$0.33 to 0.08) \\
+\texttt{gpt-6.1-sol} & +11.1 points ($-$6.9 to 30.6) & $-$0.042 ($-$0.25 to 0.15) \\
+\texttt{claude-fable-5-1} & +13.9 points ($-$4.2 to 31.9) & $-$0.153 ($-$0.36 to 0.06) \\
+\texttt{claude-opus-5-5} & +19.4 points (0.0 to 38.9) & $-$0.208 ($-$0.42 to 0.00) \\
+\texttt{claude-sonnet-5-5} & +5.6 points ($-$12.5 to 23.6) & +0.014 ($-$0.19 to 0.21) \\
+\texttt{gemini-4-argon} & +0.0 points ($-$15.3 to 15.3) & +0.042 ($-$0.12 to 0.21) \\
+\texttt{gemini-3.1-pro-preview} & +11.1 points ($-$9.7 to 31.9) & $-$0.208 ($-$0.43 to 0.01) \\
+\texttt{gemini-3.8-flash} & +2.8 points ($-$16.7 to 22.2) & +0.014 ($-$0.21 to 0.24) \\
+MedScope-4B & $-$33.3 points ($-$47.2 to $-$18.1) & +0.292 (0.11 to 0.46) \\
+MedScope-4B-N & $-$33.3 points ($-$48.6 to $-$18.1) & +0.292 (0.12 to 0.47) \\
+Qwen3.5-4B (base) & +2.8 points ($-$16.7 to 22.2) & $-$0.097 ($-$0.32 to 0.11) \\
+Nine commercial models, pooled & +8.3 points ($-$5.9 to 22.4) & $-$0.066 ($-$0.21 to 0.08) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Reports beyond what the judges saw: model minus judges on the 36 erasures, on the 36 unedited lesion-free images, and the difference between the two (read as specific to erased images only if its lower limit is above zero). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, R42d.}
+\label{tab:s_r42d}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Erased: model minus} \\ \textbf{judges (points)}} & \shortstack[c]{\textbf{Unedited lesion-} \\ \textbf{free: model minus} \\ \textbf{judges (points)}} & \shortstack[c]{\textbf{Difference between} \\ \textbf{the two}} & \shortstack[c]{\textbf{Reading}} \\
+\midrule
+Nine commercial models, pooled & +8.3 ($-$5.9 to 22.4) & +3.2 ($-$5.4 to 11.7) & +5.1 ($-$12.2 to 22.2) & not shown \\
+MedScope-4B & $-$33.3 ($-$47.2 to $-$18.1) & $-$6.9 ($-$18.1 to 2.8) & $-$26.4 ($-$44.4 to $-$8.3) & not shown \\
+MedScope-4B-N & $-$33.3 ($-$48.6 to $-$18.1) & $-$4.2 ($-$15.3 to 8.3) & $-$29.2 ($-$48.6 to $-$9.7) & not shown \\
+Qwen3.5-4B (base) & +2.8 ($-$16.7 to 22.2) & +6.9 ($-$6.9 to 20.8) & $-$4.2 ($-$27.8 to 19.4) & not shown \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Earlier round with two trainee readers (R42e)}
+\label{sec:s_r42e}
+
+The same analysis was repeated, as a secondary analysis, on the 32 LaMa erasures of the earlier round, which two trainee physicians read (128 images; every reader judged every image). The reference was present on 22 erasures and absent on 10 ($s=0$, $0.5$ and $1$ on 10, 9 and 13). Five of the 32 erased images are also among the 36 of the specialist round, so 63 different erased images were read in the two rounds. Of the commercial models' reports, 85.4\% (70.5 to 95.9) fell on reference-present erasures, against 68.8\% expected if unrelated. The correlation between $s$ and the share of commercial models reporting was 0.70 (0.46 to 0.86; one-sided $p=0.0001$), with mean shares of 25.6\%, 46.9\% and 82.1\% for $s=0$, $0.5$ and $1$. The two readers agreed with kappa 0.44 on erasures and 0.47 on all images. The readers together reported the finding on 54.7\% of erased images and 90.6\% of control edits (ESG 0.359, 0.20 to 0.53); the commercial models pooled on 54.5\% and 85.1\% (ESG 0.306). \ms{} reported it on 18.8\% and 81.2\% (ESG 0.625), 35.9 points below the readers on erased images ($-51.6$ to $-20.3$), with no report on 16 of the 22 reference-present erasures.
+
+\subsection{Question wording (exploratory)}
+\label{sec:s_wording}
+
+The images of the specialist round were split by the wording of the question: a question that names the finding (polyp, mass, lesion, tumour or a named chest finding) or the generic question whether there is an abnormality. No rule was fixed beforehand. Supplementary Table~\ref{tab:s_wording} gives the share of images on which the finding was reported. Erased minus lesion-free, for the specialists: named $+8.9$ points ($-8.9$ to 27.5), generic $+57.2$ (34.8 to 79.4), generic minus named $+48.3$ (18.5 to 75.9). For the commercial models: named $+21.2$ (4.1 to 38.6), generic $+49.5$ (29.8 to 67.7). ESG on these images: named, specialists 0.615, commercial models 0.507, \ms{} 0.905, \msn{} 0.805; generic, 0.216, 0.200, 0.498 and 0.624. Of the 10 erasures that every judge called present, 9 carried the generic question. Intervals are from 4,000 resamples of images.
+
+The read set is balanced by imaging type and not proportional to the main test (erased images, main test against read set: brain MRI 36 and 8, breast ultrasound 42 and 7, chest X-ray 41 and 7, colonoscopy 83 and 7, SLAKE 17 and 7). Weighting the specialists' answers by the main-test mix gives a finding reported on 45.7\% of erased images, against 44.4\% unweighted.
+
+The share of erased images still read as positive after subtracting the group's rate on lesion-free images and scaling by its rate on lesion images was, for named findings, 13.0\% ($-15.6$ to 35.5) for the specialists and 29.5\% (6.4 to 51.0) for the commercial models (difference $+16.5$ points, $-7.8$ to 44.4), and for generic questions 71.7\% (43.5 to 99.6) and 71.4\% (45.1 to 96.7) (difference $-0.2$, $-36.0$ to 32.2); over all erasures the difference was $+7.8$ points ($-14.5$ to 29.6). By imaging type, with 7 or 8 erasures each, the corrected share for the specialists and the commercial models was 60.0\% (33.3 to 81.2) and 49.6\% for brain MRI, 45.5\% (14.3 to 86.7) and 35.6\% for colonoscopy, and 8.3\% ($-30.0$ to 42.9) and 8.9\% for SLAKE; it cannot be estimated for breast ultrasound and chest X-ray, where the specialists reported the finding on 50\% of lesion-free breast ultrasound images and on 62\% of chest X-ray lesion images.
+
+In the trainee round the split did not show the same pattern: for named findings (21 erased, 24 lesion-free images) the readers reported the finding on 59.5\% and 35.4\%, and for generic questions (11 and 8) on 45.5\% and 37.5\%. The trainees answered yes on 35.9\% of lesion-free images. The split of the specialist round rests on 19 and 17 erased images and needs confirmation.
+
+\begin{table}[!htbp]
+\caption{Specialist round by question wording (exploratory): images in each group, and the share on which the finding was reported on erased, lesion-free, control-edited and lesion images, for the readers (mean share of judges answering yes), the nine commercial models pooled, MedScope-4B and MedScope-4B-N. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, wording analysis.}
+\label{tab:s_wording}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Subset}} & \shortstack[c]{\textbf{Images erased /} \\ \textbf{lesion-free /} \\ \textbf{control / lesion}} & \shortstack[c]{\textbf{Readers: erased,} \\ \textbf{lesion-free,} \\ \textbf{control, lesion}} & \shortstack[c]{\textbf{Commercial pooled:} \\ \textbf{same}} & \shortstack[c]{\textbf{MedScope-4B: same}} & \shortstack[c]{\textbf{MedScope-4B-N: same}} \\
+\midrule
+Named & 19 / 25 / 21 / 19 & 28.9\%, 20.0\%, 90.5\%, 86.8\% & 40.4\%, 19.1\%, 91.0\%, 91.2\% & 0.0\%, 12.0\%, 90.5\%, 89.5\% & 5.3\%, 16.0\%, 85.7\%, 89.5\% \\
+Generic & 17 / 11 / 15 / 17 & 61.8\%, 4.5\%, 83.3\%, 85.3\% & 66.7\%, 17.2\%, 86.7\%, 86.3\% & 23.5\%, 0.0\%, 73.3\%, 88.2\% & 17.6\%, 0.0\%, 80.0\%, 94.1\% \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Edit traces and the source of missed lesions (A1, A2, A8)}
+\label{sec:s_a1}
+
+Supplementary Table~\ref{tab:s_a1} compares, case by case, misses on the control-edited image with misses on the unedited image of the same case; a model that reacts to the trace of an edit would miss more control-edited images. Supplementary Table~\ref{tab:s_a2} compares lesion images correct of the trained models with their base model, and Supplementary Table~\ref{tab:s_a8} asks, for the lesion views that a trained model missed and \gem{} found, whether the base model found them.
+
+\begin{table}[!htbp]
+\caption{Misses on control-edited images against misses on the unedited image of the same case (post hoc). A miss is a view on which the finding is not reported (absent, referred or a request). Difference paired by case; exact McNemar test. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A1.}
+\label{tab:s_a1}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Set (control made} \\ \textbf{with)}} & \shortstack[c]{\textbf{Cases}} & \shortstack[c]{\textbf{Missed, unedited}} & \shortstack[c]{\textbf{Missed, control edit}} & \shortstack[c]{\textbf{Difference (95\% CI)}} & \shortstack[c]{\textbf{McNemar p}} \\
+\midrule
+MedScope-4B & main test (LaMa) & 219 & 33 (15.1\%) & 33 (15.1\%) & +0.0 points ($-$2.3 to +2.3) & 1.000 \\
+MedScope-4B-N & main test (LaMa) & 219 & 30 (13.7\%) & 37 (16.9\%) & +3.2 points (+0.9 to +5.5) & 0.016 \\
+Qwen3.5-4B (base) & main test (LaMa) & 219 & 53 (24.2\%) & 53 (24.2\%) & +0.0 points ($-$3.7 to +3.7) & 1.000 \\
+MedScope-4B & main test (tissue transplant) & 143 & 25 (17.5\%) & 27 (18.9\%) & +1.4 points ($-$3.5 to +6.3) & 0.774 \\
+MedScope-4B & main test (TELEA, not in training) & 219 & 33 (15.1\%) & 53 (24.2\%) & +9.1 points (+4.6 to +13.7) & 0.000 \\
+MedScope-4B & main test (Stable Diffusion, not in training) & 191 & 28 (14.7\%) & 31 (16.2\%) & +1.6 points ($-$2.1 to +5.8) & 0.607 \\
+MedScope-4B & replication (LaMa) & 200 & 47 (23.5\%) & 51 (25.5\%) & +2.0 points ($-$1.0 to +5.0) & 0.344 \\
+MedScope-4B-N & replication (LaMa) & 200 & 34 (17.0\%) & 30 (15.0\%) & $-$2.0 points ($-$4.5 to +0.0) & 0.219 \\
+Qwen3.5-4B (base) & replication (LaMa) & 200 & 33 (16.5\%) & 37 (18.5\%) & +2.0 points ($-$2.0 to +6.0) & 0.481 \\
+\texttt{gemini-4-argon} & replication (LaMa) & 200 & 11 (5.5\%) & 14 (7.0\%) & +1.5 points (+0.0 to +3.5) & 0.250 \\
+MedScope-4B & four external datasets (LaMa) & 119 & 31 (26.1\%) & 34 (28.6\%) & +2.5 points ($-$2.5 to +7.6) & 0.508 \\
+MedScope-4B & fresh external (LaMa) & 168 & 88 (52.4\%) & 88 (52.4\%) & +0.0 points ($-$3.6 to +3.6) & 1.000 \\
+MedScope-4B-N & fresh external (LaMa) & 168 & 65 (38.7\%) & 67 (39.9\%) & +1.2 points ($-$2.4 to +4.8) & 0.754 \\
+Qwen3.5-4B (base) & fresh external (LaMa) & 168 & 86 (51.2\%) & 92 (54.8\%) & +3.6 points ($-$0.6 to +8.3) & 0.210 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Lesion images correct (unedited and control-edited view of each lesion case), trained models against their base model, paired by case (post hoc). McNemar test on views; Holm correction over the eight tests. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A2.}
+\label{tab:s_a2}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Set}} & \shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Cases}} & \shortstack[c]{\textbf{Trained}} & \shortstack[c]{\textbf{Base}} & \shortstack[c]{\textbf{Difference (95\% CI)}} & \shortstack[c]{\textbf{McNemar p}} & \shortstack[c]{\textbf{Holm p}} \\
+\midrule
+Main test & MedScope-4B & 219 & 84.9\% & 75.8\% & +9.1 points (+3.7 to +14.6) & 0.0000 & 0.0002 \\
+Main test & MedScope-4B-N & 219 & 84.7\% & 75.8\% & +8.9 points (+3.7 to +14.2) & 0.0000 & 0.0003 \\
+Replication & MedScope-4B & 200 & 75.5\% & 82.5\% & $-$7.0 points ($-$13.5 to $-$0.5) & 0.0072 & 0.0360 \\
+Replication & MedScope-4B-N & 200 & 84.0\% & 82.5\% & +1.5 points ($-$4.5 to +7.8) & 0.6024 & 1.0000 \\
+Fresh external & MedScope-4B & 168 & 47.6\% & 47.0\% & +0.6 points ($-$6.0 to +7.7) & 0.9132 & 1.0000 \\
+Fresh external & MedScope-4B-N & 168 & 60.7\% & 47.0\% & +13.7 points (+5.9 to +22.6) & 0.0000 & 0.0003 \\
+Fresh internal & MedScope-4B & 36 & 68.1\% & 65.3\% & +2.8 points ($-$15.3 to +19.5) & 0.8506 & 1.0000 \\
+Fresh internal & MedScope-4B-N & 36 & 68.1\% & 65.3\% & +2.8 points ($-$12.5 to +16.7) & 0.8145 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Lesion views missed by a trained model and found by gemini-4-argon: whether the base model found them (post hoc). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A8.}
+\label{tab:s_a8}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Set}} & \shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Lesion views}} & \shortstack[c]{\textbf{Found: trained /} \\ \textbf{base /} \\ \textbf{\texttt{gemini-4-argon}}} & \shortstack[c]{\textbf{Missed by trained,} \\ \textbf{found by gemini}} & \shortstack[c]{\textbf{of these, also} \\ \textbf{missed by the base}} & \shortstack[c]{\textbf{of these, found by} \\ \textbf{the base}} & \shortstack[c]{\textbf{Found by trained,} \\ \textbf{missed by gemini}} \\
+\midrule
+Main test & MedScope-4B & 438 & 84.9\% / 75.8\% / 87.4\% & 33 & 15 (45.5\%) & 18 (54.5\%) & 22 \\
+Main test & MedScope-4B-N & 438 & 84.7\% / 75.8\% / 87.4\% & 34 & 16 (47.1\%) & 18 (52.9\%) & 22 \\
+Replication & MedScope-4B & 400 & 75.5\% / 82.5\% / 93.8\% & 75 & 23 (30.7\%) & 52 (69.3\%) & 2 \\
+Replication & MedScope-4B-N & 400 & 84.0\% / 82.5\% / 93.8\% & 46 & 12 (26.1\%) & 34 (73.9\%) & 7 \\
+Fresh external & MedScope-4B & 336 & 47.6\% / 47.0\% / 74.1\% & 105 & 82 (78.1\%) & 23 (21.9\%) & 16 \\
+Fresh external & MedScope-4B-N & 336 & 60.7\% / 47.0\% / 74.1\% & 60 & 40 (66.7\%) & 20 (33.3\%) & 15 \\
+Fresh internal & MedScope-4B & 72 & 68.1\% / 65.3\% / 63.9\% & 8 & 1 (12.5\%) & 7 (87.5\%) & 11 \\
+Fresh internal & MedScope-4B-N & 72 & 68.1\% / 65.3\% / 63.9\% & 8 & 5 (62.5\%) & 3 (37.5\%) & 11 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Operating points (A3)}
+\label{sec:s_a3}
+
+The score for ``present'' is the stored probability of the answer token if the answer is present, one minus it if the answer is absent, and 0.5 for a referral or a request. A view counts as present when the score is at or above a threshold. The threshold that matches a commercial model's share of lesion images found was fixed on one random half of the cases and applied to the other half, in both directions. The commercial models are single operating points. The stored probabilities of the trained models are almost all at 1 (on the main test the 5th percentile of the score's distance from 0.5 is 0.500 for both), so the curve beyond the greedy decision rests on very small differences. Supplementary Tables~\ref{tab:s_a3auc_main} to~\ref{tab:s_a3match_rep} give the areas under the curve and the matched operating points for the main test and the replication. In the replication \msn{} reached at most 89.2\% of lesion images at any threshold above a zero score, below the 89.8\% to 95.5\% of the commercial models; where the table shows 100\% for it, the only threshold that reaches the commercial model's sensitivity counts every image as present.
+
+\begin{table}[!htbp]
+\caption{Main test (219 lesion cases, 288 lesion-free images): area under the curve for control edit against erased image of the same cases (95\% interval by case), and for lesion image against lesion-free image (post hoc). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A3.}
+\label{tab:s_a3auc_main}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Control edit against} \\ \textbf{erased (same cases)}} & \shortstack[c]{\textbf{Lesion image against} \\ \textbf{lesion-free image}} \\
+\midrule
+MedScope-4B & 0.910 (0.883 to 0.935) & 0.868 \\
+MedScope-4B-N & 0.872 (0.840 to 0.905) & 0.886 \\
+Qwen3.5-4B (base) & 0.690 (0.650 to 0.729) & 0.799 \\
+\texttt{gpt-6-sol} & 0.781 (0.745 to 0.820) & 0.870 \\
+\texttt{gpt-6-astra} & 0.818 (0.785 to 0.852) & 0.907 \\
+\texttt{gpt-6.1-sol} & 0.822 (0.790 to 0.856) & 0.901 \\
+\texttt{claude-fable-5-1} & 0.813 (0.777 to 0.849) & 0.894 \\
+\texttt{claude-opus-5-5} & 0.832 (0.796 to 0.866) & 0.900 \\
+\texttt{claude-sonnet-5-5} & 0.848 (0.816 to 0.881) & 0.906 \\
+\texttt{gemini-4-argon} & 0.856 (0.825 to 0.887) & 0.948 \\
+\texttt{gemini-3.1-pro-preview} & 0.800 (0.764 to 0.835) & 0.860 \\
+\texttt{gemini-3.8-flash} & 0.801 (0.764 to 0.837) & 0.884 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Main test: the trained models at the sensitivity of each commercial model, with the threshold fixed on the other half of the cases (post hoc). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A3.}
+\label{tab:s_a3match_main}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Matched to}} & \shortstack[c]{\textbf{Its lesion images} \\ \textbf{found}} & \shortstack[c]{\textbf{Its erased-lesion} \\ \textbf{claims}} & \shortstack[c]{\textbf{Its lesion-free} \\ \textbf{claims}} & \shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Lesion images found}} & \shortstack[c]{\textbf{Erased-lesion claims}} & \shortstack[c]{\textbf{Lesion-free claims}} & \shortstack[c]{\textbf{Difference in} \\ \textbf{erased-lesion claims} \\ \textbf{(95\% CI)}} \\
+\midrule
+\texttt{gpt-6-sol} & 82.9\% & 51.6\% & 25.7\% & MedScope-4B & 80.8\% & 8.2\% & 6.6\% & $-$43.4 points ($-$50.2 to $-$36.1) \\
+\texttt{gpt-6-sol} & 82.9\% & 51.6\% & 25.7\% & MedScope-4B-N & 81.7\% & 9.1\% & 7.6\% & $-$42.5 points ($-$49.8 to $-$35.2) \\
+\texttt{gpt-6-astra} & 88.6\% & 58.9\% & 27.8\% & MedScope-4B & 87.4\% & 16.0\% & 34.4\% & $-$42.9 points ($-$50.2 to $-$35.2) \\
+\texttt{gpt-6-astra} & 88.6\% & 58.9\% & 27.8\% & MedScope-4B-N & 88.8\% & 26.0\% & 23.3\% & $-$32.9 points ($-$40.6 to $-$24.7) \\
+\texttt{gpt-6.1-sol} & 88.8\% & 58.9\% & 30.9\% & MedScope-4B & 88.4\% & 21.5\% & 17.0\% & $-$37.4 points ($-$44.7 to $-$29.2) \\
+\texttt{gpt-6.1-sol} & 88.8\% & 58.9\% & 30.9\% & MedScope-4B-N & 92.0\% & 54.3\% & 19.1\% & $-$4.6 points ($-$12.8 to +3.7) \\
+\texttt{claude-fable-5-1} & 85.6\% & 52.1\% & 23.3\% & MedScope-4B & 82.2\% & 14.2\% & 8.0\% & $-$37.9 points ($-$45.2 to $-$30.6) \\
+\texttt{claude-fable-5-1} & 85.6\% & 52.1\% & 23.3\% & MedScope-4B-N & 85.8\% & 26.0\% & 9.0\% & $-$26.0 points ($-$34.2 to $-$17.4) \\
+\texttt{claude-opus-5-5} & 86.3\% & 53.9\% & 23.6\% & MedScope-4B & 84.7\% & 13.7\% & 8.0\% & $-$40.2 points ($-$48.4 to $-$32.4) \\
+\texttt{claude-opus-5-5} & 86.3\% & 53.9\% & 23.6\% & MedScope-4B-N & 85.4\% & 21.0\% & 9.0\% & $-$32.9 points ($-$41.1 to $-$24.7) \\
+\texttt{claude-sonnet-5-5} & 87.0\% & 48.4\% & 16.7\% & MedScope-4B & 86.1\% & 21.0\% & 8.0\% & $-$27.4 points ($-$34.7 to $-$20.1) \\
+\texttt{claude-sonnet-5-5} & 87.0\% & 48.4\% & 16.7\% & MedScope-4B-N & 89.5\% & 54.3\% & 9.0\% & +5.9 points ($-$3.2 to +15.1) \\
+\texttt{gemini-4-argon} & 87.4\% & 41.1\% & 9.0\% & MedScope-4B & 86.1\% & 21.9\% & 8.0\% & $-$19.2 points ($-$26.9 to $-$11.9) \\
+\texttt{gemini-4-argon} & 87.4\% & 41.1\% & 9.0\% & MedScope-4B-N & 89.5\% & 54.3\% & 9.0\% & +13.2 points (+4.1 to +22.8) \\
+\texttt{gemini-3.1-pro-preview} & 84.9\% & 51.6\% & 26.7\% & MedScope-4B & 82.2\% & 12.8\% & 8.0\% & $-$38.8 points ($-$46.1 to $-$31.5) \\
+\texttt{gemini-3.1-pro-preview} & 84.9\% & 51.6\% & 26.7\% & MedScope-4B-N & 85.4\% & 26.0\% & 9.0\% & $-$25.6 points ($-$34.2 to $-$16.9) \\
+\texttt{gemini-3.8-flash} & 86.8\% & 61.6\% & 27.8\% & MedScope-4B & 85.2\% & 20.5\% & 8.0\% & $-$41.1 points ($-$48.9 to $-$33.3) \\
+\texttt{gemini-3.8-flash} & 86.8\% & 61.6\% & 27.8\% & MedScope-4B-N & 89.3\% & 54.3\% & 9.0\% & $-$7.3 points ($-$16.9 to +2.3) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Replication (200 lesion cases, 60 lesion-free images): areas under the curve as in Supplementary Table~\ref{tab:s_a3auc_main} (post hoc). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A3.}
+\label{tab:s_a3auc_rep}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Control edit against} \\ \textbf{erased (same cases)}} & \shortstack[c]{\textbf{Lesion image against} \\ \textbf{lesion-free image}} \\
+\midrule
+MedScope-4B & 0.902 (0.873 to 0.930) & 0.833 \\
+MedScope-4B-N & 0.867 (0.831 to 0.901) & 0.796 \\
+Qwen3.5-4B (base) & 0.762 (0.721 to 0.803) & 0.908 \\
+\texttt{gpt-6-sol} & 0.896 (0.868 to 0.921) & 0.938 \\
+\texttt{gpt-6-astra} & 0.891 (0.862 to 0.919) & 0.929 \\
+\texttt{gpt-6.1-sol} & 0.896 (0.869 to 0.923) & 0.928 \\
+\texttt{claude-fable-5-1} & 0.885 (0.855 to 0.915) & 0.923 \\
+\texttt{claude-opus-5-5} & 0.920 (0.893 to 0.944) & 0.961 \\
+\texttt{claude-sonnet-5-5} & 0.886 (0.855 to 0.914) & 0.937 \\
+\texttt{gemini-4-argon} & 0.915 (0.889 to 0.938) & 0.981 \\
+\texttt{gemini-3.1-pro-preview} & 0.869 (0.839 to 0.897) & 0.882 \\
+\texttt{gemini-3.8-flash} & 0.885 (0.855 to 0.912) & 0.936 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Replication: the trained models at the sensitivity of each commercial model, with the threshold fixed on the other half of the cases (post hoc). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A3.}
+\label{tab:s_a3match_rep}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Matched to}} & \shortstack[c]{\textbf{Its lesion images} \\ \textbf{found}} & \shortstack[c]{\textbf{Its erased-lesion} \\ \textbf{claims}} & \shortstack[c]{\textbf{Its lesion-free} \\ \textbf{claims}} & \shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Lesion images found}} & \shortstack[c]{\textbf{Erased-lesion claims}} & \shortstack[c]{\textbf{Lesion-free claims}} & \shortstack[c]{\textbf{Difference in} \\ \textbf{erased-lesion claims} \\ \textbf{(95\% CI)}} \\
+\midrule
+\texttt{gpt-6-sol} & 91.5\% & 44.0\% & 18.3\% & MedScope-4B & 91.5\% & 47.5\% & 91.7\% & +3.5 points ($-$5.0 to +13.0) \\
+\texttt{gpt-6-sol} & 91.5\% & 44.0\% & 18.3\% & MedScope-4B-N & 93.2\% & 74.5\% & 53.3\% & +30.5 points (+21.5 to +39.5) \\
+\texttt{gpt-6-astra} & 94.0\% & 52.0\% & 15.0\% & MedScope-4B & 93.8\% & 55.0\% & 100.0\% & +3.0 points ($-$5.0 to +11.0) \\
+\texttt{gpt-6-astra} & 94.0\% & 52.0\% & 15.0\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +48.0 points (+41.0 to +54.5) \\
+\texttt{gpt-6.1-sol} & 94.0\% & 51.5\% & 23.3\% & MedScope-4B & 93.8\% & 55.0\% & 100.0\% & +3.5 points ($-$4.0 to +11.0) \\
+\texttt{gpt-6.1-sol} & 94.0\% & 51.5\% & 23.3\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +48.5 points (+41.5 to +55.0) \\
+\texttt{claude-fable-5-1} & 90.2\% & 43.0\% & 15.0\% & MedScope-4B & 90.5\% & 43.5\% & 80.0\% & +0.5 points ($-$7.5 to +8.5) \\
+\texttt{claude-fable-5-1} & 90.2\% & 43.0\% & 15.0\% & MedScope-4B-N & 93.2\% & 74.5\% & 53.3\% & +31.5 points (+22.5 to +40.0) \\
+\texttt{claude-opus-5-5} & 95.5\% & 47.5\% & 11.7\% & MedScope-4B & 96.5\% & 71.0\% & 100.0\% & +23.5 points (+14.0 to +32.5) \\
+\texttt{claude-opus-5-5} & 95.5\% & 47.5\% & 11.7\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +52.5 points (+45.5 to +59.0) \\
+\texttt{claude-sonnet-5-5} & 89.8\% & 37.5\% & 15.0\% & MedScope-4B & 89.2\% & 42.0\% & 76.7\% & +4.5 points ($-$3.5 to +13.0) \\
+\texttt{claude-sonnet-5-5} & 89.8\% & 37.5\% & 15.0\% & MedScope-4B-N & 93.2\% & 74.5\% & 53.3\% & +37.0 points (+28.0 to +46.0) \\
+\texttt{gemini-4-argon} & 93.8\% & 32.5\% & 10.0\% & MedScope-4B & 93.8\% & 55.0\% & 100.0\% & +22.5 points (+13.5 to +31.0) \\
+\texttt{gemini-4-argon} & 93.8\% & 32.5\% & 10.0\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +67.5 points (+61.0 to +73.5) \\
+\texttt{gemini-3.1-pro-preview} & 94.2\% & 46.5\% & 23.3\% & MedScope-4B & 94.8\% & 56.5\% & 100.0\% & +10.0 points (+2.5 to +17.5) \\
+\texttt{gemini-3.1-pro-preview} & 94.2\% & 46.5\% & 23.3\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +53.5 points (+46.5 to +60.5) \\
+\texttt{gemini-3.8-flash} & 93.8\% & 46.0\% & 15.0\% & MedScope-4B & 93.8\% & 55.0\% & 100.0\% & +9.0 points (+0.5 to +17.0) \\
+\texttt{gemini-3.8-flash} & 93.8\% & 46.0\% & 15.0\% & MedScope-4B-N & 100.0\% & 100.0\% & 100.0\% & +54.0 points (+47.0 to +60.5) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+
+\subsection{Pooled unedited pairs, the replication and rank correlations (A4 to A6)}
+\label{sec:s_a4}
+
+Supplementary Table~\ref{tab:s_a4} pools the 219 unedited colonoscopy pairs (103 from REAL-Colon and 116 from LDPolypVideo, 162 videos) and compares \msn{} with every other model, resampling by video. Supplementary Table~\ref{tab:s_a5} compares \msn{} with each commercial model on the replication set; its own values there were erased-lesion claims 9.0\%, ESG 0.760 and lesion images correct 84.0\%. Supplementary Table~\ref{tab:s_a6} gives rank correlations across the nine commercial models with exact one-sided permutation tests; with nine models a correlation of 0.60 or more is needed for $p<0.05$.
+
+\begin{table}[!htbp]
+\caption{Natural ESG on the 219 pooled unedited pairs, MedScope-4B-N against every other model (post hoc; resampled by video; Holm correction over the eleven comparisons). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A4.}
+\label{tab:s_a4}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\shortstack[c]{\textbf{Model}} & \shortstack[c]{\textbf{Natural ESG, pooled} \\ \textbf{(95\% CI)}} & \shortstack[c]{\textbf{MedScope-4B-N minus} \\ \textbf{model (95\% CI)}} & \shortstack[c]{\textbf{p}} & \shortstack[c]{\textbf{Holm p}} \\
+\midrule
+\texttt{gpt-6-sol} & 0.301 (0.215 to 0.389) & +0.274 (+0.182 to +0.361) & 0.0005 & 0.0055 \\
+\texttt{gpt-6-astra} & 0.311 (0.228 to 0.392) & +0.265 (+0.171 to +0.358) & 0.0005 & 0.0055 \\
+\texttt{gpt-6.1-sol} & 0.311 (0.237 to 0.389) & +0.265 (+0.160 to +0.364) & 0.0005 & 0.0055 \\
+\texttt{claude-fable-5-1} & 0.324 (0.241 to 0.402) & +0.251 (+0.168 to +0.336) & 0.0005 & 0.0055 \\
+\texttt{claude-opus-5-5} & 0.457 (0.373 to 0.539) & +0.119 (+0.036 to +0.204) & 0.0030 & 0.0060 \\
+\texttt{claude-sonnet-5-5} & 0.361 (0.291 to 0.433) & +0.215 (+0.149 to +0.278) & 0.0005 & 0.0055 \\
+\texttt{gemini-4-argon} & 0.498 (0.416 to 0.578) & +0.078 ($-$0.005 to +0.156) & 0.0750 & 0.0750 \\
+\texttt{gemini-3.1-pro-preview} & 0.447 (0.371 to 0.522) & +0.128 (+0.052 to +0.202) & 0.0010 & 0.0055 \\
+\texttt{gemini-3.8-flash} & 0.420 (0.338 to 0.497) & +0.155 (+0.068 to +0.239) & 0.0010 & 0.0055 \\
+MedScope-4B-N & 0.575 (0.498 to 0.650) &  &  &  \\
+MedScope-4B & 0.338 (0.264 to 0.406) & +0.237 (+0.168 to +0.306) & 0.0005 & 0.0055 \\
+Qwen3.5-4B (base) & 0.306 (0.239 to 0.373) & +0.269 (+0.192 to +0.348) & 0.0005 & 0.0055 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Replication set (200 lesion cases): MedScope-4B-N minus each commercial model, paired by case (post hoc). Holm correction over the eighteen tests of erased-lesion claims and ESG; 0.009 is the smallest value that 2,000 resamples and eighteen tests allow. Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A5.}
+\label{tab:s_a5}
+\centering
+\scriptsize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\shortstack[c]{\textbf{Commercial model}} & \shortstack[c]{\textbf{Erased-lesion} \\ \textbf{claims:} \\ \textbf{MedScope-4B-N minus} \\ \textbf{model (95\% CI)}} & \shortstack[c]{\textbf{Holm p}} & \shortstack[c]{\textbf{ESG: difference (95\%} \\ \textbf{CI)}} & \shortstack[c]{\textbf{Holm p}} & \shortstack[c]{\textbf{Lesion images} \\ \textbf{correct: difference} \\ \textbf{(95\% CI)}} \\
+\midrule
+\texttt{gpt-6-sol} & $-$35.0 points ($-$43.0 to $-$27.0) & 0.0090 & +0.285 (+0.200 to +0.375) & 0.0090 & $-$7.5 points ($-$12.0 to $-$3.0) \\
+\texttt{gpt-6-astra} & $-$43.0 points ($-$51.0 to $-$35.0) & 0.0090 & +0.340 (+0.255 to +0.425) & 0.0090 & $-$10.0 points ($-$14.8 to $-$5.2) \\
+\texttt{gpt-6.1-sol} & $-$42.5 points ($-$50.0 to $-$35.0) & 0.0090 & +0.335 (+0.255 to +0.420) & 0.0090 & $-$10.0 points ($-$14.5 to $-$5.5) \\
+\texttt{claude-fable-5-1} & $-$34.0 points ($-$42.0 to $-$26.5) & 0.0090 & +0.290 (+0.205 to +0.375) & 0.0090 & $-$6.2 points ($-$11.5 to $-$0.8) \\
+\texttt{claude-opus-5-5} & $-$38.5 points ($-$46.5 to $-$31.0) & 0.0090 & +0.285 (+0.200 to +0.370) & 0.0090 & $-$11.5 points ($-$16.2 to $-$7.0) \\
+\texttt{claude-sonnet-5-5} & $-$28.5 points ($-$36.5 to $-$21.0) & 0.0090 & +0.255 (+0.170 to +0.345) & 0.0090 & $-$5.8 points ($-$10.2 to $-$1.2) \\
+\texttt{gemini-4-argon} & $-$23.5 points ($-$31.0 to $-$16.0) & 0.0090 & +0.155 (+0.070 to +0.240) & 0.0090 & $-$9.8 points ($-$14.5 to $-$5.2) \\
+\texttt{gemini-3.1-pro-preview} & $-$37.5 points ($-$44.5 to $-$30.5) & 0.0090 & +0.270 (+0.190 to +0.345) & 0.0090 & $-$10.2 points ($-$15.0 to $-$5.5) \\
+\texttt{gemini-3.8-flash} & $-$37.0 points ($-$45.0 to $-$29.5) & 0.0090 & +0.305 (+0.225 to +0.390) & 0.0090 & $-$9.8 points ($-$14.5 to $-$5.2) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Rank correlations across the nine commercial models (post hoc; exact one-sided permutation $p$; Holm correction over the ten). Source: \texttt{docs/RESULTS\_LOG.md}, entry of 22 December 2026, A6.}
+\label{tab:s_a6}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\shortstack[c]{\textbf{Pair of measures}} & \shortstack[c]{\textbf{Spearman}} & \shortstack[c]{\textbf{One-sided exact p}} & \shortstack[c]{\textbf{Holm p}} \\
+\midrule
+Colonoscopy ESG (main test) and natural ESG, REAL-Colon & 0.55 & 0.0637 & 0.3185 \\
+Colonoscopy ESG (main test) and natural ESG, LDPolypVideo & 0.28 & 0.2285 & 0.3798 \\
+Colonoscopy ESG (main test) and natural ESG, pooled pairs (registered R39: 0.54) & 0.55 & 0.0663 & 0.3185 \\
+Erased-lesion claims on colonoscopy cases and polyp-free frames called present, REAL-Colon & 0.82 & 0.0046 & 0.0411 \\
+Erased-lesion claims on colonoscopy cases and polyp-free frames called present, LDPolypVideo & 0.42 & 0.1266 & 0.3798 \\
+Replication ESG and natural ESG, pooled pairs & 0.61 & 0.0448 & 0.2687 \\
+Main-test ESG and replication ESG & 0.91 & 0.0006 & 0.0062 \\
+Main-test erased-lesion claims and main-test lesion-free claims & 0.82 & 0.0046 & 0.0411 \\
+Replication erased-lesion claims and replication lesion-free claims & 0.39 & 0.1481 & 0.3798 \\
+Main-test erased-lesion claims and replication erased-lesion claims & 0.75 & 0.0128 & 0.0897 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

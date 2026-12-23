@@ -17,6 +17,16 @@ A small open multimodal medical agent that reports what the image actually shows
 Models are released for non-commercial research under CC BY-NC-SA 4.0 (some training datasets carry non-commercial
 share-alike terms).
 
+**Records and manuscript:**
+
+| | |
+| --- | --- |
+| `docs/RESULTS_LOG.md` | Every result, in the order it was obtained; each number in the manuscript is traced to it |
+| `docs/REVIEW_EXPERIMENTS.md` | The dated analysis plan and its amendments, written before the runs they describe |
+| `paper/media/` | Manuscript and supplement sources (`medscope_media.tex`, `supplementary.tex`; the supplement is built by `make_supplement.py`) |
+| `scripts/posthoc_analyses.py`, `scripts/reader_reference.py` | Analyses of 22 December 2026 on stored answers and the closed reader rounds |
+| `scripts/outside_benchmarks.py`, `notebooks/65_outside_benchmarks.ipynb` | The models on two benchmarks built by others (MedVIGIL, RadImageNet-VQA) |
+
 ## What's in this repo
 
 | Path | What it does |

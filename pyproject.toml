@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medscope"
-version = "0.1.0"
+version = "1.0.0"
 description = "Evidence-verified, cost-aware multimodal medical agent and counterfactual benchmark"
 readme = "README.md"
 requires-python = ">=3.10"

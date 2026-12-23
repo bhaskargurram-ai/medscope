@@ -2,6 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software or MedScope-Bench, please cite the article below."
 title: "MedScope: matched erasure benchmark and models for medical vision-language models"
 type: software
+version: 1.0.0
+date-released: "2026-12-22"
 authors:
   - family-names: Gurram
     given-names: Bhaskar

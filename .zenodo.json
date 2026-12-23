@@ -1,14 +1,34 @@
 {
-  "title": "MedScope: matched erasure benchmark and models for medical vision-language models (code and analysis plan)",
+  "title": "MedScope: matched erasure benchmark and models for medical vision-language models (code, analysis record and manuscript sources)",
   "upload_type": "software",
-  "description": "Code, dated analysis plan (docs/) and manuscript sources for 'Medical vision-language models keep reporting lesions that have been erased from the image'. Images are not included: every test set is rebuilt from its public source with the scripts here. Research use only; not a medical device.",
+  "description": "Code, the dated analysis plan and results log (docs/), notebooks and manuscript sources for the MedScope study of whether medical vision-language models keep reporting findings that have been erased from the image. Includes the scripts that rebuild every test set from its public source, the evaluation and training code, the post hoc analyses of 22 December 2026 (scripts/posthoc_analyses.py, scripts/reader_reference.py), the planned evaluation on benchmarks built by others (scripts/outside_benchmarks.py, notebook 65) and the manuscript and supplement sources (paper/media). Images and reader answers are not included: images are rebuilt from their public sources, and reader answers are held privately. Research use only; not a medical device.",
   "creators": [
-    {"name": "Gurram, Bhaskar", "affiliation": "Independent Researcher, United States"}
+    {
+      "name": "Gurram, Bhaskar",
+      "affiliation": "Independent Researcher, United States"
+    }
   ],
   "license": "Apache-2.0",
-  "keywords": ["medical imaging", "vision-language models", "evaluation", "counterfactual", "benchmark"],
+  "keywords": [
+    "medical imaging",
+    "vision-language models",
+    "evaluation",
+    "counterfactual",
+    "benchmark",
+    "reader study",
+    "hallucination"
+  ],
   "related_identifiers": [
-    {"identifier": "arXiv:2611.13006", "relation": "isSupplementTo", "scheme": "arxiv"},
-    {"identifier": "https://github.com/bhaskargurram-ai/medscope", "relation": "isSupplementTo", "scheme": "url"}
-  ]
+    {
+      "identifier": "arXiv:2611.13006",
+      "relation": "isSupplementTo",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "https://github.com/bhaskargurram-ai/medscope",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "version": "1.0.0"
 }

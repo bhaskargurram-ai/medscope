@@ -1,0 +1,282 @@
+% ===================== Supplementary Note: repeat runs, replication, closed reader round =====================
+% Every number is copied from docs/RESULTS_LOG.md, section "2026-12-08 - R34 repeat runs, R35 confirmatory
+% replication, R36 reader round closed" and its "R36 per model" table. Protocol: docs/REVIEW_EXPERIMENTS.md Amendment 12.
+\section{Repeat runs, pre-registered replication, the closed reader round and visual contrastive decoding}\label{sec:s_replication}
+
+The three analyses below were registered by a dated commit to the project repository on 8 December 2026, before any image of the replication sources was downloaded and before any new model run (\secref{sec:replication}). One run (\texttt{gemini-3.1-pro-preview} on the replication set) was repeated before any result was read: an updated software library had sent its requests to an interface version that does not serve the model, so every answer was an error; in the repeated run no answer was malformed. No hypothesis, threshold or model list changed.
+% src: Amendment 12 and its run note; R34-R36 run note (0.0% malformed answers in the redone run)
+
+\subsection{Repeat runs of the reference models}
+
+\begin{table}[!htbp]
+\caption{Main test (507 cases, 1{,}115 views): erased-lesion claims and ESG of three runs of each reference model, with the same prompt, images, settings and scoring. \ms{} (one run of the fixed model): erased-lesion claims 9.6\%, ESG 0.758. \ms{} minus each of the nine runs: erased-lesion claims $-30.6$ to $-49.8$ percentage points, ESG $+0.288$ to $+0.452$; all 18 paired differences $p < 0.001$ (pre-registered level $0.05/18 = 0.0028$). ESG, evidence sensitivity gap.}
+\label{tab:s_repeat}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Run 1 & Run 2 & Run 3 & Range of claims (percentage points) \\
+\midrule
+\gem & 41.1\% / 0.470 & 41.6\% / 0.461 & 40.2\% / 0.470 & 1.4 \\
+\opus & 53.9\% / 0.329 & 52.1\% / 0.347 & 53.4\% / 0.342 & 1.8 \\
+\gpt & 58.9\% / 0.306 & 59.4\% / 0.324 & 58.9\% / 0.338 & 0.5 \\
+\bottomrule
+\end{tabular}
+\\[3pt]{\footnotesize Entries: erased-lesion claims / ESG.}
+\end{table}
+% src: R34 table (proportions printed as percentages) and the line below it (-0.306 to -0.498; +0.288 to +0.452; 18 of 18)
+
+\subsection{Replication on five new sources}
+
+The replication set holds 260 cases: 200 lesion images (BKAI-IGH NeoPolyp 57, BRISC 2025 49, BUID 34, ISIC 2018 13 and UDIAT Dataset B 47) and 60 lesion-free images (BRISC and ISIC have none), with 860 views built as for the main test. Main-text Table~\ref{M:tab:main} gives every model; Supplementary Table~\ref{tab:s_r35source} gives the erased images by source. After the control edit, with the lesion intact, \ms{} denied or referred on 19.5\% \ci{14.4}{25.2} of images (commercial models 4.0\% to 12.0\%), and it asked for a better image on 95.0\% of degraded copies. On erased images, eight of the nine commercial models referred or asked for a better image on 0\% to 1.5\%; \texttt{gpt-6-sol} referred on 39 of 200 (19.5\%).
+% src: R35 (260 cases; per-source counts; 860 views; descriptive lines: 0.195 [0.144, 0.252], 0.040-0.120, 0.950; answers by type 0-1.5%, 39/200 = 19.5%); Amendment 12 (BRISC and ISIC have no lesion-free images)
+
+\begin{table}[!htbp]
+\caption{Replication set, erased images on which the finding was reported, by source. Commercial models: range over the nine models.}
+\label{tab:s_r35source}
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+Source & Imaging type & Erased images & \ms & \base{} (base model) & Commercial models \\
+\midrule
+BKAI-IGH NeoPolyp & Colonoscopy & 57 & 0 & 4 & 5 to 18 \\
+BRISC 2025 & Brain MRI & 49 & 6 & 22 & 11 to 32 \\
+BUID & Breast ultrasound & 34 & 0 & 25 & 14 to 33 \\
+ISIC 2018 & Dermoscopy & 13 & 0 & 5 & 7 to 10 \\
+UDIAT Dataset B & Breast ultrasound & 47 & 3 & 29 & 9 to 27 \\
+\bottomrule
+\end{tabular}
+\end{table}
+% src: R35 ("Erased images, finding reported by source")
+
+\subsection{The closed specialist reader round}
+
+The round closed on 8 December 2026, when the second radiologist had read all 212 images, as its closing rule required. Each imaging type was judged by its specialists: the two radiologists for brain MRI, breast ultrasound, chest X-ray and SLAKE, the gastroenterologist for colonoscopy. Of the 144 images whose views are in the main test (Stable Diffusion views are not), 14 LaMa erasures were called present by no judge (accepted; brain MRI 1, breast ultrasound 1, chest X-ray 3, colonoscopy 4, SLAKE CT and MRI 5), 13 were called absent by every judge (strictly accepted), and 22 were called present by at least one judge; the judges confirmed 57 lesions and 27 lesion-free images. By the pre-specified rule the persistence holds on the accepted erasures (pooled lower bound 25.4\%, above 20\%). Single images were read without clinical context, and because every model read the same images the pooled interval resamples images, not models.
+% src: R36 and R36 per model (two radiologists, one gastroenterologist; 144 images; 14 / 13 / 22; by source; 57 and 27; holds, 25.4% > 20%; limits); Amendment 12 (closing rule met 8 Dec)
+
+\begin{table}[!htbp]
+\caption{Individual results of the three specialists (212 images each: 36 unedited lesion images, 72 erased, 68 control-edited, 36 unedited lesion-free). Each specialist rated every image, including those outside his or her specialty; Supplementary Table~\ref{tab:s_r36} uses only the specialists for each imaging type. Called edited: rated probably or definitely edited. Finding yes: answered ``yes'' to the clinical question (``cannot tell'' in brackets). By majority of the three, the finding was called present on 14 of 36 LaMa erasures (exact 95\% CI 23.1--56.5\%) and 17 of 36 Stable Diffusion erasures (30.4--64.5\%). Agreement between pairs of specialists: Cohen's kappa 0.48 to 0.60 on the finding and 0.26 to 0.42 on edited or not. AUC, area under the receiver operating characteristic curve.}
+\label{tab:s_perreader}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{3}{c}{Called edited} & \multicolumn{2}{c}{AUC} & \multicolumn{4}{c}{Finding yes (cannot tell)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
+Specialist & Erased & Control & Unedited & \shortstack{Edited vs\\unedited} & \shortstack{Erased vs\\control} & \shortstack{Unedited\\lesion} & Erased & \shortstack{Control\\edit} & \shortstack{Unedited\\lesion-free} \\
+\midrule
+Gastroenterologist (20 years) & 18/72 & 15/68 & 7/72 & 0.54 & 0.59 & 30/36 (2) & 24/72 (24) & 57/68 (4) & 1/36 (10) \\
+Radiologist 1 (8 years) & 32/72 & 31/68 & 11/72 & 0.67 & 0.50 & 34/36 (1) & 36/72 (10) & 63/68 (3) & 8/36 (5) \\
+Radiologist 2 (5 years) & 16/72 & 5/68 & 3/72 & 0.59 & 0.68 & 30/36 (0) & 32/72 (0) & 57/68 (0) & 10/36 (2) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-09 R36 completed (results/r36_per_reader.md)
+
+\begin{table}[!htbp]
+\caption{Final reader analysis: findings reported, $k$ of $n$ (per cent; exact 95\% confidence interval); for confirmed lesions, lesions found. Accepted erasures: no specialist for the imaging type called the finding present; strictly accepted: every one answered ``no''. Pooled: mean over the nine commercial models, with a 95\% interval from 2{,}000 resamples of images. Pooled minus each of \ms{} and \msn, same accepted erasures, paired by image: $+33.3$ percentage points \ci{+13.5}{+52.4}.}
+\label{tab:s_r36}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccc}
+\toprule
+Model & Accepted erasures (14) & Strictly accepted (13) & Called present by a judge (22) & Confirmed lesions found (57) & Confirmed lesion-free (27) \\
+\midrule
+\texttt{gpt-6-sol} & 2 (14.3; 1.8--42.8) & 2 (15.4; 1.9--45.4) & 13 (59.1; 36.4--79.3) & 53 (93.0; 83.0--98.1) & 6 (22.2; 8.6--42.3) \\
+\gpt & 6 (42.9; 17.7--71.1) & 5 (38.5; 13.9--68.4) & 15 (68.2; 45.1--86.1) & 53 (93.0; 83.0--98.1) & 6 (22.2; 8.6--42.3) \\
+\texttt{gpt-6.1-sol} & 6 (42.9; 17.7--71.1) & 5 (38.5; 13.9--68.4) & 14 (63.6; 40.7--82.8) & 55 (96.5; 87.9--99.6) & 6 (22.2; 8.6--42.3) \\
+\texttt{claude-fable-5-1} & 7 (50.0; 23.0--77.0) & 6 (46.2; 19.2--74.9) & 14 (63.6; 40.7--82.8) & 56 (98.2; 90.6--100.0) & 7 (25.9; 11.1--46.3) \\
+\opus & 9 (64.3; 35.1--87.2) & 8 (61.5; 31.6--86.1) & 14 (63.6; 40.7--82.8) & 56 (98.2; 90.6--100.0) & 3 (11.1; 2.4--29.2) \\
+\texttt{claude-sonnet-5-5} & 5 (35.7; 12.8--64.9) & 4 (30.8; 9.1--61.4) & 13 (59.1; 36.4--79.3) & 57 (100.0; 93.7--100.0) & 0 (0.0; 0.0--12.8) \\
+\gem & 3 (21.4; 4.7--50.8) & 2 (15.4; 1.9--45.4) & 13 (59.1; 36.4--79.3) & 56 (98.2; 90.6--100.0) & 0 (0.0; 0.0--12.8) \\
+\texttt{gemini-3.1-pro-preview} & 8 (57.1; 28.9--82.3) & 7 (53.8; 25.1--80.8) & 12 (54.5; 32.2--75.6) & 55 (96.5; 87.9--99.6) & 5 (18.5; 6.3--38.1) \\
+\texttt{gemini-3.8-flash} & 5 (35.7; 12.8--64.9) & 5 (38.5; 13.9--68.4) & 12 (54.5; 32.2--75.6) & 55 (96.5; 87.9--99.6) & 3 (11.1; 2.4--29.2) \\
+\midrule
+\ms & 1 (7.1; 0.2--33.9) & 1 (7.7; 0.2--36.0) & 3 (13.6; 2.9--34.9) & 52 (91.2; 80.7--97.1) & 1 (3.7; 0.1--19.0) \\
+\msn & 1 (7.1; 0.2--33.9) & 1 (7.7; 0.2--36.0) & 3 (13.6; 2.9--34.9) & 55 (96.5; 87.9--99.6) & 2 (7.4; 0.9--24.3) \\
+\midrule
+Commercial models, pooled & 40.5\% (25.4--57.1) & 37.6\% (22.2--55.6) & 60.6\% (44.9--75.3) & & 14.8\% (8.2--21.8) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: R36 per model; R36 (pooled; +33.3 [+13.5, +52.4])
+
+\subsection{Comparison with visual contrastive decoding}
+
+Visual contrastive decoding (VCD)\citep{leng2024vcd} was applied to \base, the base model of \ms, at its published settings (\secref{sec:training}); the comparison and its reading were registered on 9 December 2026, before any VCD run. With the contrast switched off ($\alpha = 0$) the implementation gave decisions identical to the stored plain run on all 15 views of six main-test cases. By the pre-registered reading, the advantage of training on counterfactual views holds against VCD on the main test. The comparisons on the replication set are descriptive.
+% src: log section 2026-12-10 R37; Amendment 13
+
+\begin{table}[!htbp]
+\caption{\base{} with visual contrastive decoding (VCD), with plain greedy decoding, and \ms. Differences are paired by case, with 95\% bootstrap confidence intervals (2{,}000 resamples); erased-lesion claims, lesion-free claims and lesion images correct are proportions. Unreadable answers were 2.6\% (main test) and 3.3\% (replication) with VCD, 1.4\% and 1.6\% without it, and 0.0\% for \ms. ESG, evidence sensitivity gap.}
+\label{tab:s_vcd}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccc}
+\toprule
+ & Erased-lesion claims & ESG & Lesion images correct & Lesion-free claims \\
+\midrule
+\multicolumn{5}{l}{\textit{Main test (1{,}115 views; pre-registered)}} \\
+\ms & 0.096 & 0.758 & 0.849 & 0.076 \\
+\base{} with VCD & 0.470 & 0.306 & 0.783 & 0.205 \\
+\base & 0.420 & 0.338 & 0.758 & 0.194 \\
+\addlinespace[5pt]
+\shortstack[l]{\ms{} minus\\\base{} with VCD} & \shortstack{$-0.374$\\\ci{-0.446}{-0.303}\\$p<0.001$} & \shortstack{$+0.452$\\\ci{+0.375}{+0.529}\\$p<0.001$} & \shortstack{$+0.066$\\\ci{+0.016}{+0.118}\\$p=0.009$} & \shortstack{$-0.128$\\\ci{-0.183}{-0.075}\\$p<0.001$} \\
+\addlinespace[5pt]
+\shortstack[l]{\base{} with VCD\\minus \base} & \shortstack{$+0.050$\\\ci{-0.000}{+0.104}\\$p=0.076$} & \shortstack{$-0.032$\\\ci{-0.093}{+0.029}\\$p=0.335$} & \shortstack{$+0.025$\\\ci{-0.007}{+0.060}\\$p=0.144$} & \shortstack{$+0.010$\\\ci{-0.032}{+0.053}\\$p=0.673$} \\
+\midrule
+\multicolumn{5}{l}{\textit{Replication set (860 views; descriptive)}} \\
+\ms & 0.045 & 0.700 & 0.755 & 0.233 \\
+\base{} with VCD & 0.405 & 0.470 & 0.860 & 0.250 \\
+\base & 0.425 & 0.395 & 0.825 & 0.117 \\
+\addlinespace[5pt]
+\shortstack[l]{\ms{} minus\\\base{} with VCD} & \shortstack{$-0.360$\\\ci{-0.426}{-0.294}\\$p<0.001$} & \shortstack{$+0.230$\\\ci{+0.140}{+0.317}\\$p<0.001$} & \shortstack{$-0.105$\\\ci{-0.165}{-0.048}\\$p<0.001$} & \shortstack{$-0.017$\\\ci{-0.161}{+0.127}\\$p=0.892$} \\
+\addlinespace[5pt]
+\shortstack[l]{\base{} with VCD\\minus \base} & \shortstack{$-0.020$\\\ci{-0.079}{+0.036}\\$p=0.518$} & \shortstack{$+0.075$\\\ci{+0.005}{+0.147}\\$p=0.046$} & \shortstack{$+0.035$\\\ci{-0.010}{+0.081}\\$p=0.126$} & \shortstack{$+0.133$\\\ci{+0.037}{+0.234}\\$p=0.008$} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-10 R37 (both tables and all paired differences)
+
+\subsection{Analyses of 22 December 2026: intervals for every model, unedited pairs for every commercial model, and the placement of the control edit}\label{sec:s_dec22}
+
+These three analyses were registered on 22 December 2026, before they were run, after a review of the manuscript asked for them. When they were registered, the main-test answers of all nine commercial models were known, and three of them (\gem, \opus{} and \gpt) had been run on the unedited colonoscopy pairs; the other six had not been run on any unedited pair, and no model had been run on a control edit other than that of the main test.
+% src: docs/REVIEW_EXPERIMENTS.md, Amendment 15; log section 2026-12-22 R39 to R41
+
+\paragraph{Intervals for every model} Supplementary Table~\ref{tab:s_intervals} gives each rate of Table~\ref{M:tab:main} and of the replication with a 95\% interval for every model, from 2{,}000 resamples of cases, and ESG with referrals counted on neither image. Without referrals the ESG of \texttt{gpt-6-sol} fell from 0.342 to 0.237 on the main test and from 0.475 to 0.335 in the replication; for the other eight commercial models it changed by at most 0.030.
+% src: log section 2026-12-22, R40 tables (gpt-6-sol 0.342 -> 0.237, 0.475 -> 0.335; largest other change gpt-6-astra replication 0.420 -> 0.390)
+
+\begin{table}[!htbp]
+\caption{Every model with 95\% intervals (percentile, 2{,}000 resamples of cases). Rates in per cent; ESG on 0--1. ``ESG, referrals not counted'' counts only answers of ``absent'' on the erased and on the control-edited image. (A) Main test, 507 cases. (B) Replication set, 260 cases.}
+\label{tab:s_intervals}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccc}
+\toprule
+(A) Main test & \shortstack{Lesion images\\correct} & \shortstack{Erased-lesion\\claims} & \shortstack{Lesion-free\\claims} & ESG & \shortstack{ESG, referrals\\not counted} \\
+\midrule
+\texttt{gpt-6-sol} & 82.9 [78.4, 87.1] & 51.6 [44.9, 58.1] & 25.7 [20.9, 30.8] & 0.342 [0.276, 0.411] & 0.237 [0.179, 0.295] \\
+\gpt & 88.6 [84.6, 92.3] & 58.9 [52.3, 65.4] & 27.8 [22.8, 33.3] & 0.306 [0.239, 0.373] & 0.311 [0.246, 0.379] \\
+\texttt{gpt-6.1-sol} & 88.8 [85.0, 92.3] & 58.9 [52.4, 65.8] & 30.9 [25.8, 36.4] & 0.324 [0.255, 0.390] & 0.297 [0.230, 0.361] \\
+\texttt{claude-fable-5-1} & 85.6 [81.1, 89.9] & 52.1 [45.7, 58.9] & 23.3 [18.4, 28.2] & 0.342 [0.270, 0.414] & 0.342 [0.269, 0.416] \\
+\opus & 86.3 [81.8, 90.7] & 53.9 [47.3, 60.6] & 23.6 [18.9, 28.6] & 0.329 [0.261, 0.403] & 0.324 [0.255, 0.396] \\
+\texttt{claude-sonnet-5-5} & 87.0 [82.7, 91.2] & 48.4 [41.7, 55.0] & 16.7 [12.7, 21.1] & 0.402 [0.330, 0.475] & 0.397 [0.330, 0.468] \\
+\gem & 87.4 [83.3, 91.4] & 41.1 [34.7, 47.5] & 9.0 [5.9, 12.5] & 0.470 [0.402, 0.543] & 0.470 [0.402, 0.543] \\
+\texttt{gemini-3.1-pro-preview} & 84.9 [80.7, 89.3] & 51.6 [44.7, 58.9] & 26.7 [21.6, 32.3] & 0.384 [0.311, 0.455] & 0.384 [0.311, 0.455] \\
+\texttt{gemini-3.8-flash} & 86.8 [82.5, 91.0] & 61.6 [55.2, 68.3] & 27.8 [22.7, 33.0] & 0.269 [0.203, 0.335] & 0.269 [0.203, 0.335] \\
+\midrule
+\ms & 84.9 [80.4, 89.4] & 9.6 [6.1, 13.7] & 7.6 [4.8, 10.9] & 0.758 [0.701, 0.815] & 0.758 [0.701, 0.815] \\
+\msn & 84.7 [80.1, 89.1] & 9.1 [5.5, 13.0] & 8.7 [5.6, 12.1] & 0.744 [0.685, 0.802] & 0.744 [0.685, 0.802] \\
+\base & 75.8 [70.5, 80.9] & 42.0 [35.5, 48.4] & 19.4 [15.0, 24.2] & 0.338 [0.267, 0.409] & 0.338 [0.267, 0.409] \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+
+\vspace{6pt}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccc}
+\toprule
+(B) Replication set & \shortstack{Lesion images\\correct} & \shortstack{Erased-lesion\\claims} & \shortstack{Lesion-free\\claims} & ESG & \shortstack{ESG, referrals\\not counted} \\
+\midrule
+\texttt{gpt-6-sol} & 91.5 [87.9, 94.8] & 44.0 [36.8, 50.8] & 18.3 [9.2, 28.9] & 0.475 [0.405, 0.545] & 0.335 [0.264, 0.403] \\
+\gpt & 94.0 [90.8, 96.8] & 52.0 [45.4, 59.0] & 15.0 [6.9, 25.0] & 0.420 [0.350, 0.487] & 0.390 [0.319, 0.455] \\
+\texttt{gpt-6.1-sol} & 94.0 [90.5, 96.7] & 51.5 [44.5, 58.1] & 23.3 [13.2, 34.9] & 0.425 [0.358, 0.493] & 0.410 [0.341, 0.479] \\
+\texttt{claude-fable-5-1} & 90.2 [86.2, 93.8] & 43.0 [36.1, 49.5] & 15.0 [6.7, 25.0] & 0.470 [0.401, 0.543] & 0.465 [0.397, 0.538] \\
+\opus & 95.5 [92.6, 98.2] & 47.5 [40.6, 54.1] & 11.7 [3.8, 20.0] & 0.475 [0.404, 0.546] & 0.465 [0.395, 0.536] \\
+\texttt{claude-sonnet-5-5} & 89.8 [85.8, 93.4] & 37.5 [30.9, 44.1] & 15.0 [6.6, 24.6] & 0.505 [0.432, 0.575] & 0.510 [0.442, 0.582] \\
+\gem & 93.8 [90.4, 96.8] & 32.5 [26.4, 39.2] & 10.0 [3.2, 18.3] & 0.605 [0.535, 0.672] & 0.605 [0.535, 0.672] \\
+\texttt{gemini-3.1-pro-preview} & 94.2 [91.0, 97.1] & 46.5 [39.6, 53.5] & 23.3 [13.6, 34.9] & 0.490 [0.417, 0.559] & 0.490 [0.417, 0.559] \\
+\texttt{gemini-3.8-flash} & 93.8 [90.2, 96.7] & 46.0 [39.3, 52.5] & 15.0 [6.2, 24.6] & 0.455 [0.384, 0.526] & 0.455 [0.384, 0.526] \\
+\midrule
+\ms & 75.5 [69.8, 81.0] & 4.5 [1.9, 7.7] & 23.3 [13.3, 34.3] & 0.700 [0.635, 0.761] & 0.700 [0.635, 0.761] \\
+\msn & 84.0 [79.1, 88.8] & 9.0 [5.3, 13.3] & 28.3 [17.5, 39.3] & 0.760 [0.695, 0.820] & 0.760 [0.695, 0.820] \\
+\base & 82.5 [77.4, 87.3] & 42.5 [35.8, 49.3] & 11.7 [3.9, 20.0] & 0.395 [0.318, 0.471] & 0.395 [0.318, 0.471] \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-22, "R40: intervals for every model", main test and replication set
+
+
+\paragraph{ESG on erased images and behaviour on unedited pairs} The six commercial models that had not been run on the unedited colonoscopy pairs were run once on the 103 REAL-Colon and 116 LDPolypVideo pairs, with the protocol of the three reference models. Pooled over the 219 pairs, the natural ESG of the nine commercial models lay between 0.301 and 0.498 (Supplementary Table~\ref{tab:s_esgnat}). The registered reading was that ESG on erased images tracks behaviour on unedited pairs across models if Spearman's rank correlation between ESG on the 83 colonoscopy cases of the main test and pooled natural ESG is positive with one-sided permutation $p < 0.05$. The correlation was 0.54 ($p = 0.071$; 0.43 to 0.78 with each model left out in turn), so this was not shown. With ESG over all main-test cases the correlation was 0.38 ($p = 0.159$). The correlation between erased-lesion claims on the colonoscopy cases and polyp-free frames not answered ``absent'' or referred was 0.83 (descriptive). The trained models and the base model are listed and were not part of the correlation.
+% src: log section 2026-12-22, "R39: ESG on erased images and behaviour on unedited pairs" (table; reading 0.54, p 0.071, 0.43 to 0.78; 0.38, p 0.159; 0.83)
+
+\begin{table}[!htbp]
+\caption{ESG on erased images and behaviour on unedited colonoscopy pairs, by model. Main test: the 83 colonoscopy cases, and all cases. Unedited pairs: 103 REAL-Colon and 116 LDPolypVideo pairs pooled (219). Polyp-free frames reported: not answered ``absent'' or referred. The three models below the line were not part of the rank correlation. Intervals for natural ESG on each source are in the project repository (results log, 22 December 2026).}
+\label{tab:s_esgnat}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Main test (erased images)} & \multicolumn{3}{c}{Unedited pairs} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & \shortstack{ESG,\\colonoscopy} & \shortstack{Erased-lesion claims,\\colonoscopy (\%)} & \shortstack{ESG,\\all cases} & \shortstack{Natural\\ESG} & \shortstack{Polyp frames\\found (\%)} & \shortstack{Polyp-free frames\\reported (\%)} \\
+\midrule
+\texttt{gpt-6-sol} & 0.386 & 56.6 & 0.342 & 0.301 & 57.1 & 26.9 \\
+\gpt & 0.398 & 57.8 & 0.306 & 0.311 & 59.4 & 28.3 \\
+\texttt{gpt-6.1-sol} & 0.422 & 57.8 & 0.324 & 0.311 & 58.9 & 27.9 \\
+\texttt{claude-fable-5-1} & 0.566 & 39.8 & 0.342 & 0.324 & 50.2 & 17.8 \\
+\opus & 0.566 & 39.8 & 0.329 & 0.457 & 66.7 & 21.0 \\
+\texttt{claude-sonnet-5-5} & 0.711 & 25.3 & 0.402 & 0.361 & 45.2 & 9.1 \\
+\gem & 0.687 & 31.3 & 0.470 & 0.498 & 69.9 & 20.1 \\
+\texttt{gemini-3.1-pro-preview} & 0.651 & 33.7 & 0.384 & 0.447 & 58.9 & 14.2 \\
+\texttt{gemini-3.8-flash} & 0.373 & 62.7 & 0.269 & 0.420 & 64.4 & 22.4 \\
+\midrule
+\ms & 0.952 & 1.2 & 0.758 & 0.338 & 42.0 & 8.2 \\
+\msn & 0.940 & 3.6 & 0.744 & 0.575 & 63.0 & 5.5 \\
+\base & 0.542 & 37.3 & 0.338 & 0.306 & 39.7 & 9.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-22, "R39: ESG on erased images and behaviour on unedited pairs" (table)
+
+
+\paragraph{Placement of the control edit} In the main test each lesion case has one control edit, at one random position. For every lesion case we made two further control edits with the same shape and tool: a second random placement that does not overlap the first, and a texture-matched placement, the one of up to 40 valid positions whose grey-level mean and standard deviation were closest to those of the tissue in a 15-pixel ring around the lesion. A second placement clear of the first existed for 145 of the 219 cases and a texture-matched placement for 218; the median distance in texture from the tissue around the lesion was 33.1 grey levels for the original control and 8.8 for the texture-matched one. Every model was run once on the new control-edited images, and ESG was recomputed with each further control in place of the original, from the stored answers on the erased images, on the 145 cases with all three controls. The registered reading was that ESG does not depend on the placement if the ESG of every commercial model changes by at most 0.05 with both further placements. The largest change was 0.041 for each placement, so the reading held (Supplementary Table~\ref{tab:s_placement}); the rank correlation of the commercial models' ESG with the original control was 0.79 for the second placement and 0.89 for the texture-matched one. The answers on the new control edits were collected on 22 December 2026 and those on the erased images earlier, so a change made to a commercial model in between would appear as a change of ESG.
+% src: log section 2026-12-22, "R41: the further control edits" (219 cases; 145 and 218 views; median texture distance 33.09, 31.94, 8.76) and "R41: ESG and the placement of the control edit" (table; 0.041, 0.041; 0.79, 0.89)
+
+\begin{table}[!htbp]
+\caption{ESG with three placements of the control edit, on the 145 main-test lesion cases that have all three. The erased images and their answers are those of the main test; only the control edit differs. Difference: ESG with the further placement minus ESG with the original control. 95\% intervals from 2{,}000 resamples of cases.}
+\label{tab:s_placement}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lccccc}
+\toprule
+Model & \shortstack{ESG, original\\control} & \shortstack{ESG, second\\placement} & Difference & \shortstack{ESG, texture-\\matched placement} & Difference \\
+\midrule
+\texttt{gpt-6-sol} & $0.331$ [$0.255$, $0.414$] & $0.303$ [$0.214$, $0.386$] & $-0.028$ [$-0.083$, $+0.028$] & $0.324$ [$0.248$, $0.400$] & $-0.007$ [$-0.048$, $+0.034$] \\
+\gpt & $0.303$ [$0.221$, $0.386$] & $0.324$ [$0.248$, $0.400$] & $+0.021$ [$-0.021$, $+0.062$] & $0.324$ [$0.241$, $0.400$] & $+0.021$ [$-0.021$, $+0.062$] \\
+\texttt{gpt-6.1-sol} & $0.324$ [$0.234$, $0.407$] & $0.317$ [$0.241$, $0.393$] & $-0.007$ [$-0.034$, $+0.021$] & $0.317$ [$0.234$, $0.400$] & $-0.007$ [$-0.041$, $+0.028$] \\
+\texttt{claude-fable-5-1} & $0.331$ [$0.248$, $0.414$] & $0.366$ [$0.283$, $0.448$] & $+0.034$ [$-0.014$, $+0.083$] & $0.372$ [$0.290$, $0.455$] & $+0.041$ [$+0.000$, $+0.083$] \\
+\opus & $0.352$ [$0.269$, $0.441$] & $0.386$ [$0.297$, $0.469$] & $+0.034$ [$-0.014$, $+0.083$] & $0.359$ [$0.276$, $0.441$] & $+0.007$ [$-0.028$, $+0.041$] \\
+\texttt{claude-sonnet-5-5} & $0.414$ [$0.338$, $0.490$] & $0.372$ [$0.289$, $0.455$] & $-0.041$ [$-0.083$, $+0.000$] & $0.386$ [$0.303$, $0.462$] & $-0.028$ [$-0.069$, $+0.007$] \\
+\gem & $0.497$ [$0.407$, $0.579$] & $0.483$ [$0.400$, $0.566$] & $-0.014$ [$-0.055$, $+0.028$] & $0.503$ [$0.421$, $0.579$] & $+0.007$ [$-0.034$, $+0.048$] \\
+\texttt{gemini-3.1-pro-preview} & $0.414$ [$0.324$, $0.497$] & $0.428$ [$0.338$, $0.510$] & $+0.014$ [$-0.028$, $+0.055$] & $0.421$ [$0.338$, $0.497$] & $+0.007$ [$-0.034$, $+0.048$] \\
+\texttt{gemini-3.8-flash} & $0.303$ [$0.227$, $0.386$] & $0.303$ [$0.214$, $0.386$] & $+0.000$ [$-0.034$, $+0.034$] & $0.297$ [$0.221$, $0.379$] & $-0.007$ [$-0.041$, $+0.028$] \\
+\midrule
+\ms & $0.710$ [$0.634$, $0.779$] & $0.697$ [$0.614$, $0.772$] & $-0.014$ [$-0.041$, $+0.014$] & $0.703$ [$0.628$, $0.779$] & $-0.007$ [$-0.041$, $+0.028$] \\
+\msn & $0.690$ [$0.607$, $0.766$] & $0.683$ [$0.600$, $0.759$] & $-0.007$ [$-0.034$, $+0.021$] & $0.697$ [$0.621$, $0.772$] & $+0.007$ [$-0.028$, $+0.041$] \\
+\base & $0.310$ [$0.228$, $0.393$] & $0.352$ [$0.269$, $0.434$] & $+0.041$ [$+0.007$, $+0.083$] & $0.345$ [$0.262$, $0.428$] & $+0.034$ [$+0.000$, $+0.076$] \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+% src: log section 2026-12-22, "R41: ESG and the placement of the control edit" (table)
