@@ -97,6 +97,8 @@ def test_reply_of_reads_actions_and_plain_text():
     refer = [{"role": "assistant", "content": '<final>{"action": "refer", "reason": "region hidden"}</final>'}]
     assert reply_of(refer)[0] == "refer"
     assert reply_of([{"role": "assistant", "content": "E"}]) == ("text", "E")
+    assert reply_of([{"role": "assistant", "content": "B\n<end_of_turn>"}]) == ("text", "B")      # marker left by the model
+    assert letter_of(reply_of([{"role": "assistant", "content": "C<end_of_turn>"}])[1], CH) == "C"
     assert reply_of([{"role": "user", "content": "q"}]) == ("none", "")
 
 

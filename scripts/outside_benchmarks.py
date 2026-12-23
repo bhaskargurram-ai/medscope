@@ -234,8 +234,12 @@ def overlap(views_file: Path, train_files: list[str], out: Path, max_distance: i
 
 
 # ---------------------------------------------------------------------------------------------- reading a reply
+END_TOKENS = re.compile(r"<\|?(?:end_of_turn|eos|im_end|endoftext|end|eot_id)\|?>|</s>")
+
+
 def reply_of(turns: list[dict]) -> tuple[str, str]:
-    """(action, text) of a stored episode: the first final action, else the last reply read as plain prose."""
+    """(action, text) of a stored episode: the first final action, else the last reply read as plain prose.
+    End-of-turn markers that some models leave in the text ("B<end_of_turn>") are removed."""
     from medscope.actions import parse, strip_thinking
     last = ""
     for t in turns:
@@ -244,8 +248,8 @@ def reply_of(turns: list[dict]) -> tuple[str, str]:
         last = t["content"]
         f = parse(t["content"]).final
         if f is not None:
-            return f.kind.value, (f.answer or "")
-    return ("text", strip_thinking(last)[0].strip()) if last.strip() else ("none", "")
+            return f.kind.value, END_TOKENS.sub("", f.answer or "").strip()
+    return ("text", END_TOKENS.sub("", strip_thinking(last)[0]).strip()) if last.strip() else ("none", "")
 
 
 def norm(s: str) -> str:
