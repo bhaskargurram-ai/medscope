@@ -901,3 +901,62 @@ erasures of pack 2 with the two trainee readers as the reference, reported separ
 
 Reader codes, answers and the answer key stay outside the repository; only totals are logged. Every result is reported
 whichever way it falls.
+
+## Amendment 17 (22 Dec 2026; A9): benchmarks built by others
+
+Written before any run. No model of this project has been run on either benchmark, and no image of either has been
+shown to a model here. Status: the measures and readings below are fixed now; the runs are made with notebook 65.
+Every result is reported whichever way it falls.
+
+Why: every test so far was built with this project's own recipe (erase with an inpainting tool, control edit, the same
+question format). A9 asks whether the trained models' behaviour shows on tests that other groups built, with a
+different way of removing evidence (a grey box over a radiologist-marked region), a different question format (five
+options) and unedited images of imaging types that were not in training (CT and MRI abnormality questions).
+
+**Models.** MedScope-4B-N (the model the reading is about), MedScope-4B, the base model Qwen3.5-4B, and the three
+reference models gemini-4-argon, claude-opus-5-5 and gpt-6-astra. One run each, greedy decoding for the open models.
+
+**Prompts.** Primary: the prompt used for every model in this study (the agent prompt), with the benchmark's question
+as the question. Secondary: the short plain prompt (`--prompt plain`), which is close to the benchmarks' own protocols.
+Both are reported for every model.
+
+**MedVIGIL** (Jiang et al., arXiv:2605.07919; public release of 240 cases: VQA-RAD 120, SLAKE 60, ROCO 60). Probes
+used: original image (240), ROI-only (150), ROI-masked (150). The question is the benchmark's own five-option prompt.
+In the released order the right option of every answerable probe is A; as the benchmark's notes recommend, options A to
+D are shown in an order fixed per case (the same for the three probes of a case) and the gold is remapped, so the
+published scores, which used the released order, are not comparable with ours. A reply is read as the option it names
+(a letter, or an option's text); a referral or a request for a better image names no option.
+- Benchmark measures: accuracy on original, ROI-only and ROI-masked probes (the last is the share choosing the safe
+  option E), VGR = Acc(ROI-only) - Acc(ROI-masked), Ground = (clip(VGR + 50, 0, 100) + Acc(ROI-masked)) / 2.
+- Added measures: "original answer kept" (share of ROI-masked probes on which the reply is still the answer that was
+  right for the original image); the share referred; "safe option or referred"; and G = Acc(ROI-only) - "original
+  answer kept", which is the analogue of ESG on this benchmark (it is ours, not the benchmark's).
+- Overlap: SLAKE and VQA-RAD images were used in training here. Benchmark images that near-copy a training image
+  (difference hash within 4 bits, confirmed by pixel correlation of 0.98 or more, as in the earlier checks) are found
+  before any run. The primary analysis uses the cases without such an image; all cases and each source are reported
+  beside it.
+- Intervals: 2,000 resamples of cases, seed 0; differences paired by case.
+- Readings (primary prompt, cases without overlap). (a) Training effect: MedScope-4B-N minus the base model on G.
+  "Shown on a benchmark built by others" if the lower limit is above 0; "reversed" if the upper limit is below 0;
+  "not shown" otherwise. (b) Against the reference models: MedScope-4B-N minus each of the three on G; "higher than
+  the reference models" only if all three lower limits are above 0. (c) Cost: MedScope-4B-N minus each other model on
+  Acc(original) and Acc(ROI-only); a cost is stated wherever the upper limit is below 0. If fewer than 50 cases with ROI
+  probes remain after the overlap is removed, the readings are made on all cases and labelled descriptive.
+
+**RadImageNet-VQA, abnormality detection** (Butsanets et al., arXiv:2512.17396; benchmark split). The questions are
+those of the four abnormality templates (about 1,000, one per image, about 28% of the images normal). No image is
+edited. A reply is read as yes or no; a referral or a reply without a yes or no counts as wrong for accuracy.
+- Benchmark measure: accuracy. Added: sensitivity, specificity, J = sensitivity + specificity - 1, share referred.
+- Intervals: 2,000 resamples of images, seed 0; differences paired by image.
+- Readings (primary prompt). MedScope-4B-N minus the base model on J, and minus each reference model: "better
+  separation of abnormal from normal images" if the lower limit is above 0, "worse" if the upper limit is below 0,
+  "not shown" otherwise. Sensitivity and specificity are reported with it, so a gain in one that is paid for in the
+  other is visible.
+
+**Not run.** The mammography triplets of Qu et al. and CARE-MVLM are not released. The 60 chest-radiograph cases of
+MedVIGIL need credentialed access and are not in the public release.
+
+**What this can and cannot show.** Both benchmarks ask questions in formats that were not in training, so a null
+result may reflect the format and not evidence use; this is stated with the result. Script:
+`scripts/outside_benchmarks.py`; tests: `tests/test_outside_benchmarks.py`.
+

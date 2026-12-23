@@ -7938,6 +7938,194 @@ sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md'
     ]
 
 
+def nb65_outside_benchmarks() -> list[dict]:
+    """Notebook 65: A9 (Amendment 17): the trained models, their base and the three reference models on two benchmarks
+    built by others (MedVIGIL and RadImageNet-VQA)."""
+    return [md("""
+# MedScope 65: benchmarks built by others (A9, Amendment 17)
+
+No model of this project has been run on either benchmark. What is measured and how it is read was written in
+`docs/REVIEW_EXPERIMENTS.md`, Amendment 17, before this notebook ran. Every result is reported.
+
+1. **MedVIGIL** (radiologist-marked regions; Hugging Face `jhq0709/MedVIGIL`, ungated). 540 questions: the original
+   image (240), everything outside the marked region greyed out (150) and the marked region greyed out (150).
+   Images that near-copy a training image are found first, and every table is also given without them.
+2. **RadImageNet-VQA, abnormality detection** (1,000 unedited CT and MRI images, about 28% normal; Hugging Face
+   `raidium/RadImageNet-VQA`). **Before you run:** open https://huggingface.co/datasets/raidium/RadImageNet-VQA while
+   signed in to the account of your `HF_TOKEN` and accept the access conditions. If you cannot, set
+   `RUN_RADIMAGENET = False` in the next cell.
+3. **Cost check, then the runs.** MedScope-4B-N, MedScope-4B and the base model on the GPU; gemini-4-argon,
+   claude-opus-5-5 and gpt-6-astra by API, side by side. Each model answers every question twice: with the prompt used
+   for every model in this study, and with a short plain prompt close to the benchmarks' own.
+4. **The reports**, saved to Drive and published.
+
+**Runtime:** an A100 or L4, about 2-3 hours. Every step resumes: after a disconnect, Run all again and nothing
+finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
+
+**Cost:** step 3 prints the projected API cost (about 9,200 requests in all) from each model's measured cost per view
+and stops if it is above `BUDGET_USD`.
+""" + SECRETS_NOTE),
+        code("BUDGET_USD = 250            # the API runs stop before starting if the projected cost is higher\n"
+             "RUN_RADIMAGENET = True      # set False if access to the RadImageNet-VQA dataset cannot be obtained"),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code("!pip install -q -U openai anthropic google-genai huggingface_hub datasets"),
+        code(RESTORE_ALL), code(RESTORE_V4),
+        code(r"""
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 17' in doc, 'Amendment 17 missing: pull the repository'
+reg = git('log', '--format=%H %ci', '-S', 'Amendment 17 (22 Dec 2026', '--', 'docs/REVIEW_EXPERIMENTS.md',
+          cwd='/content/medscope').stdout.strip().splitlines()
+print('Amendment 17 written in commit:', reg[-1] if reg else 'not found in history (pull the repository)')
+for k in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'HF_TOKEN'):
+    if secret(k):
+        os.environ[k] = secret(k)
+import sys, torch, subprocess, json
+from concurrent.futures import ThreadPoolExecutor
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 or L4, then run all again.')
+BATCH = 24 if GPU_GB >= 38 else 8
+BASE = 'Qwen/Qwen3.5-4B'
+FINAL = json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter']
+V6A = json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']
+REFS = [('v2_gemini_test', 'gemini', 'gemini-4-argon', 'gemini'), ('v2_claudeopus_test', 'anthropic', 'claude-opus-5-5', 'claudeopus'),
+        ('v2_gpt6astra_test', 'openai', 'gpt-6-astra', 'gpt6astra')]
+LOCAL = [('MedScope-4B-N', 'v6', V6A), ('MedScope-4B', 'v4', FINAL), ('Qwen3.5-4B (base)', 'base', '')]
+KEY = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}
+nokey = sorted({p for _, p, _, _ in REFS if not os.environ.get(KEY[p])})
+if nokey:
+    raise SystemExit(f'API key missing for {nokey}: add the secret (notebook access on) and run all again.')
+R = lambda run: f'{RESULTS}/{run}'
+need = [f'{FINAL}/adapter_config.json', f'{V6A}/adapter_config.json'] + [R(r) for r, _, _, _ in REFS]
+missing = [p for p in need if not os.path.exists(p)]
+assert not missing, f'missing on Drive: {missing}'
+OUT = f'{DRIVE}/outside'
+os.makedirs(OUT, exist_ok=True)
+def done(run):
+    # finished, and not a run whose requests failed (e.g. the API refused the model): such a run is redone
+    f = f'{RESULTS}/{run}/summary.json'
+    if not os.path.exists(f):
+        return False
+    bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
+    if bad == bad and bad >= 0.5:
+        print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
+        return False
+    return True
+sh('cd /content/medscope && python -m pytest -q tests/test_outside_benchmarks.py')
+print('all inputs found; MedScope-4B:', FINAL, '| MedScope-4B-N:', V6A)
+"""),
+        md("## 1. MedVIGIL: the questions, and the images that near-copy a training image"),
+        code(r"""
+MV = f'{OUT}/medvigil'
+MV_VIEWS = f'{MV}/views_medvigil.jsonl'
+if not os.path.exists(MV_VIEWS):
+    sh(f'python scripts/outside_benchmarks.py medvigil-build --out {MV}')
+print(open(f'{MV}/medvigil_report.json').read())
+REPLAY = f'{DRIVE}/external/vqa_train/views_vqa_train.jsonl'
+TRAIN_REF = f'{TRAIN_V4} {TRAIN_NEG_V4} {TRAIN_VIEWS} {TRAIN_NEG}' + (f' {REPLAY}' if os.path.exists(REPLAY) else '')
+if not os.path.exists(REPLAY):
+    print('NOTE: the general question-answering training file was not found on Drive; its images are not in the overlap check')
+MV_OVERLAP = f'{MV}/overlap.json'
+if not os.path.exists(MV_OVERLAP):
+    sh(f'python scripts/outside_benchmarks.py overlap --views {MV_VIEWS} --train {TRAIN_REF} --out {MV_OVERLAP}')
+print(open(MV_OVERLAP).read()[:600])
+"""),
+        md("## 2. RadImageNet-VQA: the abnormality questions"),
+        code(r"""
+RIN = f'{OUT}/radimagenet'
+RIN_VIEWS = f'{RIN}/views_radimagenet.jsonl'
+if RUN_RADIMAGENET and not os.path.exists(RIN_VIEWS):
+    sh(f'python scripts/outside_benchmarks.py radimagenet-build --out {RIN}')
+if RUN_RADIMAGENET:
+    print(open(f'{RIN}/radimagenet_report.json').read())
+SETS = [('mv', MV_VIEWS, 'medvigil')] + ([('rin', RIN_VIEWS, 'radimagenet')] if RUN_RADIMAGENET else [])
+PROMPTS = [('', 'agent'), ('_plain', 'plain')]     # run-name suffix, evaluate.py --prompt
+"""),
+        md("## 3. Cost check, then the runs"),
+        code(r"""
+from medscope.api_policy import measured_cost_per_view
+count = lambda f: sum(1 for _ in open(f))
+def per_view(run, mid):
+    m = measured_cost_per_view(R(run))
+    usd = (m or {}).get('usd_per_view') or 0.0
+    return usd * (2 if mid == 'gemini-4-argon' else 1)      # its December price is twice the stored one
+JOBS = [(p, mid, views, f'a9_{tag}_{s}{suf}', f'{mid}-{split}{suf}', split, prompt, src)
+        for src, p, mid, tag in REFS for s, views, split in SETS for suf, prompt in PROMPTS]
+cost = 0.0
+for p, mid, views, run, name, split, prompt, src in JOBS:
+    c = 0.0 if done(run) else per_view(src, mid) * count(views)
+    cost += c
+    print(f'{run:28s} {mid:18s} {count(views):5d} views  ${c:7.2f}' + ('  (done)' if done(run) else ''))
+print(f'projected API cost still to spend: ${cost:.2f} (budget ${BUDGET_USD}); one request per view is assumed, '
+      'as measured on the main test')
+if cost > BUDGET_USD:
+    raise SystemExit('Above the budget: raise BUDGET_USD in the first cell if you accept the cost, then run all again.')
+"""),
+        code(r"""
+def provider_jobs(provider):          # one provider's jobs one after another; the three providers side by side
+    for p, mid, views, run, name, split, prompt, _ in JOBS:
+        if p != provider or done(run):
+            continue
+        log = f'{OUT}/log_{run}.txt'
+        subprocess.run(f'python scripts/evaluate.py --api {p} --model {mid} --views {views} --out {RESULTS}/{run} '
+                       f'--name {name} --split {split} --prompt {prompt} --batch-size 8 > {log} 2>&1',
+                       shell=True, cwd='/content/medscope')
+with ThreadPoolExecutor(3) as ex:
+    waiting = [ex.submit(provider_jobs, p) for p in ('openai', 'anthropic', 'gemini')]
+    # meanwhile, on the GPU: the two trained models and their base
+    for name, t, adapter in LOCAL:
+        for s, views, split in SETS:
+            for suf, prompt in PROMPTS:
+                run = f'a9_{t}_{s}{suf}'
+                if not done(run):
+                    a = f'--adapter {adapter}' if adapter else ''
+                    sh(f'python scripts/evaluate.py --model {BASE} {a} --views {views} --out {RESULTS}/{run} '
+                       f'--name {t}-{split}{suf} --split {split} --prompt {prompt} --batch-size {BATCH}')
+    for w in waiting:
+        w.result()
+failed = [j[3] for j in JOBS if not done(j[3])]
+for run in failed:
+    print(f'--- {run} did not finish; end of its log:\n' + open(f'{OUT}/log_{run}.txt').read()[-800:])
+if failed:
+    raise SystemExit(f'{len(failed)} API runs did not finish (logs above). Run all again: finished runs are kept. '
+                     'If the same run fails again, copy its log into the chat.')
+print('all runs finished')
+"""),
+        md("## 4. The reports"),
+        code(r"""
+for suf, prompt in PROMPTS:
+    runs = lambda s: ' '.join([f'"{n}={R(f"a9_{t}_{s}{suf}")}"' for n, t, _ in LOCAL]
+                              + [f'{mid}={R(f"a9_{tag}_{s}{suf}")}' for _, _, mid, tag in REFS])
+    sh(f'python scripts/outside_benchmarks.py medvigil-score --views {MV_VIEWS} --runs {runs("mv")} --ref MedScope-4B-N '
+       f'--overlap {MV_OVERLAP} --out {RESULTS}/a9_medvigil{suf}.md')
+    if RUN_RADIMAGENET:
+        sh(f'python scripts/outside_benchmarks.py radimagenet-score --views {RIN_VIEWS} --runs {runs("rin")} '
+           f'--ref MedScope-4B-N --out {RESULTS}/a9_radimagenet{suf}.md')
+    else:
+        open(f'{RESULTS}/a9_radimagenet{suf}.md', 'w').write('RadImageNet-VQA was not run (RUN_RADIMAGENET = False).\n')
+with open(f'{RESULTS}/a9_build.md', 'w') as fh:
+    fh.write('# A9: what was run\n\nMedVIGIL: ' + open(f'{MV}/medvigil_report.json').read() + '\n\nOverlap with training: '
+             + open(MV_OVERLAP).read() + '\n\nRadImageNet-VQA: '
+             + (open(f'{RIN}/radimagenet_report.json').read() if RUN_RADIMAGENET else 'not run') + '\n')
+sh(f'python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md')
+"""),
+        publish("MedScope report - 65 outside benchmarks A9", """
+    ('A9: what was run', read_text(f'{RESULTS}/a9_build.md')),
+    ('MedVIGIL, the prompt used for every model in this study (primary)', read_text(f'{RESULTS}/a9_medvigil.md')),
+    ('MedVIGIL, plain prompt (secondary)', read_text(f'{RESULTS}/a9_medvigil_plain.md')),
+    ('RadImageNet-VQA abnormality detection, the prompt used for every model in this study (primary)', read_text(f'{RESULTS}/a9_radimagenet.md')),
+    ('RadImageNet-VQA abnormality detection, plain prompt (secondary)', read_text(f'{RESULTS}/a9_radimagenet_plain.md')),
+    ('API spend', read_text(f'{RESULTS}/api_cost.md')),
+"""),
+        md("## Done\n\nThe reports are in `MyDrive/medscope/results/` (a9_*) and in the published report. Tell me when it "
+           "has finished and I will read the results into the manuscript."),
+        code(DONE_CELL),
+    ]
+
+
 
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
@@ -8040,6 +8228,7 @@ NOTEBOOKS = {
     "62_strengthen.ipynb": nb62_strengthen,
     "63_vcd_readers.ipynb": nb63_vcd_readers,
     "64_pairs_intervals_placements.ipynb": nb64_pairs_intervals_placements,
+    "65_outside_benchmarks.ipynb": nb65_outside_benchmarks,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 
