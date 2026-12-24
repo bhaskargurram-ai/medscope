@@ -3872,3 +3872,58 @@ lost there. Not shown: any gain on MedVIGIL. Lower than the earlier recipe on th
 recipe) against 0.744 (MedScope-4B-N). Lesion-free images on which the finding is claimed did not fall for Qwen3.5-4B
 (0.205 before training, 0.229 after). J on the dev part of RadImageNet-VQA, which chose the checkpoint, was higher than
 on the test part for Lingshu-7B (+0.259 against +0.102). One seed per arm. Amendment 20 is the confirmation.
+
+## 2026-12-24 — Confirmation of twin training: ProbMed and a second seed (notebook 68, Amendment 20)
+
+Reports on Drive: `results/v13_summary.md`, `v13_reading.md`, `v13_probmed_seed0.md`, `v13_probmed_seed1.md`. ProbMed: 800 images
+drawn by a fixed rule, 790 read (10 near-copy a training image). Intervals: 2,000 resamples of images, seed 0, paired.
+
+| Trained minus own base | Lingshu-7B seed 0 | Lingshu-7B seed 1 | Qwen3.5-4B seed 0 | Qwen3.5-4B seed 1 |
+| --- | --- | --- | --- | --- |
+| Main test, ESG | +0.196 (0.133 to 0.265) | +0.183 (0.124 to 0.247) | +0.256 (0.180 to 0.333) | +0.320 (0.242 to 0.401) |
+| RadImageNet-VQA, J | +0.048 (-0.005 to 0.099) | +0.061 (0.015 to 0.101) | +0.128 (0.041 to 0.215) | +0.198 (0.109 to 0.285) |
+| MedVIGIL, G (points) | +4.0 (-4.2 to 12.3) | +4.8 (-2.7 to 13.0) | 0.0 (-10.3 to 11.3) | +12.1 (1.7 to 23.2) |
+| Rule of Amendment 19 | PASS | PASS | PASS | PASS |
+| ProbMed conditions, J | -0.031 (-0.060 to -0.002) | -0.055 (-0.085 to -0.026) | +0.164 (0.111 to 0.215) | +0.189 (0.140 to 0.238) |
+| Rule of Amendment 20 | NOT CONFIRMED | NOT CONFIRMED | CONFIRMED | CONFIRMED |
+
+Holds with both seeds: Lingshu-7B **no**, Qwen3.5-4B **yes by the rule**; Amendment 21 below qualifies the second.
+Main test, seed 1 (base -> trained): Qwen ESG 0.329 -> 0.648, lesion present and correct 0.758 -> 0.833, erased finding still
+claimed 0.447 -> 0.187, lesion-free images claimed 0.205 -> 0.299 (seed 0: 0.229); Lingshu ESG 0.416 -> 0.598, erased 0.320 ->
+0.142, lesion-free 0.125 -> 0.059. ProbMed J, base -> seed 0 / seed 1: Lingshu 0.472 -> 0.441 / 0.417; Qwen 0.239 -> 0.403 /
+0.428; MedScope-4B-N (earlier recipe) 0.342. Checkpoints chosen for seed 1: Lingshu step 800, Qwen step 400.
+
+**Run note.** The session of Qwen seed 1 stopped at step 650 (24 Dec, 8:07 ET) and was resumed from the checkpoint of step
+600 in a second session. Steps 610 to 650 were run in both and agree closely (pair loss 0.961 / 0.958 at step 610, 0.782 / 0.776
+at step 650). Unsloth was 2026.12.15 in the first session and 2026.12.16 in the second; the GPU was an A100 of 80 GB, then of
+40 GB. The chosen checkpoint (step 400) comes from the first session.
+
+## 2026-12-24 — Is Qwen's outside gain a gain in answering? (notebook 69, Amendment 21; post hoc)
+
+Reports on Drive: `results/v14_pm_*.md`, `v14_rin_*.md`. J with the shares (yes-questions answered yes / no-questions answered
+no). Under the benchmark prompt untrained Qwen gave no answer to 245 of 1,707 ProbMed questions (236 of 1,432 condition
+questions) and 40 of 700 RadImageNet-VQA questions; under the plain prompt it answered all. The trained models answered all.
+
+| Comparison | Seed | Base J | Trained J | Difference | Reading |
+| --- | --- | --- | --- | --- | --- |
+| ProbMed conditions, MAIN (base plain prompt, trained benchmark prompt) | 0 | 0.495 (81.8 / 67.7) | 0.403 (54.4 / 85.9) | -0.092 (-0.134 to -0.048) | worse |
+| | 1 | 0.495 | 0.428 (60.0 / 82.8) | -0.067 (-0.109 to -0.030) | worse |
+| ProbMed conditions, both plain prompt | 0 | 0.495 | 0.453 (66.2 / 79.1) | -0.042 (-0.080 to -0.007) | worse |
+| | 1 | 0.495 | 0.460 (75.9 / 70.1) | -0.035 (-0.065 to -0.007) | worse |
+| ProbMed conditions, benchmark prompt, answered by both (1,196) | 0 | 0.484 | 0.426 | -0.058 (-0.107 to -0.014) | worse |
+| | 1 | 0.484 | 0.458 | -0.026 (-0.069 to 0.019) | no difference shown |
+| RadImageNet-VQA (base plain prompt, trained benchmark prompt) | 0 | 0.113 (96.0 / 15.2) | 0.229 (44.7 / 78.2) | +0.117 (0.039 to 0.196) | better |
+| | 1 | 0.113 | 0.298 (52.7 / 77.2) | +0.186 (0.106 to 0.268) | better |
+| RadImageNet-VQA, both plain prompt | 0 | 0.113 | 0.259 (56.9 / 69.0) | +0.146 (0.066 to 0.228) | better |
+| | 1 | 0.113 | 0.282 (75.9 / 52.3) | +0.170 (0.093 to 0.245) | better |
+| RadImageNet-VQA, benchmark prompt, answered by both (660) | 0 | 0.218 | 0.212 | -0.006 (-0.085 to 0.076) | no difference shown |
+| | 1 | 0.218 | 0.286 | +0.068 (-0.014 to 0.151) | no difference shown |
+
+ProbMed's abnormality question (275), main comparison: +0.055 (-0.039 to 0.152) and +0.038 (-0.037 to 0.110), no difference
+shown; both with the plain prompt +0.018 (-0.067 to 0.108) and -0.107 (-0.175 to -0.045), the second worse.
+
+**Reading (Amendment 21).** ProbMed: worse with both seeds. The gain read by the rule of Amendment 20 is a gain in giving an
+answer, not in telling present from made-up conditions; against a base that answers everything the trained models lose a
+little. RadImageNet-VQA: better with both seeds. The paper may say that twin training improves separation on RadImageNet-VQA,
+and must say that it does not on ProbMed, for either model family. Trained models say yes less often on ProbMed conditions
+(present conditions confirmed: 54.4% and 60.0% against 81.8%).
