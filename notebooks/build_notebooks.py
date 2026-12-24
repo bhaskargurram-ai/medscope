@@ -8724,6 +8724,84 @@ print('\n'.join(rows))
     ]
 
 
+def nb69_plain_check() -> list[dict]:
+    """Notebook 69 (Amendment 21): untrained Qwen3.5-4B with a prompt under which it answers, against the trained models."""
+    return [md("""
+# MedScope 69: is the outside gain only a gain in answering? (Amendment 21)
+
+Under the benchmark's prompt, untrained Qwen3.5-4B often gives no answer, which counts as wrong. This notebook asks the
+same questions with a short plain prompt, under which it answers, and compares the trained models with that. The rule
+is in `docs/REVIEW_EXPERIMENTS.md`, Amendment 21, written before these runs.
+
+**Run it after notebook 68 has finished.** No training, no API calls. About 45 to 60 minutes on an A100, about twice
+that on an L4 (24 GB is enough here). Every step resumes.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`.
+""" + SECRETS_NOTE),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code(r"""
+import json, time
+assert 'Amendment 21' in open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read(), 'Amendment 21 missing: pull the repository'
+import torch
+if not torch.cuda.is_available():
+    raise SystemExit('Runtime > Change runtime type > L4 or A100, then run all again.')
+BATCH = 24 if torch.cuda.get_device_properties(0).total_memory / 2 ** 30 > 38 else 12
+R = lambda run: f'{RESULTS}/{run}'
+PM_VIEWS, PM_OVERLAP = f'{DRIVE}/outside/probmed/views_probmed.jsonl', f'{DRIVE}/outside/probmed/overlap.json'
+RIN_TEST = f'{DRIVE}/v12/views_radimagenet_test.jsonl'
+need = [PM_VIEWS, PM_OVERLAP, RIN_TEST, f'{DRIVE}/v12/choice_qwen.json', f'{DRIVE}/v13/choice_qwen.json']
+need += [f'{R(r)}/transcripts.jsonl' for r in ('v13_qwen_base_pm', 'v13_qwen_seed0_pm', 'v13_qwen_seed1_pm', 'v12_qwen_base_rintest',
+                                               'v12_qwen_rintest', 'v13_qwen_seed1_rintest', 'a9_base_rin_plain')]
+missing = [f for f in need if not os.path.exists(f)]
+if missing:
+    raise SystemExit('Missing (has notebook 68 finished?):\n  ' + '\n  '.join(missing))
+QWEN = 'Qwen/Qwen3.5-4B'
+ADAPTER = {0: json.load(open(f'{DRIVE}/v12/choice_qwen.json'))['adapter'], 1: json.load(open(f'{DRIVE}/v13/choice_qwen.json'))['adapter']}
+print(ADAPTER)
+sh('cd /content/medscope && python -m pytest -q tests/test_answered_only.py tests/test_probmed.py')
+
+def run(adapter, views, run_name, split):
+    if os.path.exists(f'{R(run_name)}/summary.json'):
+        print(run_name, 'already done')
+        return
+    t0 = time.time()
+    sh(f'cd /content/medscope && python scripts/evaluate.py --model {QWEN} ' + (f'--adapter {adapter} ' if adapter else '')
+       + f'--views {views} --out {R(run_name)} --name {run_name} --split {split} --prompt plain --quant none --batch-size {BATCH}')
+    print(f'{run_name} finished in {round((time.time() - t0) / 60)} min')
+"""),
+        code(r"""
+run(None, PM_VIEWS, 'v14_qwen_base_pm_plain', 'probmed')
+for s in (0, 1):
+    run(ADAPTER[s], PM_VIEWS, f'v14_qwen_seed{s}_pm_plain', 'probmed')
+    run(ADAPTER[s], RIN_TEST, f'v14_qwen_seed{s}_rintest_plain', 'radimagenet_test')
+"""),
+        code(r"""
+NEW = {'pm': ('v13_qwen_seed0_pm', 'v13_qwen_seed1_pm'), 'rin': ('v12_qwen_rintest', 'v13_qwen_seed1_rintest')}
+BASE = {'pm': ('v13_qwen_base_pm', 'v14_qwen_base_pm_plain'), 'rin': ('v12_qwen_base_rintest', 'a9_base_rin_plain')}
+PLAIN = {'pm': 'v14_qwen_seed{}_pm_plain', 'rin': 'v14_qwen_seed{}_rintest_plain'}
+def read(kind, label, pairs, extra=''):
+    views = f'{PM_VIEWS} --overlap {PM_OVERLAP}' if kind == 'pm' else RIN_TEST
+    arg = ' '.join(f'"seed {s}={R(b)},{R(n)}"' for s, b, n in pairs)
+    print(f'\n--- {label} ---')
+    sh(f'cd /content/medscope && python scripts/answered_only.py --views {views} --pair {arg} {extra} --out {RESULTS}/v14_{kind}_{label}.md')
+for k in ('pm', 'rin'):
+    read(k, 'main', [(s, BASE[k][1], NEW[k][s]) for s in (0, 1)], '--j-only')                    # base plain, trained benchmark prompt
+    read(k, 'bothplain', [(s, BASE[k][1], PLAIN[k].format(s)) for s in (0, 1)], '--j-only')
+    read(k, 'bothbenchmark', [(s, BASE[k][0], NEW[k][s]) for s in (0, 1)])
+"""),
+        publish("MedScope report - 69 answering or seeing", """
+    ('ProbMed, MAIN: base with the plain prompt, trained with the benchmark prompt', read_text(f'{RESULTS}/v14_pm_main.md')),
+    ('RadImageNet-VQA: base with the plain prompt, trained with the benchmark prompt', read_text(f'{RESULTS}/v14_rin_main.md')),
+    ('ProbMed, both with the plain prompt', read_text(f'{RESULTS}/v14_pm_bothplain.md')),
+    ('RadImageNet-VQA, both with the plain prompt', read_text(f'{RESULTS}/v14_rin_bothplain.md')),
+    ('ProbMed, both with the benchmark prompt', read_text(f'{RESULTS}/v14_pm_bothbenchmark.md')),
+    ('RadImageNet-VQA, both with the benchmark prompt', read_text(f'{RESULTS}/v14_rin_bothbenchmark.md')),
+"""),
+        md("## Done\n\nTell me when it has finished and I will read it with you."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -8829,6 +8907,7 @@ NOTEBOOKS = {
     "66_screen_bases.ipynb": nb66_screen_bases,
     "67_twin_training.ipynb": nb67_twin_training,
     "68_confirm_twin.ipynb": nb68_confirm_twin,
+    "69_plain_check.ipynb": nb69_plain_check,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

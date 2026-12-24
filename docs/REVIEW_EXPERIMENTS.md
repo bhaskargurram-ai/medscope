@@ -1118,3 +1118,32 @@ test images' chance variation. RadImageNet-VQA and MedVIGIL have been read befor
 labels come from captions and report labels through a language model, not from radiologists, and Lingshu-7B's own
 pre-training may have included its images (a comparison with its own base is unaffected by that, its level is not). Two
 seeds show whether a result repeats; they do not estimate the spread between seeds well.
+
+## Amendment 21 (24 Dec 2026): is the outside gain of Qwen3.5-4B only a gain in answering?
+
+Post hoc: written after Part A of Amendment 20 and after the checks below. The readings of Amendments 19 and 20 stand
+as they are; this adds what they mean.
+
+**What was seen.** Under the benchmark prompt untrained Qwen3.5-4B gives no answer to 245 of the 1,707 ProbMed
+questions read (it uses up its tool calls, or asks a question back) and to 40 of the 700 RadImageNet-VQA questions; by the
+rules these count as wrong. The trained model answers all. On the questions both answered, trained minus base J is
+-0.058 (-0.107 to -0.014) for ProbMed's conditions (+0.164 by the rule) and -0.006 (-0.085 to 0.076) for RadImageNet-VQA
+(+0.128 by the rule). Untrained Lingshu-7B answered every ProbMed question, so its result is not affected. "Answered by
+both" leaves out the questions the base found hardest to answer, so it favours the base. The comparison that has
+neither fault is with a base that answers everything. For RadImageNet-VQA it exists already (notebook 65, the short
+plain prompt): base J +0.113 (yes to 96.0% of abnormal and to 84.8% of normal scans), trained model +0.229, difference
++0.117 (0.039 to 0.196).
+
+**What is run** (notebook 69). On the same ProbMed questions with the plain prompt: untrained Qwen3.5-4B, and the
+trained models of seed 0 and seed 1. On RadImageNet-VQA's test part with the plain prompt: the two trained models.
+
+**Reading, fixed before these runs.** Main: trained model under the benchmark prompt (the one it was trained with)
+against the base under the plain prompt, on ProbMed's condition questions, for each seed: "better" if the 95% interval of
+the difference in J is above 0; "worse" if it is below 0 or J is lower by more than 0.05; else "no difference shown". J
+alone is read, not the sensitivity margin of Amendment 20, because the two models use different prompts and a base that
+says yes to almost everything (as on RadImageNet-VQA) would make any other model fail that margin; both parts of J are
+printed. Secondary: both models under the plain prompt; the questions both answered; the abnormality question.
+
+**What the paper may say.** That training improves separation outside, for a benchmark, only if the main reading is
+"better" with both seeds. If not, the outside gain under the benchmark prompt is described as a gain in giving an
+answer. Every table that compares with untrained Qwen3.5-4B states its number of non-answers.
