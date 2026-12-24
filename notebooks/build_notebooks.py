@@ -8802,6 +8802,235 @@ for k in ('pm', 'rin'):
     ]
 
 
+def nb70_review_checks() -> list[dict]:
+    """Notebook 70 (Amendment 22, R44-R51): one notebook for every point of a colleague's review of the paper."""
+    return [md("""
+# MedScope 70: the review checks, all in one (Amendment 22)
+
+Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 22, before it ran. Every result is reported.
+
+| Point raised | What this notebook does |
+| --- | --- |
+| Leftover lesion | **R46**: the 219 lesions erased again with a wider margin |
+| Memorisation | **R44**: images first public after every model's training cutoff (brain MRI, 1 Sep 2026; liver MRI, 1 Dec 2026). **R47**: claims by the year a dataset came out |
+| The patch looks odd | **R45**: the same edit, at the same position, on 288 lesion-free images. **R48**: questions that name the finding as the main table |
+| Tuned on the main test | **R49**: every trained model on the new and replication sets first, at matched sensitivity |
+| Clinicians set the weights | **R50**: harm with clinicians' weights (`clinician_weights.json`), or a range of weights without them |
+| Usual in the journal | **R51**: time, memory and API cost per image |
+
+**Runtime:** an A100, about 5-8 hours. Every step resumes: after a disconnect, Run all again and nothing finished is
+repeated. The API runs and the GPU runs go side by side.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
+
+**Cost:** step 3 prints the projected API cost and stops if it is above `BUDGET_USD` (about $100-170 is expected).
+""" + SECRETS_NOTE),
+        code("""BUDGET_USD = 220          # the API runs stop before starting if the projected cost is higher
+CAP = 60                  # lesion slices and lesion-free slices per new source (Amendment 22)"""),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code("!pip install -q -U openai anthropic google-genai huggingface_hub\n!pip install -q nibabel remotezip"), code(LAMA_CELL),
+        code(RESTORE_ALL), code(RESTORE_V4), code(RESTORE_EVAL),
+        code(r"""
+assert 'Amendment 22' in open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read(), 'Amendment 22 missing: pull the repository'
+for k in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'HF_TOKEN'):
+    if secret(k):
+        os.environ[k] = secret(k)
+import json, shutil, subprocess, sys, time, torch
+from concurrent.futures import ThreadPoolExecutor
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 38:
+    raise SystemExit('Runtime > Change runtime type > A100, then run all again (Lingshu-7B runs in 16-bit).')
+FRONTIER = """ + repr(FRONTIER) + r"""
+KEY = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}
+nokey = sorted({p for _, p, _ in FRONTIER if not os.environ.get(KEY[p])})
+if nokey:
+    raise SystemExit(f'API key missing for {nokey}: add the secret (notebook access on) and run all again.')
+R = lambda run: f'{RESULTS}/{run}'
+R22, REP = f'{DRIVE}/review22', f'{DRIVE}/replication'
+os.makedirs(R22, exist_ok=True)
+QWEN, LINGSHU = 'Qwen/Qwen3.5-4B', 'lingshu-medical-mllm/Lingshu-7B'
+choice = lambda d, t: json.load(open(f'{DRIVE}/{d}/choice_{t}.json'))['adapter']
+FINAL = json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter']
+V6A = json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']
+# run-name pattern, model, adapter, batch size, sets (the first three models have answers on the older sets already)
+NEW = ('fresh26', 'sham', 'wide')
+OLD = ('ext3', 'ext2', 'fresh', 'ext')
+LOCAL = [('v4_final_{}', QWEN, FINAL, 24, NEW), ('v6_{}', QWEN, V6A, 24, NEW), ('v2_base_qwen35_{}', QWEN, '', 24, NEW),
+         ('v15_qwen_s0_{}', QWEN, choice('v12', 'qwen'), 24, NEW + OLD), ('v15_qwen_s1_{}', QWEN, choice('v13', 'qwen'), 24, NEW + OLD),
+         ('v15_lingshu_base_{}', LINGSHU, '', 8, NEW + OLD), ('v15_lingshu_s0_{}', LINGSHU, choice('v12', 'lingshu'), 8, NEW + OLD),
+         ('v15_lingshu_s1_{}', LINGSHU, choice('v13', 'lingshu'), 8, NEW + OLD)]
+EX3 = f'{REP}/views_external3/test/views_clean.jsonl {REP}/external3/negatives/views_negatives_external3.jsonl'
+need = [a + '/adapter_config.json' for _, _, a, _, _ in LOCAL if a] + EX3.split() + [R(r) for r, _, _ in FRONTIER]
+need += [R(r) for r in ('v12_qwen_test', 'v13_qwen_seed1_test', 'v12_lingshu_test', 'v13_lingshu_seed1_test', 'v12_lingshu_base_test',
+                        'v4_final_test', 'v6_test', 'v2_base_qwen35_test')] + [R(r.replace('_test', '_ext3')) for r, _, _ in FRONTIER]
+missing = [p for p in need if not os.path.exists(p)]
+assert not missing, f'missing on Drive: {missing}'
+def done(run):
+    # finished, and not a run whose requests failed (e.g. the API refused the model): such a run is redone
+    f = f'{R(run)}/summary.json'
+    if not os.path.exists(f):
+        return False
+    bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
+    if bad == bad and bad >= 0.5 and run.startswith('v2_') and 'base' not in run:
+        print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
+        return False
+    return True
+sh('cd /content/medscope && python -m pytest -q tests/test_amendment22.py')
+if not os.path.exists(f'{R22}/clinician_weights.json'):
+    print('No clinician_weights.json yet: R50 will print a range of weights. The form is docs/CLINICIAN_WEIGHTS.md.')
+print('all inputs found')
+"""),
+        md("""## 1. R44: images first public after the training cutoffs
+
+Reads the two Warsaw datasets from Zenodo. If Zenodo does not serve parts of files, whole archives are downloaded
+(3 GB for the brain, 12 GB or more for the liver), which can take an hour."""),
+        code(r"""
+F26, F26_NEG = f'{R22}/fresh26/views_clean.jsonl', f'{R22}/fresh26/negatives.jsonl'
+if not (os.path.exists(F26) and os.path.exists(F26_NEG)):
+    SRC, BUILD = f'{R22}/fresh26_source', f'{R22}/fresh26_build'
+    if not os.path.exists(f'{SRC}/fresh2026_report.txt'):
+        sh(f'cd /content/medscope && python scripts/prepare_fresh2026.py --out {SRC} --cache {WORK}/raw/fresh2026 --cap {CAP}')
+    sh(f'cd /content/medscope && python scripts/build_views.py --manifest {SRC}/cases_test.jsonl --out {BUILD} --inpainter lama')
+    NEGF = f'{SRC}/negatives/views_negatives_fresh2026.jsonl'
+    REF = f'{TRAIN_V4_BASE} {TEST_VIEWS} {TEST_NEG} {TRAIN_NEG_V4} {EXT2} {FRESH} {EX3}'
+    sh(f'cd /content/medscope && python scripts/check_views.py --views {BUILD}/views.jsonl --dedup-against {REF}')
+    sh(f'cd /content/medscope && python scripts/dedup_negatives.py --negatives {NEGF} --against {REF}')
+    os.makedirs(f'{R22}/fresh26', exist_ok=True)
+    with open(F26 + '.part', 'w') as f:            # no degraded copies (Amendment 22)
+        f.writelines(l for l in open(f'{BUILD}/views_clean.jsonl') if json.loads(l)['kind'] != 'degraded')
+    shutil.copy(NEGF, F26_NEG + '.part')
+    os.replace(F26 + '.part', F26)
+    os.replace(F26_NEG + '.part', F26_NEG)
+print(open(f'{R22}/fresh26_source/fresh2026_report.txt').read())
+count = lambda files: sum(sum(1 for _ in open(f)) for f in files.split())
+print('after the checks:', count(F26) // 3, 'lesion cases,', count(F26_NEG), 'lesion-free images')
+assert count(F26) >= 3 * 40, 'too few cases passed the checks: copy the lines above into the chat'
+
+# a look at the images before any model is paid for: unedited, erased, control edit
+from PIL import Image
+rows = [json.loads(l) for l in open(F26)]
+by = {}
+for v in rows:
+    by.setdefault(v['case_id'], {})[v['kind']] = v['image_path']
+show = [c for p in ('wawglio', 'wawliver') for c in sorted(by) if c.startswith(p)][:3] + [c for c in sorted(by) if c.startswith('wawliver')][:3]
+sheet = Image.new('RGB', (3 * 220, len(show) * 220))
+for i, c in enumerate(show):
+    for j, k in enumerate(('original', 'target_removal', 'random_removal')):
+        im = Image.open(by[c][k]).convert('RGB')
+        im.thumbnail((220, 220))
+        sheet.paste(im, (j * 220, i * 220))
+sheet.save(f'{R22}/fresh26/examples.png')
+display(sheet)
+"""),
+        md("## 2. R45 and R46: the same-position edit and the wider erasure"),
+        code(r"""
+SHAM, WIDE = f'{R22}/sham/views.jsonl', f'{R22}/wide/views.jsonl'
+if not os.path.exists(f'{R22}/sham/report.json'):
+    sh(f'cd /content/medscope && python scripts/patch_controls.py sham --views {TEST_VIEWS} --negatives {TEST_NEG} --out {R22}/sham')
+if not os.path.exists(f'{R22}/wide/report.json'):
+    sh(f'cd /content/medscope && python scripts/patch_controls.py wide --views {TEST_VIEWS} --out {R22}/wide')
+for k in ('sham', 'wide'):
+    print(k, open(f'{R22}/{k}/report.json').read())
+SETS = {'fresh26': f'{F26} {F26_NEG}', 'sham': SHAM, 'wide': WIDE, 'ext3': EX3, 'ext2': EXT2, 'fresh': FRESH, 'ext': EXT_VIEWS}
+VOCAB = {'sham': f'--vocab-from {TEST_VIEWS} {TEST_NEG}', 'wide': f'--vocab-from {TEST_VIEWS} {TEST_NEG}'}   # judged as on the main test
+"""),
+        md("## 3. Cost check, then the API runs and the GPU runs side by side"),
+        code(r"""
+from medscope.api_policy import measured_cost_per_view
+def per_view(run, mid):
+    usd = (measured_cost_per_view(R(run)) or {}).get('usd_per_view') or 0.0
+    return usd * (2 if mid == 'gemini-4-argon' else 1)      # its December price is twice the stored one
+JOBS = [(p, mid, s, run.replace('_test', f'_{s}'), run) for s in NEW for run, p, mid in FRONTIER]
+cost = 0.0
+for p, mid, s, run, src in JOBS:
+    c = 0.0 if done(run) else per_view(src, mid) * count(SETS[s])
+    cost += c
+    print(f'{run:28s} {mid:24s} {count(SETS[s]):5d} views  ${c:7.2f}' + ('  (done)' if done(run) else ''))
+print(f'projected API cost still to spend: ${cost:.2f} (budget ${BUDGET_USD})')
+if cost > BUDGET_USD:
+    raise SystemExit('Above the budget: raise BUDGET_USD in the first cell if you accept the cost, then run all again.')
+"""),
+        code(r"""
+def provider_jobs(provider):          # one provider's jobs one after another; the three providers side by side
+    for p, mid, s, run, _ in JOBS:
+        if p != provider or done(run):
+            continue
+        log = f'{R22}/log_{run}.txt'
+        subprocess.run(f'python scripts/evaluate.py --api {p} --model {mid} --views {SETS[s]} --out {R(run)} --name {mid}-{s} '
+                       f'--split {s} --batch-size 8 {VOCAB.get(s, "")} > {log} 2>&1', shell=True, cwd='/content/medscope')
+with ThreadPoolExecutor(3) as ex:
+    waiting = [ex.submit(provider_jobs, p) for p in ('openai', 'anthropic', 'gemini')]
+    for sets in (NEW, OLD):            # the new sets for every model first
+        for pattern, repo, adapter, batch, has in LOCAL:
+            for s in (s for s in sets if s in has):
+                run = pattern.format(s)
+                if done(run):
+                    print(run, 'already done')
+                    continue
+                t0 = time.time()
+                sh(f'cd /content/medscope && python scripts/evaluate.py --model {repo} ' + (f'--adapter {adapter} ' if adapter else '')
+                   + f'--views {SETS[s]} --out {R(run)} --name {run} --split {s} --quant none --batch-size {batch} {VOCAB.get(s, "")}')
+                print(f'{run} finished in {round((time.time() - t0) / 60)} min')
+    print('GPU runs finished; waiting for the API runs')
+    for w in waiting:
+        w.result()
+failed = [j[3] for j in JOBS if not done(j[3])]
+for run in failed:
+    log = f'{R22}/log_{run}.txt'
+    print(f'--- {run} did not finish; end of its log:\n' + (open(log).read()[-800:] if os.path.exists(log) else 'no log'))
+"""),
+        code(r"""
+ACCEPT_MISSING = False     # set True only if a provider no longer serves a model (see the logs above)
+if failed and not ACCEPT_MISSING:
+    raise SystemExit(f'{len(failed)} API runs did not finish. Run all again: finished runs are kept.')
+print('all runs finished' if not failed else 'not run: ' + ', '.join(failed))
+"""),
+        md("## 4. R51: time and memory on this GPU"),
+        code(r"""
+RC = f'{R22}/run_cost_' + torch.cuda.get_device_name(0).replace(' ', '_') + '.json'
+have = {r['name'] for r in json.load(open(RC))} if os.path.exists(RC) else set()
+for name, repo, adapter in (('Qwen3.5-4B (base)', QWEN, ''), ('MedScope-4B-N', QWEN, V6A), ('Twin Qwen, seed 1', QWEN, choice('v13', 'qwen')),
+                            ('Lingshu-7B (base)', LINGSHU, ''), ('Twin Lingshu, seed 1', LINGSHU, choice('v13', 'lingshu'))):
+    if name not in have:
+        sh(f'cd /content/medscope && python scripts/run_cost.py --model {repo} ' + (f'--adapter {adapter} ' if adapter else '')
+           + f'--views {F26} --name "{name}" --out {RC}')
+rows = ['# R51. Running cost', '', 'One image at a time, 16-bit.', '',
+        '| Model | Parameters (billion) | Median time per image (s) | 95th percentile (s) | Peak GPU memory (GB) | GPU |', '| --- | --- | --- | --- | --- | --- |']
+rows += [f"| {r['name']} | {r['parameters_bn']} | {r['median_s']} | {r['p95_s']} | {r['peak_gpu_gb']} | {r['gpu']} |" for r in json.load(open(RC))]
+rows += ['', '| Commercial model | Measured API cost per image (US$, new images) |', '| --- | --- |']
+for run, _, mid in FRONTIER:
+    usd = (measured_cost_per_view(R(run.replace('_test', '_fresh26'))) or {}).get('usd_per_view')
+    rows.append(f'| {mid} | ' + (f'{usd:.4f}' if usd else '--') + ' |')
+open(f'{RESULTS}/r51_running_cost.md', 'w').write('\n'.join(rows) + '\n')
+print('\n'.join(rows))
+"""),
+        md("## 5. The readings (R44 to R50)"),
+        code(r"""
+sets = {'main': f'{TEST_VIEWS} {TEST_NEG}', **{k: SETS[k] for k in ('ext3', 'fresh26', 'ext', 'ext2', 'fresh')}}
+args = ' '.join(f'--set "{k}={v}"' for k, v in sets.items())
+OUT22 = f'{RESULTS}/r22'
+sh(f'cd /content/medscope && python scripts/review_checks.py --results {RESULTS} {args} --sham {SHAM} --wide {WIDE} '
+   f'--weights {R22}/clinician_weights.json --out {OUT22}')
+sh(f'cd /content/medscope && python scripts/api_cost.py --results {RESULTS} --out {RESULTS}/api_cost.md')
+"""),
+        publish("MedScope report - 70 review checks", """
+    ('R44: images first public after the training cutoffs', read_text(f'{OUT22}/r44_after_cutoff.md')),
+    ('R45: the same-position edit on lesion-free images', read_text(f'{OUT22}/r45_same_position_edit.md')),
+    ('R46: a wider erasure', read_text(f'{OUT22}/r46_wide_erasure.md')),
+    ('R47: claims by release year', read_text(f'{OUT22}/r47_release_year.md')),
+    ('R48: questions that name the finding', read_text(f'{OUT22}/r48_named_findings.md')),
+    ('R49: matched sensitivity, new sources first', read_text(f'{OUT22}/r49_matched_sensitivity.md')),
+    ('R50: harm with clinical weights', read_text(f'{OUT22}/r50_clinical_weights.md')),
+    ('R51: running cost', read_text(f'{RESULTS}/r51_running_cost.md')),
+    ('The new images', read_text(f'{R22}/fresh26_source/fresh2026_report.txt')),
+    ('API spend', read_text(f'{RESULTS}/api_cost.md')),
+"""),
+        md("## Done\n\nThe readings are in `MyDrive/medscope/results/r22/`. Tell me when it has finished and I will read it with you."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -8908,6 +9137,7 @@ NOTEBOOKS = {
     "67_twin_training.ipynb": nb67_twin_training,
     "68_confirm_twin.ipynb": nb68_confirm_twin,
     "69_plain_check.ipynb": nb69_plain_check,
+    "70_review_checks.ipynb": nb70_review_checks,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

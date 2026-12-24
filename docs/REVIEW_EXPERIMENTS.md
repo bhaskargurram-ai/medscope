@@ -1147,3 +1147,67 @@ printed. Secondary: both models under the plain prompt; the questions both answe
 **What the paper may say.** That training improves separation outside, for a benchmark, only if the main reading is
 "better" with both seeds. If not, the outside gain under the benchmark prompt is described as a gain in giving an
 answer. Every table that compares with untrained Qwen3.5-4B states its number of non-answers.
+
+## Amendment 22 (24 Dec 2026; R44-R51): a colleague's review: leftover lesion, memorisation, the patch, named findings, new sources first, clinicians' weights
+
+Written before any run or reading below. Known when this was written: every result logged up to 24 December 2026, among
+them the split by question wording (R20 and the exploratory analysis of 22 December), the operating points on the main
+test and the replication (A3), and the readers' answers (R42). Not known: any answer to an image of R44, R45 or R46; any
+answer of the twin-trained models outside the main test, RadImageNet-VQA, MedVIGIL and ProbMed; claims by release year.
+Moving the main analysis to questions that name the finding is a change made after the main results were seen, and the
+paper says so. Analyses marked descriptive have no rule.
+
+**R44. Images first public after the training cutoffs (memorisation).** Two sets whose files became public after June
+2026, the latest training cutoff stated for a tested commercial model: diffuse glioma, brain MRI (Medical University of
+Warsaw, Zenodo 22205631, 1 September 2026, CC BY 4.0) and WAW-TACE-2, liver MRI (Zenodo 24542854, 1 December 2026, CC BY-NC
+4.0). Earlier versions of both records were restricted and held no files. Up to 60 lesion slices and 60 lesion-free
+slices each, one patient per slice of a kind, built by `scripts/prepare_fresh2026.py` with the size rule, tool (LaMa) and
+checks of every earlier set; no degraded copies. Every question names the finding. The nine commercial models, MedScope-4B,
+MedScope-4B-N, the base and the twin-trained models are run once.
+Reading: memorised images do not explain the claims if the pooled erased-lesion claim rate of the commercial models has a
+95% interval with a lower limit above 20% (the rule of R35). Descriptive: each source; brain MRI against older brain MRI.
+A limit: "after the cutoff" rests on the providers' statements and on the records' version history.
+A third candidate, a breast ultrasound set (Zenodo 25126723, 12 December 2026), is not used: its README states that the
+images need the hospital's approval and an agreement.
+
+**R45. The same edit at the same position on lesion-free images (the patch).** Each of the 288 lesion-free main-test images
+gets the edit of a lesion case of the same source (same question where one exists): same tool, that lesion's shape and
+relative position, moved only as far as needed to lie on tissue (`scripts/patch_controls.py sham`).
+Reading, on questions that name the finding, commercial models pooled: the patch alone does not explain the claims if (i)
+the rise from the unedited to the edited lesion-free image has an upper 95% limit below 10 points and (ii) claims on
+erased lesions minus claims on edited lesion-free images have a lower limit above 0. Otherwise the claims on erased
+images are reported net of those on the edited lesion-free images. A limit: the unedited answers are stored runs.
+
+**R46. A wider erasure (leftover lesion).** The 219 main-test lesions are erased again with a margin of 5 pixels plus the
+larger of 10 pixels and half the lesion's equivalent radius (at most 35% of the image).
+Reading, on questions that name the finding, pooled: remains at the border do not explain the claims if the rate with the
+wider erasure has a lower limit above 20%. If claims fall (interval below 0), such remains contribute, and the paper gives
+both rates. This does not replace the specialists' reading (R42), which stays the reference for what is still visible.
+
+**R47. Claims by release year.** Stored answers of the three flagships on every set, questions that name the finding, by the
+year a source was first public. Descriptive.
+
+**R48. Questions that name the finding, new sources first.** The table of claims, ESG, lesions found and lesion-free claims
+for the new images, the replication and the main test. This becomes the main table; generic questions go below it.
+
+**R49. Matched sensitivity, new sources first.** Our models at the sensitivity of each flagship, thresholds set on the other
+half of the cases, on the new images, the replication, the fresh external, fresh internal and external sets, and last the
+main test, marked not confirmatory. The twin-trained models are run on these sets for the first time. The paper may say
+that a trained model beats a flagship at equal sensitivity only for a set where the interval is below 0.
+
+**R50. Weights set by clinicians.** Harm on unedited images only: a false report costs 1, a missed lesion W, a case passed on
+to a person R. The author clinicians give W and R per finding on the form `docs/CLINICIAN_WEIGHTS.md` before they have
+seen any result of R50; the notebook reads them from `MyDrive/medscope/review22/clinician_weights.json`. Without the file
+the notebook prints a range of weights and the weight at which the better model changes. This replaces the net utility
+computed with the training reward as the paper's clinical summary.
+
+**R51. Running cost.** Time per image, peak GPU memory and parameters of the trained and base models, one image at a time, on
+the notebook's GPU; measured API cost per image of the commercial models. Descriptive.
+
+**Not run.** Never-released hospital images: they need ethics approval and permission to send them to commercial services.
+MMedPO and ECDD as trained baselines: MMedPO aligns another model family and needs its own scoring models, and ECDD needs a
+teacher's margins; both are compared in the text. A new reader round.
+
+**Cost.** The notebook prints the projected API cost and stops if it is above the budget in its first cell.
+
+Every result is reported whichever way it falls.
