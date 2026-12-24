@@ -8537,6 +8537,193 @@ print(open(f'{RESULTS}/v12_setup.md').read())
     ]
 
 
+def nb68_confirm_twin() -> list[dict]:
+    """Notebook 68 (Amendment 20): the twin-trained models on ProbMed, and a second training seed for both arms."""
+    return [md("""
+# MedScope 68: confirmation of twin training (Amendment 20)
+
+Notebook 67 trained the new recipe on two base models and both passed. This notebook checks whether that holds. The
+plan and the rules are in `docs/REVIEW_EXPERIMENTS.md`, Amendment 20, written before this notebook ran.
+
+- **Part A (first, about 2 to 3 hours): a third benchmark.** The two base models, the two trained models of notebook 67
+  and the earlier MedScope-4B-N answer ProbMed, which no model of this project has seen. The reading is printed as soon
+  as this part is done.
+- **Part B (about 6 to 8 hours): a second seed.** Both models are trained again with seed 1, everything else the same,
+  tested as in notebook 67 and then on ProbMed.
+
+**Runtime:** an A100 (40 GB or more). Every step resumes: after a disconnect, Run all again.
+
+**Needs:** notebook 67 done. No API calls. **ProbMed asks for its conditions to be accepted once:** open
+https://huggingface.co/datasets/rippleripple/ProbMed signed in to the account of your `HF_TOKEN` and accept.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`.
+""" + SECRETS_NOTE),
+        code(r"""
+# short tag, name, Hugging Face id, batch size of the test runs (halved by itself if it does not fit)
+ARMS = [('lingshu', 'Lingshu-7B', 'lingshu-medical-mllm/Lingshu-7B', 8),
+        ('qwen', 'Qwen3.5-4B', 'Qwen/Qwen3.5-4B', 24)]
+STEPS, SAVE_EVERY, SEED = 800, 200, 1      # seed 1; the rest as in Amendment 19
+N_IMAGES = 800                             # fixed in Amendment 20
+"""),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
+        code(r"""
+import torch
+GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
+print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
+if GPU_GB < 38:
+    raise SystemExit('Runtime > Change runtime type > A100, then run all again (Lingshu-7B is trained in 16-bit).')
+# Unsloth last among the libraries: everything below runs with the libraries as they are after this line
+!pip install -q -U unsloth
+!pip install -q -U huggingface_hub datasets
+"""),
+        code(RESTORE_ALL), code(RESTORE_V4),
+        code(r"""
+import sys, json, time, shutil, subprocess, glob
+doc = open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read()
+assert 'Amendment 20' in doc, 'Amendment 20 missing: pull the repository'
+OUT, V12, V13 = f'{DRIVE}/outside', f'{DRIVE}/v12', f'{DRIVE}/v13'
+os.makedirs(V13, exist_ok=True)
+MV_VIEWS, MV_OVERLAP = f'{OUT}/medvigil/views_medvigil.jsonl', f'{OUT}/medvigil/overlap.json'
+RIN_DEV, RIN_TEST = f'{V12}/views_radimagenet_dev.jsonl', f'{V12}/views_radimagenet_test.jsonl'
+REPLAY = f'{DRIVE}/external/vqa_train/views_vqa_train.jsonl'
+VAL, TEST = f'{VAL_V4} {VAL_NEG_V4}', f'{TEST_VIEWS} {TEST_NEG}'
+TRAIN_ARGS = f'--views {TRAIN_V4} --negatives {TRAIN_NEG_V4} --replay {REPLAY}'
+R = lambda run: f'{RESULTS}/{run}'
+A = lambda tag: f'{ADAPTERS}/v13_{tag}_seed{SEED}'
+CKPTS = list(range(SAVE_EVERY, STEPS + 1, SAVE_EVERY))
+DEV_SETS = [('val', VAL, 'validation', 300), ('rindev', RIN_DEV, 'radimagenet_dev', None)]
+FINAL_SETS = [('test', TEST, 'test', None), ('mv', MV_VIEWS, 'medvigil', None), ('rintest', RIN_TEST, 'radimagenet_test', None)]
+need = [MV_VIEWS, MV_OVERLAP, RIN_DEV, RIN_TEST, REPLAY] + f'{TRAIN_V4} {TRAIN_NEG_V4} {VAL} {TEST}'.split()
+need += [f'{V12}/choice_{t}.json' for t, *_ in ARMS]
+need += [f'{R(f"v12_{t}_base_{s}")}/{f}' for t, *_ in ARMS for s, *_ in DEV_SETS + FINAL_SETS for f in ('summary.json', 'transcripts.jsonl')]
+missing = [f for f in need if not os.path.exists(f)]
+if missing:
+    raise SystemExit('Missing, from notebook 67 or earlier:\n  ' + '\n  '.join(missing))
+FIRST = {t: json.load(open(f'{V12}/choice_{t}.json'))['adapter'] for t, *_ in ARMS}      # the models of notebook 67
+for t, a in FIRST.items():
+    assert os.path.exists(f'{a}/adapter_config.json'), f'adapter missing: {a}'
+print(FIRST)
+
+import importlib.metadata
+def version_of(package):
+    try:
+        return importlib.metadata.version(package)
+    except Exception:
+        return 'not installed'
+VERSIONS = ', '.join(f'{p} {version_of(p)}' for p in ('unsloth', 'transformers', 'peft', 'torch', 'bitsandbytes', 'accelerate'))
+print('libraries:', VERSIONS)
+open(f'{V13}/libraries.txt', 'w').write(VERSIONS + '\n')
+sh('cd /content/medscope && python -m pytest -q tests/test_twin.py tests/test_twin_rule.py tests/test_probmed.py')
+
+def done(run):
+    return os.path.exists(f'{R(run)}/summary.json')
+
+def evaluate(repo, adapter, views, out, name, split, batch, limit=None):
+    # the benchmark's prompt for every run; 16-bit, the precision the adapters are trained in
+    cmd = (f'python scripts/evaluate.py --model {repo} ' + (f'--adapter {adapter} ' if adapter else '')
+           + f'--views {views} --out {out} --name {name} --split {split} --quant none --batch-size {batch}'
+           + (f' --limit-cases {limit}' if limit else ''))
+    sh('cd /content/medscope && ' + cmd)
+
+def run(repo, adapter, views, run_name, name, split, batch, limit=None):
+    if done(run_name):
+        print(run_name, 'already done')
+        return
+    t0 = time.time()
+    evaluate(repo, adapter, views, R(run_name), name, split, batch, limit)
+    print(f'{run_name} finished in {round((time.time() - t0) / 60)} min')
+print('ready')
+"""),
+        md("""## Part A, 1. ProbMed: the images and questions, and the check against the training images
+
+If this stops with an access message, accept the conditions on the dataset's page and run the cell again."""),
+        code(r"""
+PM = f'{OUT}/probmed'
+PM_VIEWS, PM_OVERLAP = f'{PM}/views_probmed.jsonl', f'{PM}/overlap.json'
+if not os.path.exists(PM_VIEWS):
+    sh(f'cd /content/medscope && python scripts/probmed.py build --out {PM} --images {N_IMAGES}')
+print(open(f'{PM}/probmed_report.json').read())
+if not os.path.exists(PM_OVERLAP):
+    sh(f'cd /content/medscope && python scripts/outside_benchmarks.py overlap --views {PM_VIEWS} '
+       f'--train {TRAIN_V4} {TRAIN_NEG_V4} {REPLAY} --out {PM_OVERLAP}')
+"""),
+        md("## Part A, 2. The models of notebook 67 and their bases on ProbMed"),
+        code(r"""
+for tag, name, repo, batch in ARMS:
+    run(repo, None, PM_VIEWS, f'v13_{tag}_base_pm', f'{tag}-base-pm', 'probmed', batch)
+    run(repo, FIRST[tag], PM_VIEWS, f'v13_{tag}_seed0_pm', f'{tag}-seed0-pm', 'probmed', batch)
+V6_ADAPTER = f'{ADAPTERS}/v6_plain_s3/final'
+if os.path.exists(f'{V6_ADAPTER}/adapter_config.json'):          # the earlier recipe, for description only
+    run('Qwen/Qwen3.5-4B', V6_ADAPTER, PM_VIEWS, 'v13_v6_pm', 'medscope4bn-pm', 'probmed', 24)
+def read_probmed(seed, out):
+    arms = ' '.join(f'"{name}, seed {seed}={R(f"v13_{tag}_base_pm")},{R(f"v13_{tag}_seed{seed}_pm")}"' for tag, name, *_ in ARMS)
+    sh(f'cd /content/medscope && python scripts/probmed.py read --views {PM_VIEWS} --overlap {PM_OVERLAP} --arm {arms} '
+       f'--ref "MedScope-4B-N (earlier recipe, Qwen3.5-4B)={R("v13_v6_pm")}" --out {out}')
+read_probmed(0, f'{RESULTS}/v13_probmed_seed0.md')
+print('\nPart A is done. The reading above is final for the models of notebook 67.')
+"""),
+        md("""## Part B. Seed 1: training, choice of the checkpoint, tests (one model after the other; resumes)
+
+The base models are not run again: their answers from notebook 67 are used."""),
+        code(r"""
+CHOICE = {}
+for tag, name, repo, batch in ARMS:
+    print(f'\n=========== {name}, seed {SEED} ===========')
+    if not os.path.exists(f'{A(tag)}/final/adapter_config.json'):
+        sh(f'cd /content/medscope && python scripts/train_twin.py --model {repo} --loader auto --quant none {TRAIN_ARGS} '
+           f'--steps {STEPS} --save-every {SAVE_EVERY} --seed {SEED} --out {A(tag)}')
+    sh(f'cd /content/medscope && python scripts/check_adapter.py --model {repo} --adapter {A(tag)}/ckpt_{CKPTS[0]} --quant none')
+    name_of = lambda s: f'v13_{tag}_seed{SEED}_{s}'
+    for step in CKPTS:
+        for s, views, split, limit in DEV_SETS:
+            run(repo, f'{A(tag)}/ckpt_{step}', views, name_of(f'c{step}_{s}'), f'{tag}-seed{SEED}-step{step}-{s}', split, batch, limit)
+    ck = ' '.join(f'{step}={R(name_of(f"c{step}_val"))},{R(name_of(f"c{step}_rindev"))}' for step in CKPTS)
+    sh(f'cd /content/medscope && python scripts/twin_rule.py choose --arm "{name}, seed {SEED}" --rin-views {RIN_DEV} '
+       f'--base {R(f"v12_{tag}_base_val")},{R(f"v12_{tag}_base_rindev")} --ckpt {ck} --adapters {A(tag)} '
+       f'--out {V13}/choice_{tag}.json --report {V13}/choice_{tag}.md')
+    CHOICE[tag] = json.load(open(f'{V13}/choice_{tag}.json'))
+    for s, views, split, limit in FINAL_SETS + [('pm', PM_VIEWS, 'probmed', None)]:
+        run(repo, CHOICE[tag]['adapter'], views, name_of(s), f'{tag}-seed{SEED}-{s}', split, batch, limit)
+print({t: (c['step'], c['guard']) for t, c in CHOICE.items()})
+"""),
+        md("## The readings and the report"),
+        code(r"""
+from medscope.colab import twin_log_summary
+def arm(label, tag, new):
+    pairs = ','.join(f'{R(f"v12_{tag}_base_{s}")},{R(new(s))}' for s in ('test', 'mv', 'rintest'))
+    return f'"{label}={pairs}"'
+arms = ' '.join(arm(f'{name}, seed 0', tag, lambda s: f'v12_{tag}_{s}') + ' ' + arm(f'{name}, seed {SEED}', tag, lambda s: f'v13_{tag}_seed{SEED}_{s}')
+                for tag, name, *_ in ARMS)
+sh(f'cd /content/medscope && python scripts/twin_rule.py read --arm {arms} --mv-views {MV_VIEWS} --rin-views {RIN_TEST} '
+   f'--overlap {MV_OVERLAP} --out {RESULTS}/v13_reading.md')
+read_probmed(SEED, f'{RESULTS}/v13_probmed_seed{SEED}.md')
+rule = json.load(open(f'{RESULTS}/v13_reading.json'))
+pm = {s: json.load(open(f'{RESULTS}/v13_probmed_seed{s}.json')) for s in (0, SEED)}
+rows = ['# Amendment 20: does it hold?', '', '| Model | Seed 0: rule of Amendment 19 | Seed 0: ProbMed | Seed 1: rule of Amendment 19 | Seed 1: ProbMed | Holds |',
+        '| --- | --- | --- | --- | --- | --- |']
+for tag, name, *_ in ARMS:
+    a = [rule[f'{name}, seed 0']['result'], pm[0][f'{name}, seed 0']['result'], rule[f'{name}, seed {SEED}']['result'], pm[SEED][f'{name}, seed {SEED}']['result']]
+    ok = a[0] == a[2] == 'PASS' and all(x.startswith('CONFIRMED') for x in (a[1], a[3]))
+    rows.append(f'| {name} | ' + ' | '.join(a) + f" | **{'YES' if ok else 'NO'}** |")
+rows += ['', f'Libraries: {VERSIONS}', '', 'Loader: ' + '; '.join(f"{name} {json.load(open(f'{A(tag)}/loader.json'))['loader']}" for tag, name, *_ in ARMS), '']
+open(f'{RESULTS}/v13_summary.md', 'w').write('\n'.join(rows))
+print('\n'.join(rows))
+"""),
+        publish("MedScope report - 68 confirmation of twin training", """
+    ('Does it hold?', read_text(f'{RESULTS}/v13_summary.md')),
+    ('ProbMed, the models of notebook 67 (seed 0)', read_text(f'{RESULTS}/v13_probmed_seed0.md')),
+    ('ProbMed, seed 1', read_text(f'{RESULTS}/v13_probmed_seed{SEED}.md')),
+    ('Main test, RadImageNet-VQA and MedVIGIL, both seeds', read_text(f'{RESULTS}/v13_reading.md')),
+    *[(f'Choice of the checkpoint: {name}, seed {SEED}', read_text(f'{V13}/choice_{tag}.md')) for tag, name, *_ in ARMS],
+    *[(f'Training log: {name}, seed {SEED}', twin_log_summary(f'{A(tag)}/train_log.jsonl')) for tag, name, *_ in ARMS],
+    ('ProbMed: what was drawn', read_text(f'{PM}/probmed_report.json') + '\\n\\n' + read_text(f'{PM}/overlap.json')[:600]),
+"""),
+        md("## Done\n\nThe answer is in `MyDrive/medscope/results/v13_summary.md`. Tell me when it has finished and I will "
+           "read it with you."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -8641,6 +8828,7 @@ NOTEBOOKS = {
     "65_outside_benchmarks.ipynb": nb65_outside_benchmarks,
     "66_screen_bases.ipynb": nb66_screen_bases,
     "67_twin_training.ipynb": nb67_twin_training,
+    "68_confirm_twin.ipynb": nb68_confirm_twin,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 

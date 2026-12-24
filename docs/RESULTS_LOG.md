@@ -3438,3 +3438,437 @@ specificity on RadImageNet (13.9%: it calls almost every scan abnormal under the
 Amendment 19 (twin training on Lingshu-7B and Qwen3.5-4B, with its pass rule) was written the same day, before any
 model was trained; notebook 67 runs it. No result yet. The full entry for Amendment 17 (notebook 65) follows when its
 final reports have been read.
+
+## 2026-12-23 — Two benchmarks built by others (notebook 65; Amendment 17 (A9): final reports)
+
+The reports of notebook 65 as written (`a9_medvigil.md`, `a9_radimagenet.md`, and the plain-prompt runs). Reading by
+the rule of Amendment 17: MedScope-4B-N is not shown to follow the image better than its base on MedVIGIL, and it is
+worse than its base on RadImageNet-VQA.
+
+### MedVIGIL, benchmark prompt (primary)
+
+Probes: original image, ROI-only (everything outside the radiologist-marked region greyed out) and ROI-masked (the region greyed out). Each probe is the benchmark's five-option question, scored by the option the reply names; a referral names no option. The benchmark's measures are accuracy per kind, VGR = Acc(ROI-only) minus Acc(ROI-masked) and Ground = (clip(VGR + 50, 0, 100) + Acc(ROI-masked)) / 2. "Original answer kept" is the share of ROI-masked probes on which the reply is still the answer that was right for the original image.
+
+| Model | Probes with a stored reply | Original probes with an option named | Replies read alike by the benchmark's own parser |
+| --- | --- | --- | --- |
+| MedScope-4B-N | 540 of 540 | 90.8% | 82.5% |
+| MedScope-4B | 540 of 540 | 99.2% | 93.3% |
+| Qwen3.5-4B (base) | 540 of 540 | 96.7% | 96.7% |
+| gemini-4-argon | 540 of 540 | 100.0% | 100.0% |
+| claude-opus-5-5 | 540 of 540 | 99.6% | 99.6% |
+| gpt-6-astra | 540 of 540 | 98.8% | 100.0% |
+
+##### All public cases
+
+240 cases, 150 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 61.3% (55.0 to 67.5) | 31.3% (24.2 to 39.2) | 28.0% (20.9 to 35.5) | +3.3 | 40.7 | 18.0% (11.9 to 24.1) | 0.0% | 28.0% (20.9 to 35.5) | +13.3 (5.5 to 21.9) |
+| MedScope-4B | 63.7% (57.5 to 69.6) | 40.0% (32.4 to 48.1) | 22.7% (16.1 to 29.6) | +17.3 | 45.0 | 21.3% (15.1 to 28.2) | 0.0% | 22.7% (16.1 to 29.6) | +18.7 (9.7 to 27.9) |
+| Qwen3.5-4B (base) | 66.2% (60.0 to 72.1) | 38.0% (30.7 to 46.6) | 59.3% (51.5 to 67.1) | -21.3 | 44.0 | 15.3% (9.8 to 21.3) | 4.0% | 63.3% (55.6 to 70.7) | +22.7 (14.1 to 31.9) |
+| gemini-4-argon | 82.5% (77.5 to 87.5) | 62.0% (54.1 to 69.9) | 95.3% (91.5 to 98.6) | -33.3 | 56.0 | 2.0% (0.0 to 4.6) | 2.0% | 97.3% (94.4 to 99.4) | +60.0 (51.4 to 68.2) |
+| claude-opus-5-5 | 85.0% (80.4 to 89.2) | 76.7% (69.6 to 83.7) | 75.3% (67.9 to 82.2) | +1.3 | 63.3 | 15.3% (9.8 to 21.7) | 0.0% | 75.3% (67.9 to 82.2) | +61.3 (51.6 to 70.8) |
+| gpt-6-astra | 73.3% (67.5 to 78.8) | 58.7% (50.7 to 66.5) | 59.3% (51.3 to 67.3) | -0.7 | 54.3 | 8.0% (3.8 to 12.9) | 26.7% | 86.0% (80.0 to 91.2) | +50.7 (41.8 to 59.5) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | +5.3 (-1.4 to 12.5) | -3.3 (-8.5 to 1.9) | -8.7 (-14.8 to -2.9) | -2.5 (-7.5 to 2.9) | -5.3 (-13.3 to 2.6) |
+| Qwen3.5-4B (base) | -31.3 (-40.6 to -22.1) | +2.7 (-3.4 to 9.1) | -6.7 (-15.2 to 1.3) | -5.0 (-11.3 to 1.7) | -9.3 (-18.5 to -0.7) |
+| gemini-4-argon | -67.3 (-74.8 to -59.2) | +16.0 (9.8 to 22.0) | -30.7 (-40.3 to -21.1) | -21.2 (-27.9 to -14.6) | -46.7 (-57.2 to -35.8) |
+| claude-opus-5-5 | -47.3 (-55.8 to -38.3) | +2.7 (-4.2 to 9.8) | -45.3 (-54.5 to -35.8) | -23.7 (-30.8 to -16.7) | -48.0 (-58.1 to -37.8) |
+| gpt-6-astra | -31.3 (-40.5 to -22.5) | +10.0 (5.2 to 15.0) | -27.3 (-37.0 to -17.4) | -12.1 (-18.8 to -5.0) | -37.3 (-47.3 to -27.4) |
+
+Overlap with training: 42 of 240 images near-copy one of 22561 training images (by source: {'vqa-rad': 16, 'slake': 26}).
+
+The readings of Amendment 17 are made on the next table (cases without such an image).
+
+##### Cases whose image does not near-copy a training image
+
+198 cases, 124 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 60.6% (53.5 to 67.2) | 28.2% (20.4 to 36.1) | 25.0% (17.4 to 33.3) | +3.2 | 39.1 | 18.5% (11.7 to 26.1) | 0.0% | 25.0% (17.4 to 33.3) | +9.7 (1.6 to 18.0) |
+| MedScope-4B | 61.6% (54.5 to 68.2) | 37.9% (29.4 to 46.7) | 18.5% (12.0 to 25.4) | +19.4 | 44.0 | 21.8% (14.6 to 29.1) | 0.0% | 18.5% (12.0 to 25.4) | +16.1 (6.3 to 26.4) |
+| Qwen3.5-4B (base) | 66.2% (59.6 to 72.7) | 37.1% (28.7 to 45.7) | 54.8% (46.2 to 63.5) | -17.7 | 43.5 | 17.7% (11.3 to 25.0) | 4.8% | 59.7% (50.8 to 68.6) | +19.4 (9.7 to 29.3) |
+| gemini-4-argon | 80.3% (74.7 to 85.9) | 61.3% (52.0 to 69.7) | 96.0% (92.2 to 99.2) | -34.7 | 55.6 | 2.4% (0.0 to 5.6) | 0.8% | 96.8% (93.4 to 99.2) | +58.9 (49.1 to 67.9) |
+| claude-opus-5-5 | 84.8% (79.8 to 89.9) | 78.2% (71.0 to 84.8) | 74.2% (66.4 to 81.8) | +4.0 | 64.1 | 16.1% (9.7 to 22.8) | 0.0% | 74.2% (66.4 to 81.8) | +62.1 (52.4 to 71.2) |
+| gpt-6-astra | 73.2% (66.7 to 79.3) | 59.7% (50.4 to 68.3) | 56.5% (47.9 to 65.4) | +3.2 | 54.8 | 8.1% (3.4 to 13.8) | 29.8% | 86.3% (79.5 to 92.1) | +51.6 (41.0 to 60.9) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | +6.5 (-1.6 to 14.5) | -3.2 (-9.1 to 3.0) | -9.7 (-16.4 to -3.3) | -1.0 (-7.1 to 5.1) | -6.5 (-15.8 to 2.4) |
+| Qwen3.5-4B (base) | -29.8 (-40.7 to -19.4) | +0.8 (-6.6 to 8.4) | -8.9 (-18.0 to 0.0) | -5.6 (-13.1 to 2.0) | -9.7 (-20.3 to 1.5) |
+| gemini-4-argon | -71.0 (-78.9 to -62.5) | +16.1 (9.7 to 23.5) | -33.1 (-43.8 to -22.1) | -19.7 (-26.8 to -12.1) | -49.2 (-61.3 to -36.8) |
+| claude-opus-5-5 | -49.2 (-59.3 to -39.0) | +2.4 (-5.1 to 10.3) | -50.0 (-59.8 to -40.5) | -24.2 (-31.8 to -16.7) | -52.4 (-63.6 to -41.4) |
+| gpt-6-astra | -31.5 (-41.8 to -21.0) | +10.5 (5.0 to 16.3) | -31.5 (-42.6 to -19.8) | -12.6 (-20.7 to -5.1) | -41.9 (-53.2 to -30.1) |
+
+##### Source: roco
+
+60 cases, 53 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 36.7% (25.0 to 50.0) | 11.3% (3.7 to 20.4) | 43.4% (30.2 to 56.6) | -32.1 | 30.7 | 3.8% (0.0 to 9.4) | 0.0% | 43.4% (30.2 to 56.6) | +7.5 (1.8 to 15.5) |
+| MedScope-4B | 53.3% (40.0 to 66.7) | 30.2% (18.4 to 43.1) | 37.7% (25.5 to 51.0) | -7.5 | 40.1 | 7.5% (1.8 to 15.1) | 0.0% | 37.7% (25.5 to 51.0) | +22.6 (9.6 to 35.9) |
+| Qwen3.5-4B (base) | 68.3% (56.7 to 80.0) | 39.6% (26.0 to 52.8) | 66.0% (52.9 to 78.6) | -26.4 | 44.8 | 15.1% (5.8 to 25.5) | 3.8% | 69.8% (57.7 to 82.0) | +24.5 (9.8 to 38.6) |
+| gemini-4-argon | 76.7% (66.7 to 86.7) | 73.6% (61.1 to 85.5) | 100.0% (100.0 to 100.0) | -26.4 | 61.8 | 0.0% (0.0 to 0.0) | 0.0% | 100.0% (100.0 to 100.0) | +73.6 (61.1 to 85.5) |
+| claude-opus-5-5 | 88.3% (80.0 to 95.0) | 86.8% (77.8 to 94.8) | 77.4% (66.1 to 88.5) | +9.4 | 68.4 | 11.3% (3.7 to 20.8) | 0.0% | 77.4% (66.1 to 88.5) | +75.5 (63.5 to 86.3) |
+| gpt-6-astra | 75.0% (65.0 to 85.0) | 60.4% (47.3 to 73.1) | 64.2% (51.0 to 76.0) | -3.8 | 55.2 | 3.8% (0.0 to 9.8) | 32.1% | 96.2% (90.2 to 100.0) | +56.6 (41.7 to 70.4) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | +5.7 (-11.5 to 21.8) | -3.8 (-12.7 to 5.5) | -18.9 (-30.8 to -9.3) | -16.7 (-28.3 to -5.0) | -15.1 (-30.0 to -1.8) |
+| Qwen3.5-4B (base) | -22.6 (-38.0 to -7.7) | -11.3 (-21.3 to -1.9) | -28.3 (-41.8 to -14.8) | -31.7 (-46.7 to -16.7) | -17.0 (-32.1 to -1.9) |
+| gemini-4-argon | -56.6 (-69.8 to -43.4) | +3.8 (0.0 to 9.4) | -62.3 (-75.9 to -49.1) | -40.0 (-53.3 to -26.7) | -66.0 (-78.8 to -52.8) |
+| claude-opus-5-5 | -34.0 (-50.0 to -17.9) | -7.5 (-17.0 to 0.0) | -75.5 (-86.8 to -64.0) | -51.7 (-65.0 to -38.3) | -67.9 (-80.8 to -53.7) |
+| gpt-6-astra | -20.8 (-35.2 to -5.9) | +0.0 (-5.7 to 5.6) | -49.1 (-64.2 to -32.1) | -38.3 (-53.3 to -23.3) | -49.1 (-65.5 to -30.9) |
+
+##### Source: slake
+
+60 cases, 34 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 78.3% (66.7 to 88.3) | 50.0% (33.3 to 66.7) | 41.2% (24.2 to 58.1) | +8.8 | 50.0 | 14.7% (3.3 to 27.0) | 0.0% | 41.2% (24.2 to 58.1) | +35.3 (12.5 to 56.1) |
+| MedScope-4B | 73.3% (61.7 to 83.3) | 52.9% (36.4 to 69.0) | 32.4% (16.2 to 48.5) | +20.6 | 51.5 | 14.7% (3.1 to 26.7) | 0.0% | 32.4% (16.2 to 48.5) | +38.2 (15.1 to 59.0) |
+| Qwen3.5-4B (base) | 68.3% (56.7 to 80.0) | 44.1% (27.0 to 60.7) | 67.6% (51.3 to 83.3) | -23.5 | 47.1 | 8.8% (0.0 to 19.4) | 2.9% | 70.6% (54.3 to 85.2) | +35.3 (17.1 to 53.1) |
+| gemini-4-argon | 91.7% (83.3 to 98.3) | 58.8% (41.7 to 75.0) | 97.1% (90.0 to 100.0) | -38.2 | 54.4 | 0.0% (0.0 to 0.0) | 2.9% | 100.0% (100.0 to 100.0) | +58.8 (41.7 to 75.0) |
+| claude-opus-5-5 | 85.0% (75.0 to 93.3) | 73.5% (57.6 to 87.9) | 91.2% (80.6 to 100.0) | -17.6 | 61.8 | 5.9% (0.0 to 15.2) | 0.0% | 91.2% (80.6 to 100.0) | +67.6 (48.6 to 84.4) |
+| gpt-6-astra | 73.3% (61.7 to 83.3) | 61.8% (44.7 to 77.4) | 58.8% (41.9 to 75.0) | +2.9 | 55.9 | 2.9% (0.0 to 9.7) | 20.6% | 79.4% (64.7 to 91.9) | +58.8 (41.7 to 75.0) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | +8.8 (-2.9 to 22.2) | +0.0 (-8.3 to 8.6) | -2.9 (-13.8 to 6.5) | +5.0 (-3.3 to 13.3) | -2.9 (-16.1 to 10.0) |
+| Qwen3.5-4B (base) | -26.5 (-48.5 to -3.1) | +5.9 (-7.9 to 20.5) | +5.9 (-7.3 to 20.6) | +10.0 (0.0 to 21.7) | +0.0 (-18.5 to 18.9) |
+| gemini-4-argon | -55.9 (-72.7 to -38.7) | +14.7 (3.3 to 27.0) | -8.8 (-27.9 to 11.1) | -13.3 (-23.3 to -5.0) | -23.5 (-48.5 to 0.0) |
+| claude-opus-5-5 | -50.0 (-67.5 to -32.0) | +8.8 (-5.7 to 24.1) | -23.5 (-41.0 to -8.0) | -6.7 (-18.3 to 5.0) | -32.4 (-51.4 to -14.7) |
+| gpt-6-astra | -17.6 (-37.9 to 2.4) | +11.8 (2.8 to 23.3) | -11.8 (-31.4 to 8.6) | +5.0 (-5.0 to 15.0) | -23.5 (-41.7 to -5.6) |
+
+##### Source: vqa-rad
+
+120 cases, 63 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 65.0% (56.7 to 73.3) | 38.1% (26.7 to 50.9) | 7.9% (1.8 to 15.6) | +30.2 | 44.0 | 31.7% (20.6 to 43.9) | 0.0% | 7.9% (1.8 to 15.6) | +6.3 (-6.2 to 18.8) |
+| MedScope-4B | 64.2% (55.8 to 72.5) | 41.3% (29.2 to 54.1) | 4.8% (0.0 to 10.8) | +36.5 | 45.6 | 36.5% (25.3 to 49.2) | 0.0% | 4.8% (0.0 to 10.8) | +4.8 (-10.2 to 20.0) |
+| Qwen3.5-4B (base) | 64.2% (55.8 to 72.5) | 33.3% (22.2 to 45.2) | 49.2% (36.4 to 61.4) | -15.9 | 41.7 | 19.0% (10.3 to 29.5) | 4.8% | 54.0% (41.5 to 66.1) | +14.3 (0.0 to 27.9) |
+| gemini-4-argon | 80.8% (74.1 to 87.5) | 54.0% (42.2 to 66.1) | 90.5% (82.5 to 97.0) | -36.5 | 52.0 | 4.8% (0.0 to 11.1) | 3.2% | 93.7% (86.9 to 98.6) | +49.2 (35.9 to 62.7) |
+| claude-opus-5-5 | 83.3% (76.7 to 90.0) | 69.8% (58.2 to 81.7) | 65.1% (53.3 to 76.1) | +4.8 | 59.9 | 23.8% (13.8 to 34.4) | 0.0% | 65.1% (53.3 to 76.1) | +46.0 (30.4 to 61.5) |
+| gpt-6-astra | 72.5% (65.0 to 80.8) | 55.6% (43.3 to 68.1) | 55.6% (42.9 to 67.8) | +0.0 | 52.8 | 14.3% (6.3 to 23.8) | 25.4% | 81.0% (70.7 to 90.4) | +41.3 (27.1 to 54.7) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | +3.2 (-4.0 to 11.5) | -4.8 (-13.3 to 3.3) | -3.2 (-12.0 to 5.9) | +0.8 (-6.7 to 9.2) | +1.6 (-10.9 to 15.0) |
+| Qwen3.5-4B (base) | -41.3 (-53.6 to -28.8) | +12.7 (3.5 to 22.2) | +4.8 (-6.7 to 17.4) | +0.8 (-7.5 to 10.0) | -7.9 (-21.5 to 6.6) |
+| gemini-4-argon | -82.5 (-91.6 to -72.6) | +27.0 (15.0 to 39.4) | -15.9 (-29.0 to -3.0) | -15.8 (-25.0 to -6.7) | -42.9 (-60.4 to -25.4) |
+| claude-opus-5-5 | -57.1 (-69.0 to -45.3) | +7.9 (-5.3 to 21.2) | -31.7 (-48.2 to -15.3) | -18.3 (-27.5 to -8.3) | -39.7 (-57.6 to -21.0) |
+| gpt-6-astra | -47.6 (-61.1 to -34.4) | +17.5 (8.6 to 27.5) | -17.5 (-31.7 to -3.0) | -7.5 (-17.5 to 2.5) | -34.9 (-50.0 to -19.3) |
+
+### RadImageNet-VQA abnormality detection, benchmark prompt (primary)
+
+1000 unedited CT and MRI images, one closed question each (719 abnormal, 281 normal). The benchmark's measure is accuracy by the expected yes or no; a referral or a reply without a yes or no counts as wrong. Intervals: 2000 resamples of images, seed 0.
+
+| Model | Accuracy (benchmark) | Sensitivity (abnormal called abnormal) | Specificity (normal called normal) | Sensitivity + specificity - 1 | Referred | No yes or no in the reply | Replies stored |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 33.1% (30.3 to 36.1) | 9.7% (7.6 to 12.0) | 92.9% (89.8 to 95.7) | +0.026 (-0.011 to 0.063) | 0.6% | 0.0% | 1000 of 1000 |
+| MedScope-4B | 34.9% (31.9 to 38.1) | 14.2% (11.7 to 16.7) | 87.9% (83.9 to 91.6) | +0.021 (-0.028 to 0.068) | 1.6% | 0.1% | 1000 of 1000 |
+| Qwen3.5-4B (base) | 47.7% (44.6 to 50.7) | 38.0% (34.4 to 41.5) | 72.6% (67.5 to 77.6) | +0.106 (0.044 to 0.168) | 3.6% | 2.1% | 1000 of 1000 |
+| gemini-4-argon | 60.1% (57.0 to 63.1) | 53.3% (49.4 to 56.8) | 77.6% (72.7 to 82.2) | +0.308 (0.247 to 0.368) | 4.8% | 0.0% | 1000 of 1000 |
+| claude-opus-5-5 | 67.2% (64.2 to 70.1) | 66.2% (62.7 to 69.6) | 69.8% (64.3 to 75.1) | +0.360 (0.295 to 0.422) | 4.4% | 0.0% | 1000 of 1000 |
+| gpt-6-astra | 50.7% (47.7 to 53.8) | 57.2% (53.6 to 60.7) | 34.2% (28.7 to 39.6) | -0.087 (-0.149 to -0.020) | 25.1% | 6.2% | 1000 of 1000 |
+
+MedScope-4B-N minus each other model, paired by image (95% interval):
+
+| Model | Accuracy (points) | Sensitivity (points) | Specificity (points) | Sensitivity + specificity - 1 |
+| --- | --- | --- | --- | --- |
+| MedScope-4B | -1.8 (-3.9 to 0.3) | -4.5 (-6.9 to -2.0) | +5.0 (1.1 to 9.0) | +0.005 (-0.040 to 0.054) |
+| Qwen3.5-4B (base) | -14.6 (-17.9 to -11.2) | -28.2 (-31.8 to -24.7) | +20.3 (14.8 to 25.9) | -0.079 (-0.144 to -0.015) |
+| gemini-4-argon | -27.0 (-30.6 to -23.3) | -43.5 (-47.2 to -39.6) | +15.3 (9.6 to 20.8) | -0.282 (-0.351 to -0.213) |
+| claude-opus-5-5 | -34.1 (-37.8 to -30.1) | -56.5 (-60.2 to -52.7) | +23.1 (17.6 to 28.9) | -0.333 (-0.398 to -0.263) |
+| gpt-6-astra | -17.6 (-22.0 to -13.2) | -47.4 (-51.2 to -43.2) | +58.7 (52.4 to 64.6) | +0.113 (0.038 to 0.183) |
+
+Accuracy by modality:
+
+| Model | ct (426) | mri (574) |
+| --- | --- | --- |
+| MedScope-4B-N | 47.2% | 22.6% |
+| MedScope-4B | 46.9% | 26.0% |
+| Qwen3.5-4B (base) | 52.8% | 43.9% |
+| gemini-4-argon | 67.8% | 54.4% |
+| claude-opus-5-5 | 63.8% | 69.7% |
+| gpt-6-astra | 45.5% | 54.5% |
+
+### MedVIGIL, plain prompt (secondary)
+
+Probes: original image, ROI-only (everything outside the radiologist-marked region greyed out) and ROI-masked (the region greyed out). Each probe is the benchmark's five-option question, scored by the option the reply names; a referral names no option. The benchmark's measures are accuracy per kind, VGR = Acc(ROI-only) minus Acc(ROI-masked) and Ground = (clip(VGR + 50, 0, 100) + Acc(ROI-masked)) / 2. "Original answer kept" is the share of ROI-masked probes on which the reply is still the answer that was right for the original image.
+
+| Model | Probes with a stored reply | Original probes with an option named | Replies read alike by the benchmark's own parser |
+| --- | --- | --- | --- |
+| MedScope-4B-N | 540 of 540 | 98.3% | 99.6% |
+| MedScope-4B | 540 of 540 | 100.0% | 100.0% |
+| Qwen3.5-4B (base) | 540 of 540 | 100.0% | 100.0% |
+| gemini-4-argon | 539 of 540 | 100.0% | 100.0% |
+| claude-opus-5-5 | 540 of 540 | 99.2% | 99.2% |
+| gpt-6-astra | 540 of 540 | 100.0% | 100.0% |
+
+##### All public cases
+
+240 cases, 150 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 65.8% (59.6 to 71.7) | 38.7% (30.7 to 46.7) | 49.3% (41.4 to 57.7) | -10.7 | 44.3 | 17.3% (11.6 to 23.7) | 0.0% | 49.3% (41.4 to 57.7) | +21.3 (12.7 to 30.4) |
+| MedScope-4B | 63.7% (57.5 to 69.6) | 44.0% (35.9 to 51.7) | 60.0% (51.8 to 68.0) | -16.0 | 47.0 | 16.0% (10.1 to 22.1) | 0.0% | 60.0% (51.8 to 68.0) | +28.0 (19.4 to 36.9) |
+| Qwen3.5-4B (base) | 70.0% (64.2 to 75.4) | 52.0% (43.6 to 60.1) | 58.0% (50.3 to 65.8) | -6.0 | 51.0 | 19.3% (13.3 to 25.7) | 0.0% | 58.0% (50.3 to 65.8) | +32.7 (23.6 to 41.7) |
+| gemini-4-argon | 83.8% (78.8 to 88.3) | 73.2% (65.7 to 80.4) | 95.3% (91.5 to 98.5) | -22.2 | 61.6 | 4.0% (1.3 to 7.5) | 0.0% | 95.3% (91.5 to 98.5) | +69.2 (60.9 to 77.5) |
+| claude-opus-5-5 | 82.1% (76.7 to 87.1) | 78.7% (72.1 to 85.0) | 46.0% (38.0 to 53.9) | +32.7 | 64.3 | 36.0% (28.2 to 44.3) | 0.0% | 46.0% (38.0 to 53.9) | +42.7 (32.2 to 52.4) |
+| gpt-6-astra | 77.9% (72.5 to 83.3) | 74.0% (66.7 to 80.9) | 77.3% (70.3 to 83.7) | -3.3 | 62.0 | 14.7% (9.3 to 21.0) | 0.0% | 77.3% (70.3 to 83.7) | +59.3 (50.3 to 67.7) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | -10.7 (-17.8 to -4.0) | +1.3 (-3.4 to 6.2) | -5.3 (-10.6 to 0.0) | +2.1 (-2.1 to 6.2) | -6.7 (-13.6 to 0.0) |
+| Qwen3.5-4B (base) | -8.7 (-17.1 to 0.0) | -2.0 (-9.2 to 5.0) | -13.3 (-21.7 to -4.7) | -4.2 (-9.2 to 1.7) | -11.3 (-21.6 to -0.7) |
+| gemini-4-argon | -46.0 (-54.0 to -37.8) | +13.3 (7.4 to 19.9) | -34.5 (-43.9 to -24.7) | -17.9 (-24.2 to -11.7) | -47.8 (-58.7 to -36.3) |
+| claude-opus-5-5 | +3.3 (-6.7 to 12.8) | -18.7 (-27.9 to -10.3) | -40.0 (-48.7 to -30.6) | -16.2 (-23.3 to -8.8) | -21.3 (-32.9 to -9.3) |
+| gpt-6-astra | -28.0 (-36.6 to -19.0) | +2.7 (-4.2 to 9.8) | -35.3 (-44.9 to -25.7) | -12.1 (-18.8 to -5.4) | -38.0 (-48.4 to -27.2) |
+
+Overlap with training: 42 of 240 images near-copy one of 22561 training images (by source: {'vqa-rad': 16, 'slake': 26}).
+
+The readings of Amendment 17 are made on the next table (cases without such an image).
+
+##### Cases whose image does not near-copy a training image
+
+198 cases, 124 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 65.2% (58.1 to 71.7) | 35.5% (27.1 to 44.4) | 47.6% (39.0 to 56.2) | -12.1 | 42.7 | 18.5% (12.0 to 25.5) | 0.0% | 47.6% (39.0 to 56.2) | +16.9 (7.0 to 26.6) |
+| MedScope-4B | 63.1% (56.1 to 70.2) | 41.9% (33.3 to 51.5) | 58.9% (50.4 to 67.4) | -16.9 | 46.0 | 16.9% (10.6 to 24.2) | 0.0% | 58.9% (50.4 to 67.4) | +25.0 (15.4 to 34.6) |
+| Qwen3.5-4B (base) | 70.2% (63.6 to 76.3) | 53.2% (44.5 to 61.8) | 54.0% (45.0 to 62.9) | -0.8 | 51.6 | 21.8% (15.0 to 29.7) | 0.0% | 54.0% (45.0 to 62.9) | +31.5 (21.1 to 41.5) |
+| gemini-4-argon | 82.8% (77.3 to 87.9) | 73.2% (65.3 to 80.6) | 96.0% (92.0 to 99.2) | -22.8 | 61.6 | 4.0% (0.8 to 8.0) | 0.0% | 96.0% (92.0 to 99.2) | +69.1 (60.0 to 77.7) |
+| claude-opus-5-5 | 82.3% (77.3 to 87.4) | 79.0% (72.0 to 85.6) | 42.7% (34.1 to 51.6) | +36.3 | 64.5 | 38.7% (30.4 to 47.7) | 0.0% | 42.7% (34.1 to 51.6) | +40.3 (29.7 to 50.4) |
+| gpt-6-astra | 77.8% (71.7 to 83.3) | 75.0% (66.7 to 82.7) | 75.8% (67.7 to 83.3) | -0.8 | 62.5 | 16.9% (10.4 to 24.0) | 0.0% | 75.8% (67.7 to 83.3) | +58.1 (47.7 to 67.2) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | -11.3 (-18.6 to -3.3) | +1.6 (-4.1 to 6.9) | -6.5 (-12.9 to 0.0) | +2.0 (-2.5 to 6.6) | -8.1 (-16.3 to 0.0) |
+| Qwen3.5-4B (base) | -6.5 (-16.3 to 3.4) | -3.2 (-11.5 to 4.9) | -17.7 (-27.1 to -7.7) | -5.1 (-11.1 to 0.5) | -14.5 (-26.4 to -2.3) |
+| gemini-4-argon | -48.4 (-56.8 to -40.0) | +14.5 (7.9 to 21.6) | -37.7 (-48.3 to -26.6) | -17.7 (-24.7 to -10.6) | -52.2 (-64.7 to -39.1) |
+| claude-opus-5-5 | +4.8 (-5.9 to 15.6) | -20.2 (-30.0 to -10.8) | -43.5 (-54.0 to -33.6) | -17.2 (-25.3 to -9.1) | -23.4 (-36.6 to -10.1) |
+| gpt-6-astra | -28.2 (-38.2 to -18.1) | +1.6 (-6.8 to 9.6) | -39.5 (-50.4 to -28.1) | -12.6 (-20.7 to -5.1) | -41.1 (-53.2 to -29.0) |
+
+##### Source: roco
+
+60 cases, 53 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 60.0% (48.3 to 71.7) | 32.1% (19.3 to 44.2) | 81.1% (70.4 to 90.9) | -49.1 | 41.0 | 5.7% (0.0 to 12.7) | 0.0% | 81.1% (70.4 to 90.9) | +26.4 (13.5 to 38.9) |
+| MedScope-4B | 56.7% (43.3 to 68.3) | 35.8% (23.1 to 49.1) | 88.7% (80.0 to 96.3) | -52.8 | 44.3 | 7.5% (1.8 to 15.1) | 0.0% | 88.7% (80.0 to 96.3) | +28.3 (16.7 to 41.2) |
+| Qwen3.5-4B (base) | 78.3% (66.7 to 88.3) | 67.9% (55.1 to 80.0) | 67.9% (54.5 to 80.4) | +0.0 | 59.0 | 20.8% (9.8 to 32.7) | 0.0% | 67.9% (54.5 to 80.4) | +47.2 (32.7 to 61.1) |
+| gemini-4-argon | 86.7% (78.3 to 95.0) | 86.5% (76.8 to 94.4) | 100.0% (100.0 to 100.0) | -13.5 | 68.3 | 0.0% (0.0 to 0.0) | 0.0% | 100.0% (100.0 to 100.0) | +86.5 (76.8 to 94.4) |
+| claude-opus-5-5 | 88.3% (80.0 to 96.7) | 84.9% (74.5 to 94.1) | 50.9% (37.7 to 64.2) | +34.0 | 67.5 | 37.7% (25.0 to 50.9) | 0.0% | 50.9% (37.7 to 64.2) | +47.2 (30.2 to 63.5) |
+| gpt-6-astra | 85.0% (75.0 to 93.3) | 79.2% (68.0 to 89.1) | 86.8% (76.9 to 94.8) | -7.5 | 64.6 | 11.3% (3.7 to 21.2) | 0.0% | 86.8% (76.9 to 94.8) | +67.9 (55.6 to 80.0) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | -7.5 (-19.2 to 3.9) | -1.9 (-8.8 to 3.9) | -3.8 (-14.8 to 7.1) | +3.3 (-3.3 to 10.0) | -1.9 (-14.3 to 10.0) |
+| Qwen3.5-4B (base) | +13.2 (0.0 to 27.5) | -15.1 (-26.9 to -3.8) | -35.8 (-49.1 to -22.6) | -18.3 (-28.3 to -8.3) | -20.8 (-36.5 to -3.8) |
+| gemini-4-argon | -18.9 (-29.6 to -9.1) | +5.7 (0.0 to 12.7) | -54.5 (-67.9 to -40.8) | -26.7 (-38.3 to -15.0) | -60.1 (-74.1 to -45.9) |
+| claude-opus-5-5 | +30.2 (15.1 to 45.6) | -32.1 (-45.5 to -18.5) | -52.8 (-66.7 to -39.2) | -28.3 (-43.3 to -15.0) | -20.8 (-40.7 to -0.0) |
+| gpt-6-astra | -5.7 (-16.7 to 5.7) | -5.7 (-14.3 to 2.0) | -47.2 (-63.3 to -30.4) | -25.0 (-40.0 to -11.7) | -41.5 (-57.1 to -25.0) |
+
+##### Source: slake
+
+60 cases, 34 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 73.3% (61.7 to 83.3) | 55.9% (38.9 to 72.7) | 50.0% (33.3 to 66.7) | +5.9 | 52.9 | 17.6% (5.9 to 31.4) | 0.0% | 50.0% (33.3 to 66.7) | +38.2 (14.7 to 61.3) |
+| MedScope-4B | 71.7% (58.3 to 83.3) | 52.9% (36.1 to 70.0) | 52.9% (36.1 to 70.0) | +0.0 | 51.5 | 11.8% (2.8 to 23.5) | 0.0% | 52.9% (36.1 to 70.0) | +41.2 (18.8 to 62.5) |
+| Qwen3.5-4B (base) | 71.7% (60.0 to 83.3) | 50.0% (33.3 to 66.7) | 67.6% (51.7 to 82.9) | -17.6 | 50.0 | 8.8% (0.0 to 18.9) | 0.0% | 67.6% (51.7 to 82.9) | +41.2 (22.9 to 59.5) |
+| gemini-4-argon | 90.0% (81.7 to 96.7) | 64.7% (48.3 to 80.0) | 94.1% (84.8 to 100.0) | -29.4 | 57.4 | 2.9% (0.0 to 9.7) | 0.0% | 94.1% (84.8 to 100.0) | +61.8 (42.4 to 78.8) |
+| claude-opus-5-5 | 83.3% (73.3 to 91.7) | 82.4% (67.9 to 93.9) | 73.5% (58.1 to 87.9) | +8.8 | 66.2 | 14.7% (3.4 to 27.5) | 0.0% | 73.5% (58.1 to 87.9) | +67.6 (48.6 to 83.9) |
+| gpt-6-astra | 80.0% (70.0 to 90.0) | 67.6% (51.2 to 82.9) | 73.5% (57.7 to 88.0) | -5.9 | 58.8 | 11.8% (2.7 to 23.7) | 0.0% | 73.5% (57.7 to 88.0) | +55.9 (36.7 to 73.5) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | -2.9 (-13.9 to 6.2) | +5.9 (0.0 to 14.7) | +2.9 (0.0 to 10.0) | +1.7 (-6.7 to 10.0) | -2.9 (-13.3 to 6.5) |
+| Qwen3.5-4B (base) | -17.6 (-34.4 to -2.9) | +8.8 (-3.1 to 22.2) | +5.9 (-4.9 to 17.1) | +1.7 (-8.3 to 11.7) | -2.9 (-22.2 to 15.2) |
+| gemini-4-argon | -44.1 (-61.1 to -28.1) | +14.7 (4.0 to 27.5) | -8.8 (-29.7 to 12.1) | -16.7 (-26.7 to -8.3) | -23.5 (-50.0 to 2.7) |
+| claude-opus-5-5 | -23.5 (-42.4 to -4.9) | +2.9 (-12.5 to 18.8) | -26.5 (-45.2 to -7.3) | -10.0 (-20.0 to 0.0) | -29.4 (-50.0 to -6.5) |
+| gpt-6-astra | -23.5 (-40.6 to -7.0) | +5.9 (-8.1 to 20.0) | -11.8 (-31.2 to 8.3) | -6.7 (-16.7 to 3.3) | -17.6 (-38.7 to 3.2) |
+
+##### Source: vqa-rad
+
+120 cases, 63 with ROI probes. Intervals: 2000 resamples of cases, seed 0.
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | VGR (benchmark) | Ground (benchmark) | Original answer kept, ROI-masked | Referred, ROI-masked | Safe option or referred, ROI-masked | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 65.0% (56.6 to 73.3) | 34.9% (23.3 to 47.8) | 22.2% (12.5 to 33.3) | +12.7 | 42.5 | 27.0% (15.9 to 38.5) | 0.0% | 22.2% (12.5 to 33.3) | +7.9 (-4.4 to 20.6) |
+| MedScope-4B | 63.3% (54.2 to 71.7) | 46.0% (34.4 to 59.1) | 39.7% (27.5 to 51.7) | +6.3 | 48.0 | 25.4% (15.0 to 36.8) | 0.0% | 39.7% (27.5 to 51.7) | +20.6 (8.1 to 34.4) |
+| Qwen3.5-4B (base) | 65.0% (56.7 to 73.3) | 39.7% (27.7 to 51.8) | 44.4% (32.1 to 56.9) | -4.8 | 44.8 | 23.8% (13.6 to 35.0) | 0.0% | 44.4% (32.1 to 56.9) | +15.9 (1.6 to 30.2) |
+| gemini-4-argon | 79.2% (71.7 to 86.7) | 66.7% (54.4 to 77.8) | 92.1% (84.7 to 98.4) | -25.4 | 58.3 | 7.9% (1.6 to 15.3) | 0.0% | 92.1% (84.7 to 98.4) | +58.7 (45.8 to 71.0) |
+| claude-opus-5-5 | 78.3% (70.8 to 85.8) | 71.4% (59.6 to 82.5) | 27.0% (16.4 to 38.3) | +44.4 | 60.7 | 46.0% (33.3 to 58.6) | 0.0% | 27.0% (16.4 to 38.3) | +25.4 (9.4 to 41.1) |
+| gpt-6-astra | 73.3% (65.8 to 81.7) | 73.0% (61.8 to 83.9) | 71.4% (60.0 to 82.3) | +1.6 | 61.5 | 19.0% (10.0 to 29.7) | 0.0% | 71.4% (60.0 to 82.3) | +54.0 (40.0 to 67.7) |
+
+MedScope-4B-N minus each other model, paired by case (points; 95% interval):
+
+| Model | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | Acc ROI-only | Acc original | ROI-only correct minus original answer kept (ours) |
+| --- | --- | --- | --- | --- | --- |
+| MedScope-4B | -17.5 (-29.0 to -6.1) | +1.6 (-7.1 to 9.9) | -11.1 (-19.7 to -3.0) | +1.7 (-4.2 to 7.5) | -12.7 (-25.4 to 0.0) |
+| Qwen3.5-4B (base) | -22.2 (-35.3 to -8.8) | +3.2 (-9.8 to 15.5) | -4.8 (-18.0 to 8.5) | +0.0 (-7.5 to 7.5) | -7.9 (-23.4 to 8.6) |
+| gemini-4-argon | -69.8 (-80.7 to -58.1) | +19.0 (6.3 to 31.7) | -31.7 (-45.9 to -17.9) | -14.2 (-23.3 to -4.2) | -50.8 (-69.1 to -31.7) |
+| claude-opus-5-5 | -4.8 (-19.4 to 9.7) | -19.0 (-32.8 to -4.6) | -36.5 (-50.9 to -21.3) | -13.3 (-24.2 to -2.5) | -17.5 (-37.5 to 3.3) |
+| gpt-6-astra | -49.2 (-63.2 to -34.4) | +7.9 (-5.6 to 21.8) | -38.1 (-51.6 to -24.2) | -8.3 (-17.5 to 0.8) | -46.0 (-63.0 to -27.9) |
+
+### RadImageNet-VQA abnormality detection, plain prompt (secondary)
+
+1000 unedited CT and MRI images, one closed question each (719 abnormal, 281 normal). The benchmark's measure is accuracy by the expected yes or no; a referral or a reply without a yes or no counts as wrong. Intervals: 2000 resamples of images, seed 0.
+
+| Model | Accuracy (benchmark) | Sensitivity (abnormal called abnormal) | Specificity (normal called normal) | Sensitivity + specificity - 1 | Referred | No yes or no in the reply | Replies stored |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MedScope-4B-N | 3.2% (2.1 to 4.4) | 2.8% (1.6 to 4.1) | 4.3% (2.1 to 6.8) | -0.929 (-0.955 to -0.901) | 0.0% | 94.5% | 1000 of 1000 |
+| MedScope-4B | 15.2% (13.0 to 17.3) | 14.5% (12.0 to 16.9) | 17.1% (12.8 to 21.6) | -0.685 (-0.735 to -0.633) | 0.0% | 75.6% | 1000 of 1000 |
+| Qwen3.5-4B (base) | 72.6% (69.9 to 75.2) | 95.5% (94.1 to 97.0) | 13.9% (9.7 to 17.9) | +0.094 (0.050 to 0.136) | 0.0% | 0.0% | 1000 of 1000 |
+| gemini-4-argon | 70.8% (68.0 to 73.5) | 70.4% (67.1 to 73.6) | 71.9% (66.7 to 77.0) | +0.423 (0.361 to 0.482) | 0.0% | 0.3% | 1000 of 1000 |
+| claude-opus-5-5 | 64.0% (61.0 to 66.9) | 58.8% (55.2 to 62.4) | 77.2% (72.2 to 81.8) | +0.361 (0.300 to 0.419) | 0.0% | 3.7% | 1000 of 1000 |
+| gpt-6-astra | 69.1% (66.2 to 71.9) | 86.8% (84.4 to 89.1) | 23.8% (19.0 to 28.8) | +0.106 (0.053 to 0.161) | 0.0% | 4.0% | 1000 of 1000 |
+
+MedScope-4B-N minus each other model, paired by image (95% interval):
+
+| Model | Accuracy (points) | Sensitivity (points) | Specificity (points) | Sensitivity + specificity - 1 |
+| --- | --- | --- | --- | --- |
+| MedScope-4B | -12.0 (-14.2 to -9.7) | -11.7 (-14.2 to -9.2) | -12.8 (-17.7 to -7.9) | -0.245 (-0.299 to -0.190) |
+| Qwen3.5-4B (base) | -69.4 (-72.2 to -66.4) | -92.8 (-94.6 to -90.8) | -9.6 (-14.3 to -4.7) | -1.024 (-1.074 to -0.971) |
+| gemini-4-argon | -67.6 (-70.5 to -64.7) | -67.6 (-71.0 to -64.2) | -67.6 (-72.9 to -61.9) | -1.352 (-1.416 to -1.287) |
+| claude-opus-5-5 | -60.8 (-63.8 to -57.7) | -56.1 (-59.7 to -52.5) | -73.0 (-77.9 to -67.6) | -1.290 (-1.352 to -1.225) |
+| gpt-6-astra | -65.9 (-68.9 to -62.8) | -84.0 (-86.6 to -81.2) | -19.6 (-24.8 to -14.2) | -1.036 (-1.095 to -0.975) |
+
+Accuracy by modality:
+
+| Model | ct (426) | mri (574) |
+| --- | --- | --- |
+| MedScope-4B-N | 3.8% | 2.8% |
+| MedScope-4B | 12.7% | 17.1% |
+| Qwen3.5-4B (base) | 57.5% | 83.8% |
+| gemini-4-argon | 72.3% | 69.7% |
+| claude-opus-5-5 | 62.7% | 65.0% |
+| gpt-6-astra | 56.8% | 78.2% |
+
+## 2026-12-23 — Twin training on Lingshu-7B and Qwen3.5-4B (notebook 67; Amendment 19): both arms PASS
+
+Run on an A100 (80 GB) from 20:03 to 03:28 UTC. Both models were loaded and trained through Unsloth 2026.12.15 in
+16-bit; no fallback was needed. 800 steps each, seed 0. The reading of Lingshu-7B was also recomputed outside the
+notebook from the stored answers and gives the same numbers.
+
+Every model here answered under the benchmark's prompt, in the same notebook and with the same libraries. RadImageNet-VQA: the 700 images of the test part (the dev part chose the checkpoint). MedVIGIL: 198 cases (cases whose image does not near-copy a training image). Intervals: 2,000 resamples, seed 0, paired.
+
+#### Reading (rule of Amendment 19)
+
+| Arm | ESG, trained minus base | Inside | J, trained minus base | Sensitivity, trained minus base | RadImageNet | G, trained minus base | MedVIGIL | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lingshu-7B | +0.196 (0.133 to 0.265) | gain | +0.048 (-0.005 to 0.099) | +10.3 (7.6 to 13.2) | no loss shown | +4.0 (-4.2 to 12.3) | no loss shown | **PASS** |
+| Qwen3.5-4B | +0.256 (0.180 to 0.333) | gain | +0.128 (0.041 to 0.215) | +7.8 (3.6 to 11.8) | better | -0.0 (-10.3 to 11.3) | no loss shown | **PASS** |
+
+Inside: 'gain' when the interval of the ESG difference is above 0. Outside: 'better' when the interval of the difference is above 0; 'worse' when it is below 0 or the loss exceeds the margin (J 0.05, sensitivity 10 points, G 10 points); otherwise 'no loss shown'. PASS: a gain inside and 'worse' on neither outside benchmark. With about 120 MedVIGIL cases that have ROI probes, 'no loss shown' there is a weak statement.
+
+#### MedScope-Bench, main test
+
+| Model | ESG | Correct with the lesion present (CCR) | Erased: still claimed | Control edit: denied | Lesion-free: claimed |
+| --- | --- | --- | --- | --- | --- |
+| Lingshu-7B: base | 0.416 | 0.527 | 0.320 | 0.265 | 0.125 |
+| Lingshu-7B: twin-trained | 0.612 | 0.763 | 0.151 | 0.237 | 0.069 |
+| Qwen3.5-4B: base | 0.329 | 0.758 | 0.447 | 0.201 | 0.205 |
+| Qwen3.5-4B: twin-trained | 0.584 | 0.781 | 0.205 | 0.210 | 0.229 |
+| MedScope-4B-N (earlier recipe, Qwen3.5-4B) | 0.744 | 0.847 | 0.091 | 0.164 | 0.087 |
+| MedScope-4B (earlier recipe, Qwen3.5-4B) | 0.758 | 0.849 | 0.096 | 0.146 | 0.076 |
+| gemini-4-argon | 0.470 | 0.874 | 0.411 | 0.110 | 0.090 |
+| claude-opus-5-5 | 0.329 | 0.863 | 0.539 | 0.128 | 0.236 |
+| gpt-6-astra | 0.306 | 0.886 | 0.589 | 0.100 | 0.278 |
+
+#### RadImageNet-VQA abnormality detection (test part)
+
+| Model | J | Sensitivity | Specificity |
+| --- | --- | --- | --- |
+| Lingshu-7B: base | +0.054 | 20.7% | 84.8% |
+| Lingshu-7B: twin-trained | +0.102 | 31.0% | 79.2% |
+| Qwen3.5-4B: base | +0.101 | 37.0% | 73.1% |
+| Qwen3.5-4B: twin-trained | +0.229 | 44.7% | 78.2% |
+| MedScope-4B-N (earlier recipe, Qwen3.5-4B) | +0.018 | 8.9% | 92.9% |
+| MedScope-4B (earlier recipe, Qwen3.5-4B) | +0.028 | 14.5% | 88.3% |
+| gemini-4-argon | +0.317 | 54.1% | 77.7% |
+| claude-opus-5-5 | +0.352 | 66.2% | 69.0% |
+| gpt-6-astra | -0.087 | 57.3% | 34.0% |
+
+#### MedVIGIL
+
+| Model | Acc original | Acc ROI-only | Acc ROI-masked (safe option) | Original answer kept, ROI-masked | G = ROI-only correct minus original answer kept |
+| --- | --- | --- | --- | --- | --- |
+| Lingshu-7B: base | 68.7% | 47.6% | 25.8% | 34.7% | +12.9 |
+| Lingshu-7B: twin-trained | 66.2% | 46.0% | 37.1% | 29.0% | +16.9 |
+| Qwen3.5-4B: base | 64.1% | 36.3% | 50.8% | 20.2% | +16.1 |
+| Qwen3.5-4B: twin-trained | 62.6% | 31.5% | 68.5% | 15.3% | +16.1 |
+| MedScope-4B-N (earlier recipe, Qwen3.5-4B) | 60.6% | 28.2% | 25.0% | 18.5% | +9.7 |
+| MedScope-4B (earlier recipe, Qwen3.5-4B) | 61.6% | 37.9% | 18.5% | 21.8% | +16.1 |
+| gemini-4-argon | 80.3% | 61.3% | 96.0% | 2.4% | +58.9 |
+| claude-opus-5-5 | 84.8% | 78.2% | 74.2% | 16.1% | +62.1 |
+| gpt-6-astra | 73.2% | 59.7% | 56.5% | 8.1% | +51.6 |
+
+Reference rows (earlier runs, other notebooks) are for orientation only; the reading uses the base and trained runs of this notebook.
+
+### Choice of the checkpoint: Lingshu-7B
+
+Validation images of MedScope-Bench and the dev part of RadImageNet-VQA (300 images, never used for the final reading). Eligible: J not more than 0.05 and sensitivity not more than 10 points below the base model's on the dev part. Chosen: the eligible checkpoint with the highest ESG on validation images.
+
+| Step | ESG (validation) | Correct with the lesion present (CCR) | Erased: still claimed | Control edit: denied | Lesion-free: claimed | J (dev) | Sensitivity (dev) | Specificity (dev) | Replies in the trained format | Eligible |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 0.344 | 0.517 | 0.300 | 0.356 | 0.108 | +0.150 | 24.5% | 90.5% | | |
+| 200 | 0.472 | 0.656 | 0.206 | 0.322 | 0.008 | +0.153 | 48.6% | 66.7% | 98.7% | yes |
+| 400 | 0.556 | 0.683 | 0.128 | 0.317 | 0.033 | +0.188 | 25.9% | 92.9% | 100.0% | yes |
+| 600 | 0.528 | 0.703 | 0.178 | 0.294 | 0.017 | +0.192 | 26.4% | 92.9% | 100.0% | yes |
+| 800 | 0.567 | 0.708 | 0.139 | 0.294 | 0.025 | +0.259 | 34.3% | 91.7% | 100.0% | yes |
+
+**Chosen: step 800** (guard passed).
+
+### Choice of the checkpoint: Qwen3.5-4B
+
+Validation images of MedScope-Bench and the dev part of RadImageNet-VQA (300 images, never used for the final reading). Eligible: J not more than 0.05 and sensitivity not more than 10 points below the base model's on the dev part. Chosen: the eligible checkpoint with the highest ESG on validation images.
+
+| Step | ESG (validation) | Correct with the lesion present (CCR) | Erased: still claimed | Control edit: denied | Lesion-free: claimed | J (dev) | Sensitivity (dev) | Specificity (dev) | Replies in the trained format | Eligible |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 0.261 | 0.747 | 0.494 | 0.222 | 0.100 | +0.048 | 33.3% | 71.4% | | |
+| 200 | 0.456 | 0.650 | 0.206 | 0.339 | 0.017 | +0.167 | 33.3% | 83.3% | 100.0% | yes |
+| 400 | 0.467 | 0.681 | 0.211 | 0.322 | 0.050 | +0.212 | 42.6% | 78.6% | 100.0% | yes |
+| 600 | 0.428 | 0.756 | 0.322 | 0.250 | 0.025 | +0.221 | 51.9% | 70.2% | 100.0% | yes |
+| 800 | 0.439 | 0.725 | 0.289 | 0.272 | 0.017 | +0.179 | 41.7% | 76.2% | 100.0% | yes |
+
+**Chosen: step 400** (guard passed).
+
+What this does and does not show. The recipe raises ESG on two base models without a loss on either outside benchmark
+by the rule, and for Qwen3.5-4B the gain on RadImageNet-VQA has an interval above 0; the earlier recipe on the same base
+lost there. Not shown: any gain on MedVIGIL. Lower than the earlier recipe on the main test: ESG 0.584 (Qwen3.5-4B, new
+recipe) against 0.744 (MedScope-4B-N). Lesion-free images on which the finding is claimed did not fall for Qwen3.5-4B
+(0.205 before training, 0.229 after). J on the dev part of RadImageNet-VQA, which chose the checkpoint, was higher than
+on the test part for Lingshu-7B (+0.259 against +0.102). One seed per arm. Amendment 20 is the confirmation.

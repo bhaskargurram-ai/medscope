@@ -1080,3 +1080,41 @@ ROI probes, so "no loss shown" there is a weak statement. The trained model answ
 base may call tools under the same prompt. The replay pool comes from the training splits of VQA-RAD, SLAKE and
 PathVQA, and MedVIGIL was built from VQA-RAD, SLAKE and ROCO: cases whose image near-copies a training image are
 excluded as before. The degraded-copy row of the benchmark is not claimed for these models.
+
+## Amendment 20 (23 Dec 2026): confirmation of twin training on a third outside benchmark and with a second seed
+
+Written after the results of Amendment 19 (both arms PASS, one seed) and before any model of this project has answered
+a question of ProbMed. Amendment 19 said that a PASS has to be confirmed on a further benchmark built by others.
+
+**Part A. ProbMed.** ProbMed (Yan et al., Findings of ACL 2025; Hugging Face rippleripple/ProbMed, MIT) pairs each
+yes/no question about a condition that is present with one about a condition that is not, on X-ray, CT and MRI images
+from MedICaT and ChestX-ray14. It fits the failure to be excluded: a model that has learned to say "no" separates
+nothing. It has not been used for any choice here. `scripts/probmed.py build` draws 800 images once, by the sha1 of the
+image's file name and in proportion to the image types, and takes from each: the first condition pair (or the made-up condition
+of an image without conditions) and the abnormality question. Images that near-copy a training image are left out of
+every reading (the overlap check of Amendment 17; SLAKE, used in training, holds chest films from the same NIH source).
+
+*Models.* The two bases, the two models chosen in Amendment 19 (Lingshu-7B step 800, Qwen3.5-4B step 400; nothing is
+chosen again) and, for description only, MedScope-4B-N. Same prompt, precision and libraries for all.
+
+*Rule, per arm, trained minus its own base, on the condition questions.* J = share of present conditions answered yes
++ share of made-up conditions answered no - 1. NOT CONFIRMED if the 95% interval of the difference in J is below 0, or
+J is lower by more than 0.05, or sensitivity is lower by more than 10 points. Otherwise CONFIRMED: "better" if the
+lower limit is above 0 after correction for two arms (97.5% interval), else "no loss shown". A referral or an
+unreadable reply counts as wrong. Secondary: the benchmark's strict accuracy and the abnormality question (J, accuracy).
+
+**Part B. A second seed.** Both arms are trained again with seed 1 and nothing else changed (`scripts/train_twin.py` as
+in Amendment 19: data, mix, steps, learning rate, loader). The checkpoint is chosen by the same rule on the same
+validation images and dev part, the final tests are the same, and the same PASS rule is read. The chosen checkpoint
+then answers ProbMed under the rule of Part A. An arm *repeats* if seed 1 is PASS by Amendment 19 and CONFIRMED on
+ProbMed. Both seeds are reported whatever they show; the seed-0 models remain the main ones.
+
+**What the paper may then say.** For an arm that is CONFIRMED with seed 0 and repeats with seed 1: that the recipe
+raises evidence use without a measured loss outside, and "improves outside performance" only for a benchmark on which
+the interval is above 0 with both seeds. Anything else is reported as a gain that did not confirm.
+
+**Limits stated now.** The base runs of Amendment 19 are used again for seed 1, so the two seeds share the base's and the
+test images' chance variation. RadImageNet-VQA and MedVIGIL have been read before; only ProbMed is new. ProbMed's
+labels come from captions and report labels through a language model, not from radiologists, and Lingshu-7B's own
+pre-training may have included its images (a comparison with its own base is unaffected by that, its level is not). Two
+seeds show whether a result repeats; they do not estimate the spread between seeds well.
