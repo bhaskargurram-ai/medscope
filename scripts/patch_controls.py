@@ -1,4 +1,5 @@
-"""Is it the patch, or what is left of the lesion? (R45 and R46, docs/REVIEW_EXPERIMENTS.md Amendment 22)
+"""Is it the patch, or what is left of the lesion? And does the way of removing it matter? (R45, R46, R52;
+docs/REVIEW_EXPERIMENTS.md, Amendments 22 and 23)
 
 sham (R45)  A lesion-free main-test image gets the edit of a lesion case: the same tool (LaMa), the shape of that case's
             erased region, at the same relative position. Nothing is removed, so the finding stays absent. The donor is a
@@ -7,9 +8,13 @@ sham (R45)  A lesion-free main-test image gets the edit of a lesion case: the sa
 wide (R46)  A lesion main-test image is erased again with a wider edit: the lesion mask grown by 5 pixels plus the larger of
             10 pixels and half the lesion's equivalent radius, at most 35% of the image. What an erasure with the standard
             margin of 5 pixels may leave at the lesion's border goes with it.
+operator (R52)  The erased view and the control edit of a main-test case made again, at the same two places, with a way of
+            removing used by earlier tests: "box" covers the bounding box of the region in black; "blur" blurs the region
+            strongly. Only cases whose question names the finding.
 
     python scripts/patch_controls.py sham --views TEST_VIEWS... --negatives TEST_NEG... --out DIR
     python scripts/patch_controls.py wide --views TEST_VIEWS... --out DIR
+    python scripts/patch_controls.py operator --operator box|blur --views TEST_VIEWS... --out DIR
     -> DIR/views.jsonl, DIR/dropped.jsonl, DIR/report.json
 """
 
@@ -167,6 +172,53 @@ def build_wide(views_files: list[str], out: Path, tool: str) -> None:
                                 "median share of the image edited": round(float(np.median(share)), 4) if share else None})
 
 
+def box_out(image: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The bounding box of the region in black, and the pixels covered."""
+    ys, xs = np.nonzero(mask)
+    m = np.zeros_like(mask)
+    m[ys.min():ys.max() + 1, xs.min():xs.max() + 1] = True
+    out = image.copy()
+    out[m] = 0
+    return out, m
+
+
+def blur_out(image: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The region itself blurred (Gaussian, sigma a quarter of the region's longer side, at least 5 pixels)."""
+    import cv2
+    ys, xs = np.nonzero(mask)
+    sigma = max(5.0, (max(ys.max() - ys.min(), xs.max() - xs.min()) + 1) / 4)
+    soft = cv2.GaussianBlur(image, (0, 0), sigma)
+    out = image.copy()
+    out[mask] = soft[mask]
+    return out, mask
+
+
+OPERATORS = {"box": box_out, "blur": blur_out}
+
+
+def build_operator(name: str, views_files: list[str], out: Path) -> None:
+    from medscope.data.schema import ViewKind, mask_to_box
+    from medscope.data.views import load_image
+    from medscope.eval.runner import load_views
+    from question_type import question_type
+    from reinpaint_views import _load_mask, edit_mask
+    todo = sorted((v for f in views_files for v in load_views(f) if v.kind in (ViewKind.TARGET_REMOVAL, ViewKind.RANDOM_REMOVAL)
+                   and question_type(v.question) == "finding-specific"), key=lambda v: v.view_id)
+    kept, dropped = [], []
+    for v in todo:
+        img = load_image(v.meta["original_image"])
+        lesion = _load_mask(v.meta["lesion_mask"], img.shape[:2])
+        edited, m = OPERATORS[name](img, edit_mask(v, lesion))
+        if v.kind is ViewKind.RANDOM_REMOVAL and (m & lesion).any():      # a box can reach the lesion where its shape did not
+            dropped.append({"view_id": v.view_id, "reason": "the control would touch the lesion"})
+            continue
+        ip, mp = save(edited, m, out / "images", f"{v.case_id}_{v.kind.value}")
+        kept.append(replace(v, view_id=f"{v.view_id}#{name}", image_path=ip, meta={**v.meta, "edit_box": mask_to_box(m), "edit_mask": mp}))
+    pairs = Counter(v.case_id for v in kept)
+    kept = [v for v in kept if pairs[v.case_id] == 2]
+    finish(out, kept, dropped, {"operator": name, "cases": len(kept) // 2})
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -177,8 +229,14 @@ def main() -> None:
         a.add_argument("--inpainter", default="lama", choices=["lama", "telea"])
         if name == "sham":
             a.add_argument("--negatives", nargs="+", required=True)
+    a = sub.add_parser("operator")
+    a.add_argument("--operator", required=True, choices=sorted(OPERATORS))
+    a.add_argument("--views", nargs="+", required=True)
+    a.add_argument("--out", required=True)
     args = ap.parse_args()
-    if args.cmd == "sham":
+    if args.cmd == "operator":
+        build_operator(args.operator, args.views, Path(args.out))
+    elif args.cmd == "sham":
         build_sham(args.views, args.negatives, Path(args.out), args.inpainter)
     else:
         build_wide(args.views, Path(args.out), args.inpainter)

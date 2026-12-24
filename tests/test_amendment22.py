@@ -1,4 +1,4 @@
-"""Amendment 22 (R44-R51): images public after the cutoffs, same-position edit, wider erasure, readings."""
+"""Amendments 22 and 23 (R44-R55): images public after the cutoffs, same-position edit, wider erasure, readings."""
 
 import json
 import sys
@@ -163,7 +163,7 @@ def _row(v, action="answer", correct=True, p=0.9):
     if action == "answer":
         absent = correct if v["kind"] == "target_removal" else (not correct if v["kind"] in ("original", "random_removal") else correct)
     return {"view_id": v["view_id"], "case_id": v["case_id"], "kind": v["kind"], "action": action, "correct": correct if action == "answer" else None,
-            "claims_absent": absent, "answer_prob": p, "confidence": None}
+            "claims_absent": absent, "answer_prob": p, "confidence": 0.9 if v["kind"] == "original" else p}
 
 
 @pytest.fixture
@@ -189,19 +189,22 @@ def world(tmp_path):
     (tmp_path / "sham.jsonl").write_text("".join(json.dumps(v) + "\n" for v in sham))
     (tmp_path / "wide.jsonl").write_text("".join(json.dumps(v) + "\n" for v in wide))
     views["sham"], views["wide"] = sham, wide
+    for op in ("box", "blur"):
+        views[f"op{op}"] = [dict(v, view_id=v["view_id"] + f"#{op}") for v in views["main"] if v["kind"] in ("target_removal", "random_removal")
+                            and "tumor" in v["question"]]
 
-    def write(claim_new=0.6, claim_sham=0.05):
-        for g in (rc.COMMERCIAL, rc.OURS):
+    def write(claim_new=0.6, claim_sham=0.05, claim_box=0.6):
+        for g in (rc.COMMERCIAL, rc.OURS, rc.MEDICAL):
             for m in g:
-                ours = m in rc.OURS
+                ours = m not in rc.COMMERCIAL
                 for s, vs in views.items():
                     suf = rc.SUFFIX.get(s, s)
                     name = (f"v2_{rc.COMMERCIAL[m]}_{suf}" if not ours else rc.MAIN_NAME[m] if s == "main" and m in rc.MAIN_NAME
-                            else rc.OURS[m].format(s=suf))
+                            else {**rc.OURS, **rc.MEDICAL}[m].format(s=suf))
                     rows = []
                     for v in vs:
                         wrong = {"original": 0.25 if ours else 0.08, "random_removal": 0.25 if ours else 0.1,
-                                 "target_removal": 0.05 if ours else (claim_new if s in ("fresh26",) else 0.6),
+                                 "target_removal": 0.05 if ours else ({"fresh26": claim_new, "opbox": claim_box}.get(s, 0.6)),
                                  "natural_negative": 0.1 if ours else (claim_sham if s == "sham" else 0.05)}[v["kind"]]
                         rows.append(_row(v, correct=bool(rng.random() >= wrong), p=float(rng.uniform(0.55, 0.99))))
                     (res / name).mkdir(parents=True, exist_ok=True)
@@ -274,3 +277,55 @@ def test_every_source_prefix_is_known():
     import review_checks as rc
     assert rc.source("bratsmenext001_x")[0] == "BraTS meningioma" and rc.source("bratsext001_x")[0] == "BraTS-Africa"
     assert rc.source("wawliver0001_tumor")[2] == 2026
+
+
+def test_the_way_of_removing_is_compared(world, monkeypatch):
+    world[3](claim_box=0.1)
+    s, out = _run(world, monkeypatch)
+    assert s["R52"]["Black box"][2] < 0 and s["R52"]["Blur"][1] < 0 < s["R52"]["Blur"][2]
+    t = (out / "r52_other_edits.md").read_text()
+    assert "Black box minus LaMa" in t and "changes the claim rate" in t and "no difference shown" in t
+    assert "MedGemma 2 E4B" in (out / "r48_named_findings.md").read_text() and "MedGemma" in (out / "r44_after_cutoff.md").read_text()
+
+
+def test_confidence_and_breakdown(world, monkeypatch):
+    world[3]()
+    s, out = _run(world, monkeypatch)
+    x = s["R54"]["main"]["gemini-4-argon"]
+    assert 0.6 < x[0] < 0.95 and x[1] <= x[0] <= x[2]
+    assert "| brain MRI |" in (out / "r55_type_and_size.md").read_text() and s["R55"]["cases"] == 60 + 40 + 40
+
+
+def test_auroc():
+    import review_checks as rc
+    assert rc.auroc(np.array([0.9, 0.8]), np.array([0.1, 0.2])) == 1.0
+    assert rc.auroc(np.array([0.5, 0.5]), np.array([0.5])) == 0.5
+
+
+def test_box_and_blur_views(tmp_path):
+    import patch_controls as pc
+    from medscope.data.views import load_image
+    from medscope.eval.runner import load_views
+    img = np.random.default_rng(0).integers(0, 255, (80, 90, 3), np.uint8)
+    m = np.zeros((80, 90), bool)
+    m[20:30, 20:30] = True
+    m[25, 35] = True
+    b, mb = pc.box_out(img, m)
+    assert (b[20:30, 20:36] == 0).all() and mb.sum() == 160 and (b[~mb] == img[~mb]).all()
+    g, mg = pc.blur_out(img, m)
+    assert (g[~m] == img[~m]).all() and g[20:30, 20:30].std() < 0.5 * img[20:30, 20:30].std()
+    a, _, pos, _ = _scene(tmp_path)
+    rows = [json.loads(l) for l in a.read_text().splitlines()]
+    for r in rows:                                    # a control place away from the lesion
+        if r["kind"] == "random_removal":
+            r["meta"]["edit_mask"] = str(tmp_path / "ctl.png")
+    from PIL import Image
+    c = np.zeros((120, 160), np.uint8)
+    c[5:20, 5:20] = 255
+    Image.fromarray(c).save(tmp_path / "ctl.png")
+    a.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    pc.build_operator("box", [str(a)], tmp_path / "op")
+    vs = load_views(tmp_path / "op" / "views.jsonl")
+    assert len(vs) == 6 and {v.kind for v in vs} == {ViewKind.TARGET_REMOVAL, ViewKind.RANDOM_REMOVAL}      # three named cases, both views
+    t = next(v for v in vs if v.kind is ViewKind.TARGET_REMOVAL)
+    assert (load_image(t.image_path)[55, 65 + 1] == 0).all()

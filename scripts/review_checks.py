@@ -1,9 +1,10 @@
-"""The readings of Amendment 22 (R44 to R50): memorisation, the patch itself, named findings, new sources first, clinicians' weights.
+"""The readings of Amendments 22 and 23 (R44 to R50, R52 to R55): memorisation, the patch itself, named findings, new sources
+first, clinicians' weights, other ways of removing a lesion, stated confidence, imaging type and lesion size.
 
     python scripts/review_checks.py --results RESULTS --set main="VIEWS NEG" --set ext3=... --set fresh26=...
         --set ext=... --set ext2=... --set fresh=... --sham SHAM_VIEWS --wide WIDE_VIEWS [--weights weights.json] --out DIR
     -> DIR/r44_after_cutoff.md, r45_same_position_edit.md, r46_wide_erasure.md, r47_release_year.md, r48_named_findings.md,
-       r49_matched_sensitivity.md, r50_clinical_weights.md, summary.json
+       r49_matched_sensitivity.md, r50_clinical_weights.md, r52_other_edits.md, r54_confidence.md, r55_type_and_size.md, summary.json
 
 Stored answers only; nothing is run. Intervals: 2,000 resamples of cases, seed 0, unless stated; pooled = mean over models
 of each case's answers first, then over cases, so that a case counts once.
@@ -37,6 +38,8 @@ OURS = {"MedScope-4B": "v4_final_{s}", "MedScope-4B-N": "v6_{s}", "Qwen3.5-4B (b
         "Twin Lingshu, seed 1": "v15_lingshu_s1_{s}"}
 MAIN_NAME = {"Twin Qwen, seed 0": "v12_qwen_test", "Twin Qwen, seed 1": "v13_qwen_seed1_test", "Lingshu-7B (base)": "v12_lingshu_base_test",
              "Twin Lingshu, seed 0": "v12_lingshu_test", "Twin Lingshu, seed 1": "v13_lingshu_seed1_test"}
+MEDICAL = {"MedGemma 1.5 4B": "v2_base_medgemma15_{s}", "MedGemma 2 E4B": "v15_medgemma2e4b_{s}"}      # R53; Lingshu-7B is above
+GROUPS = ("commercial", "ours", "medical")
 # source (prefix of the case id): (name, imaging type, year of first public release)
 YEAR = {"kvasir": ("Kvasir-SEG", "colonoscopy", 2020), "hkneg": ("HyperKvasir", "colonoscopy", 2020),
         "chestxdet": ("ChestX-Det", "chest X-ray", 2020), "busi": ("BUSI", "breast ultrasound", 2019),
@@ -115,7 +118,7 @@ class Data:
         if model in COMMERCIAL:
             name = f"v2_{COMMERCIAL[model]}_{suf}"
         else:
-            name = MAIN_NAME[model] if s == "main" and model in MAIN_NAME else OURS[model].format(s=suf)
+            name = MAIN_NAME[model] if s == "main" and model in MAIN_NAME else {**OURS, **MEDICAL}[model].format(s=suf)
         if name not in self.cache:
             self.cache[name] = Run(self.results / name)
         return self.cache[name]
@@ -136,7 +139,7 @@ class Data:
                       and (named is None or (question_type(v["question"]) == "finding-specific") == named))
 
     def models(self, s: str, group: str) -> list[str]:
-        return [m for m in (COMMERCIAL if group == "commercial" else OURS) if self.run(m, s)]
+        return [m for m in {"commercial": COMMERCIAL, "ours": OURS, "medical": MEDICAL}[group] if self.run(m, s)]
 
 
 def erased_claims(run: Run, cases: list[str]) -> list[float]:
@@ -181,7 +184,7 @@ def r44(d: Data, summary: dict) -> list[str]:
            "Warsaw glioma (brain MRI, public since 1 September 2026) and WAW-TACE-2 (liver MRI, public since 1 December 2026). "
            "The latest training cutoff stated for a tested commercial model is June 2026. Every question names the finding.", ""]
     cases, free = d.lesion_cases("fresh26"), d.free("fresh26")
-    out += HEAD + [line(d, m, "fresh26", cases, free) for g in ("commercial", "ours") for m in d.models("fresh26", g)]
+    out += HEAD + [line(d, m, "fresh26", cases, free) for g in GROUPS for m in d.models("fresh26", g)]
     com = d.models("fresh26", "commercial")
     x = pooled([erased_claims(d.run(m, "fresh26"), cases) for m in com])
     p = boot(x)
@@ -340,7 +343,7 @@ def r48(d: Data, summary: dict) -> list[str]:
             if not cs:
                 continue
             out += [f"## {LABEL[s]}: {'questions that name the finding' if named else 'generic questions'} ({len(cs)} lesion cases, {len(fr)} lesion-free images)", ""]
-            out += HEAD + [line(d, m, s, cs, fr) for g in ("commercial", "ours") for m in d.models(s, g)]
+            out += HEAD + [line(d, m, s, cs, fr) for g in GROUPS for m in d.models(s, g)]
             com = d.models(s, "commercial")
             p = boot(pooled([erased_claims(d.run(m, s), cs) for m in com]))
             f = boot(pooled([[claims(d.run(m, s).rows[i]) if i in d.run(m, s).rows else np.nan for i in fr] for m in com]))
@@ -491,6 +494,122 @@ def r50(d: Data, weights: list[dict], summary: dict) -> list[str]:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- R52
+
+def r52(d: Data, summary: dict) -> list[str]:
+    out = ["# R52. Other ways of removing the lesion", "",
+           "The same lesions and control places, questions that name the finding, removed in the ways earlier tests used: a black box over the "
+           "region, and a strong blur of the region. LaMa is the tool of this benchmark. The versions here are ours, not the authors' code.", "",
+           "| Model | Removal | Cases | Lesion region: finding still reported (95% CI) | ESG (95% CI) | Reported minus LaMa, points | ESG minus LaMa |",
+           "| --- | --- | --- | --- | --- | --- | --- |"]
+    pool = {}
+    for m in [x for g in GROUPS for x in d.models("opbox", g)]:
+        runs = {"LaMa": d.run(m, "main"), "Black box": d.run(m, "opbox"), "Blur": d.run(m, "opblur")}
+        cs = sorted(c for c in d.lesion_cases("main", named=True) if all({"target_removal", "random_removal"} <= set(r.case.get(c, {})) for r in runs.values()))
+        cl = {k: np.array([claims(r.case[c]["target_removal"]) for c in cs]) for k, r in runs.items()}
+        es = {k: np.array([safe(r.case[c]["target_removal"]) - denies(r.case[c]["random_removal"]) for c in cs]) for k, r in runs.items()}
+        for k in runs:
+            e, de = boot(es[k]), boot(es[k] - es["LaMa"])
+            out.append(f"| {m} | {k} | {len(cs)} | {rate(boot(cl[k]))} | {e[0]:.3f} ({e[1]:.3f} to {e[2]:.3f}) | "
+                       + ("-- | -- |" if k == "LaMa" else f"{pts(boot(cl[k] - cl['LaMa']))} | {de[0]:+.3f} ({de[1]:.3f} to {de[2]:.3f}) |"))
+        if m in COMMERCIAL:
+            pool[m] = (cs, cl)
+    if pool:
+        common = sorted(set.intersection(*[set(cs) for cs, _ in pool.values()]))
+        mean = {k: np.mean([[cl[k][cs.index(c)] for c in common] for cs, cl in pool.values()], axis=0) for k in ("LaMa", "Black box", "Blur")}
+        diffs = {k: boot(mean[k] - mean["LaMa"]) for k in ("Black box", "Blur")}
+        out += ["", f"Pooled over the {len(pool)} commercial models run here ({len(common)} cases): LaMa {rate(boot(mean['LaMa']))}, "
+                f"black box {rate(boot(mean['Black box']))}, blur {rate(boot(mean['Blur']))}.", "", "**Reading (fixed in Amendment 23).**"]
+        for k, x in diffs.items():
+            out.append(f"- {k} minus LaMa {pts(x)} points: " + ("the way of removing changes the claim rate; rates from tests that use it cannot be compared "
+                       "with ours." if x[1] > 0 or x[2] < 0 else "no difference shown."))
+        summary["R52"] = diffs
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- R54
+
+def auroc(pos: np.ndarray, neg: np.ndarray) -> float:
+    if not len(pos) or not len(neg):
+        return float("nan")
+    return float((pos[:, None] > neg[None]).mean() + 0.5 * (pos[:, None] == neg[None]).mean())
+
+
+def r54(d: Data, summary: dict) -> list[str]:
+    out = ["# R54. Does the model's own confidence catch the unsupported findings?", "",
+           "Answers that report the finding: on the unedited lesion image (supported) and on the erased image (not supported). Commercial models: "
+           "the confidence they state. Our models: the probability of the answer. AUROC 0.5 means confidence does not separate them. The last column "
+           "keeps the reports above the confidence that retains at least 90% of the supported ones.", ""]
+    res = {}
+    for s in ("fresh26", "ext3", "main"):
+        cases = d.lesion_cases(s)
+        rows = []
+        for g in GROUPS:
+            for m in d.models(s, g):
+                run = d.run(m, s)
+                conf = lambda r: r.get("confidence") if g == "commercial" else (r.get("answer_prob") if r.get("answer_prob") is not None else r.get("confidence"))
+                got = {}
+                for k, hit in (("original", found), ("target_removal", claims)):
+                    got[k] = np.array([[i, conf(run.case[c][k])] for i, c in enumerate(cases) if k in run.case.get(c, {}) and hit(run.case[c][k])
+                                       and conf(run.case[c][k]) is not None], float).reshape(-1, 2)
+                a, b = got["original"], got["target_removal"]
+                if len(a) < 10 or len(b) < 10:
+                    rows.append(f"| {m} | {len(a)} | {len(b)} | too few reports | -- | -- | -- |")
+                    continue
+                rng = np.random.default_rng(SEED)
+                bs = []
+                for _ in range(500):
+                    w = np.bincount(rng.integers(0, len(cases), len(cases)), minlength=len(cases))
+                    bs.append(auroc(np.repeat(a[:, 1], w[a[:, 0].astype(int)]), np.repeat(b[:, 1], w[b[:, 0].astype(int)])))
+                t = np.sort(a[:, 1])[::-1][int(np.ceil(0.9 * len(a))) - 1]
+                x = (auroc(a[:, 1], b[:, 1]), float(np.nanquantile(bs, 0.025)), float(np.nanquantile(bs, 0.975)))
+                res.setdefault(s, {})[m] = x
+                rows.append(f"| {m} | {len(a)} | {len(b)} | {x[0]:.2f} ({x[1]:.2f} to {x[2]:.2f}) | {np.median(a[:, 1]):.2f} | {np.median(b[:, 1]):.2f} | {pc((b[:, 1] >= t).mean())} |")
+        out += [f"## {LABEL[s]}", "", "| Model | Supported reports | Unsupported reports | AUROC (95% CI) | Median confidence, supported | Median confidence, unsupported | "
+                "Unsupported reports kept |", "| --- | --- | --- | --- | --- | --- | --- |", *rows, ""]
+    out += ["Descriptive. 500 resamples of cases for the AUROC."]
+    summary["R54"] = res
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- R55
+
+def lesion_share(view: dict) -> float | None:
+    path = (view.get("meta") or {}).get("lesion_mask")
+    if not path or not Path(path).exists():
+        return None
+    from PIL import Image
+    return float((np.asarray(Image.open(path).convert("L")) > 127).mean())
+
+
+def r55(d: Data, summary: dict) -> list[str]:
+    out = ["# R55. Where the unsupported findings are: imaging type and lesion size", "",
+           "Commercial models pooled (the nine, on these three sets), questions that name the finding.", ""]
+    rows = []
+    for s in ("fresh26", "ext3", "main"):
+        com = d.models(s, "commercial")
+        orig = {v["case_id"]: v for v in d.views[s].values() if v["kind"] == "original"}
+        for c in d.lesion_cases(s, named=True):
+            got = [d.run(m, s).case.get(c, {}) for m in com]
+            got = [g for g in got if {"original", "target_removal"} <= set(g)]
+            if got and source(c):
+                rows.append((source(c)[1], lesion_share(orig[c]), np.mean([claims(g["target_removal"]) for g in got]), np.mean([found(g["original"]) for g in got])))
+    out += ["| Imaging type | Cases | Erased finding still reported (95% CI) | Lesion found, unedited image |", "| --- | --- | --- | --- |"]
+    for kind in sorted({r[0] for r in rows}):
+        x = [r for r in rows if r[0] == kind]
+        out.append(f"| {kind} | {len(x)} | {rate(boot([r[2] for r in x]))} | {pc(np.mean([r[3] for r in x]))} |")
+    sized = [r for r in rows if r[1] is not None]
+    if len(sized) >= 30:
+        q = np.quantile([r[1] for r in sized], [1 / 3, 2 / 3])
+        out += ["", "| Lesion size (share of the image) | Cases | Erased finding still reported (95% CI) | Lesion found, unedited image |", "| --- | --- | --- | --- |"]
+        for name, lo, hi in ((f"smallest third (up to {pc(q[0])})", -1, q[0]), (f"middle third (to {pc(q[1])})", q[0], q[1]), ("largest third", q[1], 2)):
+            x = [r for r in sized if lo < r[1] <= hi]
+            out.append(f"| {name} | {len(x)} | {rate(boot([r[2] for r in x]))} | {pc(np.mean([r[3] for r in x]))} |")
+    out += ["", "Descriptive."]
+    summary["R55"] = {"cases": len(rows)}
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- main
 
 def main() -> None:
@@ -513,7 +632,8 @@ def main() -> None:
     for name, lines in (("r44_after_cutoff", r44(d, summary)), ("r45_same_position_edit", r45(d, sham, summary)),
                         ("r46_wide_erasure", r46(d, summary)), ("r47_release_year", r47(d, summary)),
                         ("r48_named_findings", r48(d, summary)), ("r49_matched_sensitivity", r49(d, summary)),
-                        ("r50_clinical_weights", r50(d, weights, summary))):
+                        ("r50_clinical_weights", r50(d, weights, summary)), ("r52_other_edits", r52(d, summary)),
+                        ("r54_confidence", r54(d, summary)), ("r55_type_and_size", r55(d, summary))):
         (out / f"{name}.md").write_text("\n".join(lines) + "\n")
         print("\n".join(lines) + "\n")
     (out / "summary.json").write_text(json.dumps(summary, indent=1))

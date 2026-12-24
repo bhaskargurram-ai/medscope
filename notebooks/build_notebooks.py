@@ -8803,11 +8803,12 @@ for k in ('pm', 'rin'):
 
 
 def nb70_review_checks() -> list[dict]:
-    """Notebook 70 (Amendment 22, R44-R51): one notebook for every point of a colleague's review of the paper."""
+    """Notebook 70 (Amendments 22 and 23, R44-R55): one notebook for every point of a colleague's review of the paper."""
     return [md("""
-# MedScope 70: the review checks, all in one (Amendment 22)
+# MedScope 70: the review checks, all in one (Amendments 22 and 23)
 
-Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 22, before it ran. Every result is reported.
+Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendments 22 and 23, before it ran. Every
+result is reported.
 
 | Point raised | What this notebook does |
 | --- | --- |
@@ -8816,22 +8817,25 @@ Everything here was fixed in `docs/REVIEW_EXPERIMENTS.md`, Amendment 22, before 
 | The patch looks odd | **R45**: the same edit, at the same position, on 288 lesion-free images. **R48**: questions that name the finding as the main table |
 | Tuned on the main test | **R49**: every trained model on the new and replication sets first, at matched sensitivity |
 | Clinicians set the weights | **R50**: harm with clinicians' weights (`clinician_weights.json`), or a range of weights without them |
-| Usual in the journal | **R51**: time, memory and API cost per image |
+| Journal: compare with other proposals | **R52**: the lesions removed in the ways earlier tests used, a black box and a blur |
+| Journal: medical against general models | **R53**: MedGemma 1.5 and MedGemma 2 next to Lingshu-7B on the new images |
+| Journal: error analysis | **R54**: does the model's confidence catch unsupported findings? **R55**: by imaging type and lesion size |
+| Journal: efficiency | **R51**: time, memory and API cost per image |
 
-**Runtime:** an A100, about 5-8 hours. Every step resumes: after a disconnect, Run all again and nothing finished is
+**Runtime:** an A100, about 6-9 hours. Every step resumes: after a disconnect, Run all again and nothing finished is
 repeated. The API runs and the GPU runs go side by side.
 
 **Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
 
-**Cost:** step 3 prints the projected API cost and stops if it is above `BUDGET_USD` (about $100-170 is expected).
+**Cost:** step 3 prints the projected API cost and stops if it is above `BUDGET_USD` (about $120-200 is expected).
 """ + SECRETS_NOTE),
-        code("""BUDGET_USD = 220          # the API runs stop before starting if the projected cost is higher
+        code("""BUDGET_USD = 250          # the API runs stop before starting if the projected cost is higher
 CAP = 60                  # lesion slices and lesion-free slices per new source (Amendment 22)"""),
         code(SETUP), code(AUTO_RELEASE), code(GPU_STACK),
         code("!pip install -q -U openai anthropic google-genai huggingface_hub\n!pip install -q nibabel remotezip"), code(LAMA_CELL),
         code(RESTORE_ALL), code(RESTORE_V4), code(RESTORE_EVAL),
         code(r"""
-assert 'Amendment 22' in open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read(), 'Amendment 22 missing: pull the repository'
+assert 'Amendment 23' in open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read(), 'Amendment 23 missing: pull the repository'
 for k in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'HF_TOKEN'):
     if secret(k):
         os.environ[k] = secret(k)
@@ -8854,12 +8858,15 @@ choice = lambda d, t: json.load(open(f'{DRIVE}/{d}/choice_{t}.json'))['adapter']
 FINAL = json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter']
 V6A = json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']
 # run-name pattern, model, adapter, batch size, sets (the first three models have answers on the older sets already)
-NEW = ('fresh26', 'sham', 'wide')
+NEW, OPS = ('fresh26', 'sham', 'wide'), ('opbox', 'opblur')
 OLD = ('ext3', 'ext2', 'fresh', 'ext')
-LOCAL = [('v4_final_{}', QWEN, FINAL, 24, NEW), ('v6_{}', QWEN, V6A, 24, NEW), ('v2_base_qwen35_{}', QWEN, '', 24, NEW),
-         ('v15_qwen_s0_{}', QWEN, choice('v12', 'qwen'), 24, NEW + OLD), ('v15_qwen_s1_{}', QWEN, choice('v13', 'qwen'), 24, NEW + OLD),
+LOCAL = [('v4_final_{}', QWEN, FINAL, 24, NEW + OPS), ('v6_{}', QWEN, V6A, 24, NEW + OPS), ('v2_base_qwen35_{}', QWEN, '', 24, NEW + OPS),
+         ('v15_qwen_s0_{}', QWEN, choice('v12', 'qwen'), 24, NEW + OPS + OLD), ('v15_qwen_s1_{}', QWEN, choice('v13', 'qwen'), 24, NEW + OPS + OLD),
          ('v15_lingshu_base_{}', LINGSHU, '', 8, NEW + OLD), ('v15_lingshu_s0_{}', LINGSHU, choice('v12', 'lingshu'), 8, NEW + OLD),
          ('v15_lingshu_s1_{}', LINGSHU, choice('v13', 'lingshu'), 8, NEW + OLD)]
+# R53: medical open models; one that cannot be loaded is reported as not run
+MEDICAL = [('v2_base_medgemma15_{}', 'google/medgemma-1.5-4b-it', '', 8, ('fresh26', 'ext3', 'test')),
+           ('v15_medgemma2e4b_{}', 'google/medgemma-2-E4B-it', '', 8, ('fresh26', 'ext3', 'test'))]
 EX3 = f'{REP}/views_external3/test/views_clean.jsonl {REP}/external3/negatives/views_negatives_external3.jsonl'
 need = [a + '/adapter_config.json' for _, _, a, _, _ in LOCAL if a] + EX3.split() + [R(r) for r, _, _ in FRONTIER]
 need += [R(r) for r in ('v12_qwen_test', 'v13_qwen_seed1_test', 'v12_lingshu_test', 'v13_lingshu_seed1_test', 'v12_lingshu_base_test',
@@ -8923,17 +8930,21 @@ for i, c in enumerate(show):
 sheet.save(f'{R22}/fresh26/examples.png')
 display(sheet)
 """),
-        md("## 2. R45 and R46: the same-position edit and the wider erasure"),
+        md("## 2. R45, R46 and R52: the same-position edit, the wider erasure, a black box and a blur"),
         code(r"""
 SHAM, WIDE = f'{R22}/sham/views.jsonl', f'{R22}/wide/views.jsonl'
 if not os.path.exists(f'{R22}/sham/report.json'):
     sh(f'cd /content/medscope && python scripts/patch_controls.py sham --views {TEST_VIEWS} --negatives {TEST_NEG} --out {R22}/sham')
 if not os.path.exists(f'{R22}/wide/report.json'):
     sh(f'cd /content/medscope && python scripts/patch_controls.py wide --views {TEST_VIEWS} --out {R22}/wide')
-for k in ('sham', 'wide'):
+for op in ('box', 'blur'):
+    if not os.path.exists(f'{R22}/op{op}/report.json'):
+        sh(f'cd /content/medscope && python scripts/patch_controls.py operator --operator {op} --views {TEST_VIEWS} --out {R22}/op{op}')
+for k in ('sham', 'wide', 'opbox', 'opblur'):
     print(k, open(f'{R22}/{k}/report.json').read())
-SETS = {'fresh26': f'{F26} {F26_NEG}', 'sham': SHAM, 'wide': WIDE, 'ext3': EX3, 'ext2': EXT2, 'fresh': FRESH, 'ext': EXT_VIEWS}
-VOCAB = {'sham': f'--vocab-from {TEST_VIEWS} {TEST_NEG}', 'wide': f'--vocab-from {TEST_VIEWS} {TEST_NEG}'}   # judged as on the main test
+SETS = {'fresh26': f'{F26} {F26_NEG}', 'sham': SHAM, 'wide': WIDE, 'opbox': f'{R22}/opbox/views.jsonl', 'opblur': f'{R22}/opblur/views.jsonl',
+        'test': f'{TEST_VIEWS} {TEST_NEG}', 'ext3': EX3, 'ext2': EXT2, 'fresh': FRESH, 'ext': EXT_VIEWS}
+VOCAB = {k: f'--vocab-from {TEST_VIEWS} {TEST_NEG}' for k in ('sham', 'wide', 'opbox', 'opblur')}   # judged as on the main test
 """),
         md("## 3. Cost check, then the API runs and the GPU runs side by side"),
         code(r"""
@@ -8941,7 +8952,8 @@ from medscope.api_policy import measured_cost_per_view
 def per_view(run, mid):
     usd = (measured_cost_per_view(R(run)) or {}).get('usd_per_view') or 0.0
     return usd * (2 if mid == 'gemini-4-argon' else 1)      # its December price is twice the stored one
-JOBS = [(p, mid, s, run.replace('_test', f'_{s}'), run) for s in NEW for run, p, mid in FRONTIER]
+JOBS = [(p, mid, s, run.replace('_test', f'_{s}'), run) for s in NEW + OPS for run, p, mid in FRONTIER
+        if s in NEW or mid in ('gemini-4-argon', 'claude-opus-5-5', 'gpt-6-astra')]
 cost = 0.0
 for p, mid, s, run, src in JOBS:
     c = 0.0 if done(run) else per_view(src, mid) * count(SETS[s])
@@ -8961,7 +8973,7 @@ def provider_jobs(provider):          # one provider's jobs one after another; t
                        f'--split {s} --batch-size 8 {VOCAB.get(s, "")} > {log} 2>&1', shell=True, cwd='/content/medscope')
 with ThreadPoolExecutor(3) as ex:
     waiting = [ex.submit(provider_jobs, p) for p in ('openai', 'anthropic', 'gemini')]
-    for sets in (NEW, OLD):            # the new sets for every model first
+    for sets in (NEW + OPS, OLD):      # the new sets for every model first
         for pattern, repo, adapter, batch, has in LOCAL:
             for s in (s for s in sets if s in has):
                 run = pattern.format(s)
@@ -8972,6 +8984,19 @@ with ThreadPoolExecutor(3) as ex:
                 sh(f'cd /content/medscope && python scripts/evaluate.py --model {repo} ' + (f'--adapter {adapter} ' if adapter else '')
                    + f'--views {SETS[s]} --out {R(run)} --name {run} --split {s} --quant none --batch-size {batch} {VOCAB.get(s, "")}')
                 print(f'{run} finished in {round((time.time() - t0) / 60)} min')
+    for pattern, repo, adapter, batch, has in MEDICAL:
+        for s in has:
+            run = pattern.format(s)
+            if done(run):
+                print(run, 'already done')
+                continue
+            try:
+                sh(f'cd /content/medscope && python scripts/evaluate.py --model {repo} --views {SETS[s]} --out {R(run)} --name {run} '
+                   f'--split {s} --quant none --batch-size {batch}')
+            except SystemExit as e:
+                print(f'{run} NOT RUN (accept the conditions at https://huggingface.co/{repo} with the account of your HF_TOKEN, or see the error '
+                      f'above); the rest goes on. {str(e)[:200]}')
+                break
     print('GPU runs finished; waiting for the API runs')
     for w in waiting:
         w.result()
@@ -9005,7 +9030,7 @@ for run, _, mid in FRONTIER:
 open(f'{RESULTS}/r51_running_cost.md', 'w').write('\n'.join(rows) + '\n')
 print('\n'.join(rows))
 """),
-        md("## 5. The readings (R44 to R50)"),
+        md("## 5. The readings (R44 to R50, R52 to R55)"),
         code(r"""
 sets = {'main': f'{TEST_VIEWS} {TEST_NEG}', **{k: SETS[k] for k in ('ext3', 'fresh26', 'ext', 'ext2', 'fresh')}}
 args = ' '.join(f'--set "{k}={v}"' for k, v in sets.items())
@@ -9022,6 +9047,9 @@ sh(f'cd /content/medscope && python scripts/api_cost.py --results {RESULTS} --ou
     ('R48: questions that name the finding', read_text(f'{OUT22}/r48_named_findings.md')),
     ('R49: matched sensitivity, new sources first', read_text(f'{OUT22}/r49_matched_sensitivity.md')),
     ('R50: harm with clinical weights', read_text(f'{OUT22}/r50_clinical_weights.md')),
+    ('R52: other ways of removing the lesion', read_text(f'{OUT22}/r52_other_edits.md')),
+    ('R54: stated confidence', read_text(f'{OUT22}/r54_confidence.md')),
+    ('R55: imaging type and lesion size', read_text(f'{OUT22}/r55_type_and_size.md')),
     ('R51: running cost', read_text(f'{RESULTS}/r51_running_cost.md')),
     ('The new images', read_text(f'{R22}/fresh26_source/fresh2026_report.txt')),
     ('API spend', read_text(f'{RESULTS}/api_cost.md')),

@@ -1211,3 +1211,28 @@ teacher's margins; both are compared in the text. A new reader round.
 **Cost.** The notebook prints the projected API cost and stops if it is above the budget in its first cell.
 
 Every result is reported whichever way it falls.
+
+## Amendment 23 (24 Dec 2026; R52-R55, same notebook): comparisons and checks added for the target journal
+
+Written before notebook 70 was started: no answer to any image of Amendment 22 or of this amendment existed. The reason for
+the additions is the author guide of *Artificial Intelligence in Medicine*, which asks for a comparison with other
+proposals and strongly recommends a clinical assessment, and what its recent benchmark papers report (medical against
+general models, error analysis, efficiency).
+
+**R52. Other ways of removing a lesion.** On the main-test cases whose question names the finding, the erased view and the
+control edit are made again at the same places with a black box over the region and with a strong blur of the region
+(`scripts/patch_controls.py operator`), our versions of what earlier tests used. Run by the three flagships, MedScope-4B,
+MedScope-4B-N, the base and the two twin-trained Qwen models.
+Reading, flagships pooled: the way of removing changes the claim rate if the 95% interval of the difference from LaMa
+excludes 0; if so the paper says that rates from tests with different tools cannot be compared. No direction is expected.
+
+**R53. Medical open models on the new sources.** MedGemma 1.5 4B and MedGemma 2 E4B join Lingshu-7B on the new images, the
+replication and the main test (a run that already exists is used). Rows in the tables of R44 and R48. Descriptive. A
+model that cannot be loaded is reported as not run.
+
+**R54. Stated confidence.** Among answers that report the finding, does the model's confidence separate the unedited lesion
+image from the erased image (AUROC), and how many unsupported reports remain when 90% of the supported ones are kept?
+Stored and new answers. Descriptive.
+
+**R55. Imaging type and lesion size.** Pooled claims of the nine commercial models on the new images, the replication and the
+main test, questions that name the finding, by imaging type and by thirds of lesion size. Descriptive.
