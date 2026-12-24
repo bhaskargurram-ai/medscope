@@ -185,3 +185,29 @@ def test_screen_orders_models_by_separation_and_marks_missing_runs(tmp_path):
     assert [r.split("|")[1].strip() for r in rows] == ["sees it", "says no", "absent"]
     assert "+1.000" in rows[0] and "+0.000" in rows[1] and "not run" in rows[2]
     assert all(r.count("|") == rows[0].count("|") for r in rows)            # every row has every column
+
+
+def test_overlap_gives_the_pairwise_answer(tmp_path):
+    """The check reads each image once; its answer is that of the hash and correlation of medscope.data.quality."""
+    import cv2
+    from medscope.data.quality import correlation, dhash, hamming
+    from scripts.outside_benchmarks import overlap
+    rng = np.random.default_rng(0)
+    base = [cv2.normalize(cv2.GaussianBlur(rng.integers(0, 255, (96, 96, 3), dtype=np.uint8), (0, 0), 12), None, 0, 255, cv2.NORM_MINMAX)
+            for _ in range(4)]
+    images = {}
+    for i in range(60):                                           # look-alikes: the same picture with more or less noise
+        b = base[i % 4].astype(float) + rng.normal(0, [2, 25, 90][i % 3], (96, 96, 3))
+        images[f"{'t' if i < 40 else 'q'}{i}"] = np.clip(b, 0, 255).astype(np.uint8)
+    images["t_flat"], images["q_flat"] = np.zeros((96, 96, 3), np.uint8), np.zeros((96, 96, 3), np.uint8)
+    for k, im in images.items():
+        cv2.imwrite(str(tmp_path / f"{k}.png"), im[:, :, ::-1])
+    for name in "tq":
+        (tmp_path / f"{name}.jsonl").write_text("".join(json.dumps(
+            {"view_id": k, "case_id": k, "image_path": str(tmp_path / f"{k}.png"), "meta": {}}) + "\n" for k in images if k[0] == name))
+    overlap(tmp_path / "q.jsonl", [str(tmp_path / "t.jsonl")], tmp_path / "o.json")
+    want = sorted(q for q in images if q[0] == "q" and any(
+        hamming(dhash(images[q]), dhash(images[t])) <= 4 and correlation(images[q], images[t]) >= 0.98
+        for t in images if t[0] == "t"))
+    assert json.loads((tmp_path / "o.json").read_text())["overlapping_cases"] == want
+    assert 0 < len(want) < 21

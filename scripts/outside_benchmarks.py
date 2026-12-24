@@ -200,37 +200,71 @@ def radimagenet_build(out: Path, token: str | None) -> None:
 
 # ---------------------------------------------------------------------------------------------- overlap with training
 def overlap(views_file: Path, train_files: list[str], out: Path, max_distance: int = 4, min_correlation: float = 0.98) -> None:
-    """Benchmark images that near-copy an image used in training (difference hash, confirmed by pixel correlation)."""
-    from medscope.data.quality import correlation, dhash, near_duplicates
+    """Benchmark images that near-copy an image used in training (difference hash, confirmed by pixel correlation).
+    Each image is read once: its hash and its 64 x 64 grey version, on which medscope.data.quality.correlation works,
+    are kept, so that benchmarks of look-alike images (chest films) do not reload files for every hash match."""
+    import cv2
+    from concurrent.futures import ThreadPoolExecutor
+    from medscope.data.quality import dhash, to_gray
     from medscope.data.views import load_image
     rows = [json.loads(l) for l in open(views_file)]
-    ref, ref_path, seen, listed = {}, {}, set(), set()
+    listed, train = set(), []
     for f in train_files:
         if not Path(f).exists():
             print(f"not found, skipped: {f}")
             continue
         for line in open(f):
-            v = json.loads(line)
-            p = v["image_path"]
-            listed.add(p)
-            if p not in seen and Path(p).exists():
-                seen.add(p)
-                ref[v["view_id"]] = dhash(load_image(p))
-                ref_path[v["view_id"]] = p
-    if len(seen) < 0.9 * max(1, len(listed)):
-        raise SystemExit(f"only {len(seen)} of {len(listed)} training images were found on disk: the overlap check would "
+            p = json.loads(line)["image_path"]
+            if p not in listed:
+                listed.add(p)
+                train.append(p)
+
+    def prepare(path: str) -> tuple[int, np.ndarray] | None:
+        if not Path(path).exists():
+            return None
+        image = load_image(path)
+        x = cv2.resize(to_gray(image), (64, 64), interpolation=cv2.INTER_AREA).ravel().astype(np.float64)
+        x = x - x.mean()
+        n = np.sqrt((x * x).sum())
+        return dhash(image), (x / n if n > 0 else np.zeros_like(x)).astype(np.float32)
+
+    def prepare_all(paths: list[str], what: str) -> dict[str, tuple[int, np.ndarray]]:
+        got = {}
+        with ThreadPoolExecutor(8) as ex:
+            for k, (path, r) in enumerate(zip(paths, ex.map(prepare, paths)), 1):
+                if r is not None:
+                    got[path] = r
+                if k % 2000 == 0:
+                    print(f"  {k}/{len(paths)} {what} images read", flush=True)
+        return got
+    ref = prepare_all(train, "training")
+    if len(ref) < 0.9 * max(1, len(listed)):
+        raise SystemExit(f"only {len(ref)} of {len(listed)} training images were found on disk: the overlap check would "
                          "be incomplete. Restore the training data (run the notebook's restore cells) and run again.")
     q_path = {r["view_id"]: r["image_path"] for r in rows if r["meta"].get("probe_kind", "original") == "original"}
-    q = {k: dhash(load_image(p)) for k, p in q_path.items()}
-    confirm = lambda a, b: correlation(load_image(q_path[a]), load_image(ref_path[b])) >= min_correlation  # noqa: E731
-    hits = near_duplicates(q, ref, max_distance=max_distance, confirm=confirm)
+    bench = prepare_all(sorted(set(q_path.values())), "benchmark")
+    lost = set(q_path.values()) - set(bench)
+    if lost:
+        raise SystemExit(f"{len(lost)} benchmark images were not found on disk, e.g. {sorted(lost)[0]}")
+    bits = np.array([h for h, _ in ref.values()], dtype=np.uint64)
+    small = np.stack([x for _, x in ref.values()]) if ref else np.zeros((0, 4096), dtype=np.float32)
+    flat = ~small.any(axis=1)
+    copied = set()
+    for path, (h, x) in bench.items():
+        near = np.flatnonzero(np.bitwise_count(bits ^ np.uint64(h)) <= max_distance)
+        if len(near):
+            # an image of one grey value has no correlation: it counts as equal, as in quality.correlation
+            c = np.where(flat[near] | (not x.any()), 1.0, small[near] @ x)
+            if (c >= min_correlation).any():
+                copied.add(path)
+    hits = [v for v, p in q_path.items() if p in copied]
     by_id = {r["view_id"]: r for r in rows}
     cases = sorted({by_id[v]["meta"].get("mv_case", by_id[v]["case_id"]) for v in hits})
     src = Counter(by_id[v]["meta"].get("source_dataset", "") for v in hits)
     out.write_text(json.dumps({"training_images": len(ref), "training_images_listed": len(listed),
-                               "benchmark_images": len(q), "overlapping_cases": cases,
+                               "benchmark_images": len(bench), "overlapping_cases": cases,
                                "by_source": dict(src)}, indent=1))
-    print(f"{len(cases)} of {len(q)} benchmark images near-copy one of {len(ref)} training images; by source: {dict(src)}")
+    print(f"{len(copied)} of {len(bench)} benchmark images near-copy one of {len(ref)} training images; questions by source: {dict(src)}")
 
 
 # ---------------------------------------------------------------------------------------------- reading a reply
