@@ -9217,13 +9217,16 @@ def nb72_rest() -> list[dict]:
 def ping(p):
     if p == 'anthropic':
         import anthropic
-        anthropic.Anthropic().messages.create(model='claude-sonnet-5-5', max_tokens=16, messages=[{'role': 'user', 'content': 'Say OK'}])
+        client = anthropic.Anthropic()
+        client.messages.create(model='claude-sonnet-5-5', max_tokens=16, messages=[{'role': 'user', 'content': 'Say OK'}])
     elif p == 'openai':
         import openai
-        openai.OpenAI().models.list()
+        client = openai.OpenAI()
+        client.models.list()
     else:
         from google import genai
-        next(iter(genai.Client(api_key=os.environ['GEMINI_API_KEY']).models.list()))
+        client = genai.Client(api_key=os.environ['GEMINI_API_KEY'])      # kept in a name: a temporary one closes itself
+        next(iter(client.models.list()))
 for p in sorted({j[0] for j in JOBS if not done(j[3])}):
     try:
         ping(p)
