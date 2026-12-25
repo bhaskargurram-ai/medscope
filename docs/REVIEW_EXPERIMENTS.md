@@ -1236,3 +1236,11 @@ Stored and new answers. Descriptive.
 
 **R55. Imaging type and lesion size.** Pooled claims of the nine commercial models on the new images, the replication and the
 main test, questions that name the finding, by imaging type and by thirds of lesion size. Descriptive.
+
+### Note on R50 (24 Dec 2026, before any result of R50 was read)
+
+One author clinician, an endoscopist, gives the weights on a short page (`reader/weights/index.html`) with four multiple-choice
+questions: W for a polyp under 10 mm, W for a polyp of 10 mm or more, W for a tumour on a scan (may be skipped), and one R.
+Each answered W with that R is one judgement in `clinician_weights.json`. "100 or more" is entered as 100. The paper says
+that the weights come from one clinician, who had seen an earlier draft of the paper but no result of R50, and keeps
+the table over a range of weights beside them.

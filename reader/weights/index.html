@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Four quick questions</title>
+<style>
+  :root { --bg: #f5f6f8; --card: #ffffff; --text: #1b2130; --muted: #5b6474; --line: #dce0e6; --accent: #2457c5;
+          --accent-text: #ffffff; --chosen: #e4ecfd; --ok: #1f7a3d; --warn: #9a5b00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121418; --card: #1b1f26; --text: #e6e9ef; --muted: #9aa3b2; --line: #313844; --accent: #7aa2ff;
+            --accent-text: #0d1117; --chosen: #22314f; --ok: #6fd08e; --warn: #f0b45a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  h1 { font-size: 1.3rem; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 12px; color: var(--muted); }
+  p b { color: var(--text); }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--card);
+           color: var(--text); padding: 12px 16px; min-height: 50px; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); width: 100%; font-weight: 600; }
+  button.link { border: none; background: none; color: var(--accent); padding: 8px 0; min-height: 44px; }
+  .opts { display: grid; gap: 8px; margin-top: 16px; }
+  .opts button { text-align: left; }
+  .opts button[aria-pressed=true] { background: var(--chosen); border-color: var(--accent); font-weight: 600; }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; margin: 6px 0 18px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--accent); }
+  .meta { font-size: .9rem; color: var(--muted); }
+  .warn { color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 16px; }
+  td { padding: 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; padding-left: 12px; }
+  h1:focus { outline: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="nolink" class="card hidden"><h1 id="nolink-title">Four quick questions</h1>
+    <p id="nolink-msg">Please open the personal link you received from the study team.</p></section>
+
+  <section id="start" class="card hidden">
+    <h1>Which mistake is worse, and by how much?</h1>
+    <p>An AI tool reads an image and says whether a finding is there. It can <b>miss</b> a real finding, or raise a
+       <b>false alarm</b> when nothing is there.</p>
+    <p>Please tell us how you weigh these two mistakes. There are <b>four questions, about one minute</b>, and no right or
+       wrong answers. Go with your judgement from practice.</p>
+    <p class="meta">Your answers are stored under a reader code, not your name. By starting, you agree that they are used in
+       the research paper.</p>
+    <button class="primary" id="go">Start</button>
+  </section>
+
+  <section id="ask" class="card hidden">
+    <span class="meta" id="count"></span>
+    <div class="progress"><div id="prog"></div></div>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="help"></p>
+    <div class="opts" id="opts"></div>
+    <button class="link" id="back">Back</button>
+  </section>
+
+  <section id="done" class="card hidden">
+    <h1 id="done-title" tabindex="-1">Saving your answers</h1>
+    <p id="done-msg" aria-live="polite"></p>
+    <table id="summary"></table>
+    <button class="primary hidden" id="retry">Try saving again</button>
+    <button class="link hidden" id="copy">Copy my answers to send by email</button>
+    <button class="link" id="change">Change my answers</button>
+  </section>
+  <p class="meta" style="padding:14px 4px">Questions or problems: gurrambhaskar.ai@gmail.com</p>
+</main>
+<script>
+(() => {
+  const PACK = 'weights1';
+  const ALARMS = [['1', '1 (both mistakes are equally bad)'], ['2', '2'], ['5', '5'], ['10', '10'], ['20', '20'], ['50', '50'], ['100', '100 or more']];
+  const QUESTIONS = [
+    { id: 'wsmall', short: 'Small polyp: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one small polyp (under 10 mm), how many false alarms would you accept?',
+      help: 'False alarm: the tool points to a polyp, you look again, and nothing is there.', opts: ALARMS },
+    { id: 'wlarge', short: 'Large polyp: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one large polyp (10 mm or more), how many false alarms would you accept?',
+      help: 'False alarm: the tool points to a polyp, you look again, and nothing is there.', opts: ALARMS },
+    { id: 'wtumor', short: 'Tumour on a scan: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one tumour on a scan (for example a brain or liver MRI), how many false alarms would you accept?',
+      help: 'Answer as a physician in general. You can skip this one.', opts: [...ALARMS, ['skip', 'Skip: outside my field']] },
+    { id: 'wrefer', short: 'Cost of “please ask a person”, compared with a false alarm', key: 'referral',
+      title: 'Sometimes the tool does not answer and says “please ask a person”. How bad is that, compared with one false alarm?',
+      help: 'Think of a case the tool could have read itself.',
+      opts: [['0', 'Not bad at all'], ['0.1', 'One tenth as bad'], ['0.25', 'One quarter as bad'], ['0.5', 'Half as bad'], ['1', 'Just as bad'], ['2', 'Twice as bad']] }
+  ];
+  const $ = id => document.getElementById(id);
+  const code = (new URLSearchParams(location.search).get('r') || '').trim();
+  const KEY = 'reader-weights:' + PACK + ':' + code;
+  let endpoint = '', answers = {}, pos = 0, saved = false, busy = false, shownAt = 0;
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ answers, saved })); } catch (e) {} };
+  const label = q => { const o = q.opts.find(x => x[0] === (answers[q.id] || {}).v); return o ? o[1] : ''; };
+
+  function show(view) {
+    ['nolink', 'start', 'ask', 'done'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+    window.scrollTo(0, 0);
+  }
+  function render(focus) {
+    if (pos >= QUESTIONS.length) { finish(); return; }
+    const q = QUESTIONS[pos];
+    $('count').textContent = `Question ${pos + 1} of ${QUESTIONS.length}`;
+    $('prog').style.width = `${100 * pos / QUESTIONS.length}%`;
+    $('title').textContent = q.title;
+    $('help').textContent = q.help;
+    $('opts').replaceChildren(...q.opts.map(([v, text]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = text;
+      b.setAttribute('aria-pressed', String((answers[q.id] || {}).v === v));
+      b.addEventListener('click', () => {
+        answers[q.id] = { v, seconds: Math.round((performance.now() - shownAt) / 100) / 10, time: new Date().toISOString() };
+        saved = false; keep(); pos++; render(true);
+      });
+      return b;
+    }));
+    $('back').classList.toggle('hidden', pos === 0);
+    shownAt = performance.now();
+    show('ask');
+    if (focus) $('title').focus({ preventScroll: true });
+  }
+  function rows() {
+    $('summary').replaceChildren(...QUESTIONS.map(q => {
+      const tr = document.createElement('tr');
+      for (const t of [q.short, label(q)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      return tr;
+    }));
+  }
+  function state(title, msg, failed) {
+    $('done-title').textContent = title; $('done-msg').textContent = msg;
+    $('done-msg').classList.toggle('warn', !!failed);
+    $('retry').classList.toggle('hidden', !failed); $('copy').classList.toggle('hidden', !failed);
+  }
+  // The study's collector stores image readings: an answer is a row with fixed fields, so the choice goes in the comment.
+  const body = () => JSON.stringify({ reader: code, pack: PACK, profile: null, answers: QUESTIONS.map((q, i) => ({
+    id: q.id, edited: '1', finding: 'yes', comment: `${q.key}=${answers[q.id].v}`, seconds: answers[q.id].seconds,
+    client_time: answers[q.id].time, position: i + 1 })) });
+  const status = () => fetch(endpoint + '?r=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json());
+  const holds = st => !!(st && st.ok) && QUESTIONS.every(q => (st.answered || []).includes(q.id));
+  async function finish() {
+    rows(); show('done'); $('done-title').focus({ preventScroll: true });
+    if (saved) { state('Thank you', 'Your answers are saved. You can close this page.'); return; }
+    if (busy) return;
+    busy = true;
+    state('Saving your answers', 'Please keep this page open for a moment.');
+    const type = { 'Content-Type': 'text/plain;charset=utf-8' };
+    try {
+      let st;
+      try { st = await (await fetch(endpoint, { method: 'POST', body: body(), headers: type })).json(); }
+      catch (e) { await fetch(endpoint, { method: 'POST', body: body(), mode: 'no-cors', headers: type }); st = await status(); }
+      if (!holds(st)) throw new Error('not saved');
+      saved = true; keep();
+      state('Thank you', 'Your answers are saved. You can close this page.');
+    } catch (e) {
+      state('Not saved yet', 'The connection seems to be down. Please try again, or copy your answers and send them by email.', true);
+    }
+    busy = false;
+  }
+  $('go').addEventListener('click', () => { pos = 0; render(true); });
+  $('back').addEventListener('click', () => { pos--; render(true); });
+  $('change').addEventListener('click', () => { if (!busy) { pos = 0; render(true); } });
+  $('retry').addEventListener('click', finish);
+  $('copy').addEventListener('click', async () => {
+    const text = QUESTIONS.map(q => `${q.short}: ${label(q)}`).join('\n');
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+    catch (e) { $('copy').textContent = 'Could not copy. Please send a screenshot of this page.'; }
+  });
+  (async () => {
+    if (!code) { show('nolink'); return; }
+    try { ({ answers = {}, saved = false } = JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+    try { endpoint = (await (await fetch('../pack4/config.json', { cache: 'no-store' })).json()).endpoint; }
+    catch (e) { $('nolink-msg').textContent = 'The page could not be loaded. Please check your connection and reload.'; show('nolink'); return; }
+    if (QUESTIONS.every(q => answers[q.id])) { pos = QUESTIONS.length; finish(); return; }
+    try {
+      const st = await status();
+      if (st && st.ok === false) { $('nolink-msg').textContent = 'This link is not recognised. Please use the personal link you received.'; show('nolink'); return; }
+      if (holds(st)) {
+        $('nolink-title').textContent = 'Thank you';
+        $('nolink-msg').textContent = 'Your answers are already saved. Nothing more is needed. To change them, write to the address below.';
+        show('nolink'); return;
+      }
+    } catch (e) {}       // offline: the answers wait on this device
+    show('start');
+  })();
+})();
+</script>
+</body>
+</html>

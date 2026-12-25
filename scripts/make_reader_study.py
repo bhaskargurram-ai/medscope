@@ -151,7 +151,8 @@ def sheet_to_readers(readers: list[dict], profiles: list[dict], answers: list[di
     """Rows of the pack-4 Google Sheet -> one answer record per reader, in the answer-file format.
 
     Every save is a new row; a reader's latest answer per image counts (server time, then the page's own time). Codes
-    labelled TEST (the notebook's round-trip check) and codes not in the readers tab are left out."""
+    labelled TEST (the notebook's round-trip check) and codes not in the readers tab are left out. So are the rows of the
+    weights page (reader/weights, pack "weights..."): they share the sheet but are not image readings."""
     label = {}
     for r in readers:
         code = str(r.get("code", "")).strip()
@@ -164,7 +165,7 @@ def sheet_to_readers(readers: list[dict], profiles: list[dict], answers: list[di
     latest: dict[tuple[str, str], dict] = {}
     for a in answers:
         code = str(a.get("reader", "")).strip()
-        if code not in label:
+        if code not in label or str(a.get("pack", "")).startswith("weights"):
             continue
         k = (code, str(a.get("item", "")).strip())
         stamp = (str(a.get("server_time", "")), str(a.get("client_time", "")))

@@ -23,6 +23,9 @@ Leave a row empty if it is outside your field.
 
 ## For the study team
 
+The short web version with four questions is `reader/weights/index.html`; its answers arrive in the reader study's sheet as
+items `wsmall`, `wlarge`, `wtumor` and `wrefer`, pack `weights1`, with the choice in the comment column.
+
 Save the answers as `MyDrive/medscope/review22/clinician_weights.json` before the readings are run, with codes and not names:
 
     [{"reader": "C1", "finding": "polyp", "miss": 10, "referral": 0.25},

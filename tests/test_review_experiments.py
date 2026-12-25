@@ -258,7 +258,8 @@ class TestReaderSheet(unittest.TestCase):
                    a("2026-11-20 10:05:00", "k1", "i000", "2", "no", "changed my mind"),   # later answer wins
                    a("2026-11-20 10:02:00", "k2", "i000", "4", "unsure"),
                    a("2026-11-20 10:03:00", "tt", "i000", "1", "yes"),                   # test code: left out
-                   a("2026-11-20 10:04:00", "zz", "i000", "1", "yes")]                   # unknown code: left out
+                   a("2026-11-20 10:04:00", "zz", "i000", "1", "yes"),                   # unknown code: left out
+                   {**a("2026-12-25 10:00:00", "k1", "wsmall", "1", "yes", "miss=10"), "pack": "weights1"}]  # weights page
         return readers, profiles, answers
 
     def test_latest_answer_and_exclusions(self):
