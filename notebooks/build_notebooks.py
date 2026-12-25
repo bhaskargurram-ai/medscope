@@ -8843,8 +8843,6 @@ import json, shutil, subprocess, sys, time, torch
 from concurrent.futures import ThreadPoolExecutor
 GPU_GB = torch.cuda.get_device_properties(0).total_memory / 2 ** 30 if torch.cuda.is_available() else 0
 print(torch.cuda.get_device_name(0) if GPU_GB else 'no GPU', f'({round(GPU_GB)} GB)')
-if GPU_GB < 38:
-    raise SystemExit('Runtime > Change runtime type > A100, then run all again (Lingshu-7B runs in 16-bit).')
 FRONTIER = """ + repr(FRONTIER) + r"""
 KEY = {'openai': 'OPENAI_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY', 'gemini': 'GEMINI_API_KEY'}
 nokey = sorted({p for _, p, _ in FRONTIER if not os.environ.get(KEY[p])})
@@ -8879,10 +8877,14 @@ def done(run):
     if not os.path.exists(f):
         return False
     bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
-    if bad == bad and bad >= 0.5 and run.startswith('v2_') and 'base' not in run:
+    if bad == bad and bad >= 0.02 and run.startswith('v2_') and 'base' not in run:
         print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
         return False
     return True
+waiting_gpu = [p.format(s) for p, _, _, _, has in LOCAL + MEDICAL for s in has if not done(p.format(s))]
+if GPU_GB < (38 if waiting_gpu else 14):       # once the GPU runs are finished, an L4 or T4 is enough for the rest
+    raise SystemExit('Runtime > Change runtime type > ' + ('A100' if waiting_gpu else 'L4 or T4') + ', then run all again.')
+print(len(waiting_gpu), 'GPU runs still to do')
 sh('cd /content/medscope && python -m pytest -q tests/test_amendment22.py')
 if not os.path.exists(f'{R22}/clinician_weights.json'):
     print('No clinician_weights.json yet: R50 will print a range of weights. The form is docs/CLINICIAN_WEIGHTS.md.')
