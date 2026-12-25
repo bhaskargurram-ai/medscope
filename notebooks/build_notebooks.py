@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+import textwrap
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -9170,6 +9171,102 @@ else:
     ]
 
 
+def nb72_rest() -> list[dict]:
+    """Notebook 72: what is left of notebook 70 (Amendments 22 and 23) and all of notebook 71 (Amendment 24), in one run.
+
+    Built from the cells of the two notebooks, so the experiments are the same; only the order differs: the API runs go in the
+    background while the GPU does the blends and then the MedGemma models."""
+    c70, c71 = (["".join(c["source"]) for c in f()] for f in (nb70_review_checks, nb71_blend))
+    raw70, raw71 = nb70_review_checks(), nb71_blend()
+
+    def at(cells, text):
+        hits = [i for i, c in enumerate(cells) if text in c]
+        assert len(hits) == 1, (text, hits)
+        return hits[0]
+
+    def swap(cell, *pairs):
+        for old, new in pairs:
+            assert cell.count(old) == 1, (cell.count(old), old)
+            cell = cell.replace(old, new)
+        return cell
+
+    # notebook 70's run cell, cut into: start the API runs / the GPU runs / wait for the API runs
+    run = c70[at(c70, "with ThreadPoolExecutor(3) as ex:")]
+    api, rest = run.split("with ThreadPoolExecutor(3) as ex:\n")
+    gpu, wait = rest.split("    print('GPU runs finished; waiting for the API runs')\n")
+    start, gpu = gpu.split("    for sets in (NEW + OPS, OLD):", 1)
+    gpu = "    for sets in (NEW + OPS, OLD):" + gpu
+    local, medical = gpu.split("    for pattern, repo, adapter, batch, has in MEDICAL:", 1)
+    medical = "    for pattern, repo, adapter, batch, has in MEDICAL:" + medical
+    loop, failed = wait.split("failed = [", 1)
+    out = lambda t: textwrap.dedent(t)
+    api = swap(api, ("shell=True, cwd='/content/medscope')", "shell=True, cwd='/content/medscope')\n"
+                     "        if not done(run):          # no credit left, or the provider is down: do not burn through the rest\n"
+                     "            print(f'!!! {p}: {run} did not finish cleanly, so the later {p} runs were not started. Check the credit, '\n"
+                     "                  'then Run all again when this notebook has ended.')\n"
+                     "            return"))
+    start_cell = (api.strip("\n") + "\nif any(not w.done() for w in globals().get('waiting', [])):     # Run all again in the same session\n"
+                  "    print('the API runs of this session are still going; they are not started twice')\nelse:\n"
+                  + "    POOL = ThreadPoolExecutor(3)\n    " + swap(out(start), ("ex.submit", "POOL.submit")).strip()
+                  + "\n    print('the API runs are going in the background')")
+    # both notebooks have a SETS: the API runs read notebook 70's while notebook 71's cells run
+    b71 = lambda text: re.sub(r"\bSETS\b", "BLEND_SETS", c71[at(c71, text)])
+    prep = swap(b71("Amendment 24 missing"), ("has notebook 70 finished?", "see the messages above"))
+    keycheck = r"""
+# one tiny request to each provider, so that a missing credit shows now and not in the results
+def ping(p):
+    if p == 'anthropic':
+        import anthropic
+        anthropic.Anthropic().messages.create(model='claude-sonnet-5-5', max_tokens=16, messages=[{'role': 'user', 'content': 'Say OK'}])
+    elif p == 'openai':
+        import openai
+        openai.OpenAI().models.list()
+    else:
+        from google import genai
+        next(iter(genai.Client(api_key=os.environ['GEMINI_API_KEY']).models.list()))
+for p in sorted({j[0] for j in JOBS if not done(j[3])}):
+    try:
+        ping(p)
+        print(p, 'answers')
+    except Exception as e:
+        raise SystemExit(f'{p} does not answer: {str(e)[:300]}\nIf this is about credit, add it, wait a minute, then Run all again.')
+"""
+    first = at(c70, "## 3. Cost check")
+    setup = raw70[1:first]                    # settings, installs, restores, checks, the new images and the edits
+    return [md("""
+# MedScope 72: everything that is left, in one run
+
+This does the rest of notebook 70 (review checks) and all of notebook 71 (blends). Everything already finished is kept.
+The experiments and rules are the ones in `docs/REVIEW_EXPERIMENTS.md`, Amendments 22, 23 and 24. Nothing is new here
+except the order.
+
+1. The missing Claude and Gemini answers run **in the background**.
+2. At the same time the GPU runs the **blends** (notebook 71), then **MedGemma**.
+3. At the end it writes the readings of both notebooks.
+
+**Before you start:** add about **$60 of Anthropic credit**. Step 3 checks that every provider answers and stops with a clear
+message if one does not.
+
+**Runtime:** an A100, about 7 to 10 hours. After a disconnect, Run all again: nothing finished is repeated.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`.
+""" + SECRETS_NOTE),
+        *setup,
+        md("## 3. Cost check, credit check, and the API runs in the background"),
+        code(c70[at(c70, "from medscope.api_policy import measured_cost_per_view\ndef per_view")]), code(keycheck), code(start_cell),
+        md("## 4. Any unfinished run of our own models"), code(out(local)),
+        md("## 5. The blends (Amendment 24): six blends on the development sets, and the choice"),
+        code(prep), code(b71("answer(m, 'val')")),
+        md("## 6. The chosen blend, tested once"), code(b71("if CHOICE['goes_on']:")), raw71[at(c71, "MedScope report - 71 blends")],
+        md("## 7. MedGemma"), code(out(medical)),
+        md("## 8. Wait for the API runs"),
+        code("print('GPU runs finished; waiting for the API runs')\n" + out(loop) + "failed = [" + failed),
+        code(c70[at(c70, "ACCEPT_MISSING = False")]),
+        md("## 9. R51: time and memory on this GPU"), *raw70[at(c70, "## 4. R51: time and memory") + 1:at(c70, "## 5. The readings (R44")],
+        md("## 10. The readings of the review checks"), *raw70[at(c70, "## 5. The readings (R44") + 1:],
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -9278,6 +9375,7 @@ NOTEBOOKS = {
     "69_plain_check.ipynb": nb69_plain_check,
     "70_review_checks.ipynb": nb70_review_checks,
     "71_blend.ipynb": nb71_blend,
+    "72_rest_of_70_and_71.ipynb": nb72_rest,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 
