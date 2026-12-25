@@ -1244,3 +1244,29 @@ questions: W for a polyp under 10 mm, W for a polyp of 10 mm or more, W for a tu
 Each answered W with that R is one judgement in `clinician_weights.json`. "100 or more" is entered as 100. The paper says
 that the weights come from one clinician, who had seen an earlier draft of the paper but no result of R50, and keeps
 the table over a range of weights beside them.
+
+## Amendment 24 (25 Dec 2026; R56, notebook 71): blending the trained models with their base
+
+Written before any blend was run. Exploratory: suggested by results already seen.
+
+**Why.** On the replication the trained models separate lesion images from lesion-free images less well than the base (A3),
+and on the 2026 images an early look showed MedScope-4B finding fewer lesions than the base, with fewer false claims.
+The stored answer probabilities are almost all at 1, so moving the answer threshold does not repair this (A3).
+
+**R56.** Each LoRA matrix B of MedScope-4B and of MedScope-4B-N is multiplied by 0.25, 0.5 or 0.75
+(`scripts/blend_adapter.py`), which gives models between the base and the trained model. No training.
+
+*Choice.* Development sets: 120 validation cases and 120 lesion-free validation images (the first by a fixed hash), and the
+older external, fresh external and fresh internal sets, all without the degraded copies. The last three were test sets of
+earlier questions and are used here for choosing, because the validation images come from the training sources and cannot
+show what was lost elsewhere. Score = lesions found on the unedited image minus the mean of the two false-claim rates
+(erased lesions, lesion-free images). The blend with the highest mean score over the four sets is chosen (ties: the
+smaller share). If it does not beat the base and both trained models, the experiment ends and says so.
+
+*Test, once.* Replication and 2026 images pooled, chosen blend only. Passed if all hold (95% intervals, 2,000 bootstrap
+samples of cases): (i) lesions found against the base, lower limit above -5 points; (ii) mean false-claim rate
+against the base, upper limit below 0; (iii) lesions found against its own trained model, lower limit above 0. The main
+test, ESG and each set alone are described.
+
+**Limits.** The base and trained models' results on both test sets were known when this was written, so a pass is
+encouraging and not a confirmation; that needs images no model of ours has been run on. No other shares are tried afterwards.

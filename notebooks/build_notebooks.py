@@ -9061,6 +9061,115 @@ sh(f'cd /content/medscope && python scripts/api_cost.py --results {RESULTS} --ou
     ]
 
 
+def nb71_blend() -> list[dict]:
+    """Notebook 71 (Amendment 24, R56): the trained models blended with their base. No training."""
+    return [md("""
+# MedScope 71: can a blend find the missed lesions again? (Amendment 24)
+
+MedScope-4B makes fewer false claims than its base model but misses more lesions on new kinds of images. This notebook
+keeps only 25%, 50% or 75% of what training changed. It picks one blend on development images, then tests that one blend
+once. The rules are in `docs/REVIEW_EXPERIMENTS.md`, Amendment 24, written before any blend was run.
+
+**Run it after notebook 70 has finished.** No training, no API cost. About 3 to 5 hours on an A100, longer on an L4.
+Every step resumes: after a disconnect, Run all again.
+
+**Secrets:** `GITHUB_TOKEN`, `HF_TOKEN`.
+""" + SECRETS_NOTE),
+        code(SETUP), code(AUTO_RELEASE), code(GPU_STACK), code(RESTORE_ALL), code(RESTORE_V4), code(RESTORE_EVAL),
+        code(r"""
+import hashlib, json, sys, time, torch
+assert 'Amendment 24' in open('/content/medscope/docs/REVIEW_EXPERIMENTS.md').read(), 'Amendment 24 missing: pull the repository'
+if not torch.cuda.is_available() or torch.cuda.get_device_properties(0).total_memory / 2 ** 30 < 20:
+    raise SystemExit('Runtime > Change runtime type > A100 (or L4), then run all again.')
+BATCH = 24 if torch.cuda.get_device_properties(0).total_memory / 2 ** 30 > 38 else 12
+sys.path.insert(0, '/content/medscope/scripts')
+from blend_check import CONFIRM, DEV, KINDS, blends, run_name
+QWEN, V16 = 'Qwen/Qwen3.5-4B', f'{DRIVE}/v16'
+os.makedirs(V16, exist_ok=True)
+R = lambda run: f'{RESULTS}/{run}'
+TRAINED = {'v4': json.load(open(f'{ADAPTERS}/final_choice_v4.json'))['adapter'], 'v6': json.load(open(f'{ADAPTERS}/v6_choice.json'))['adapter']}
+REP, R22 = f'{DRIVE}/replication', f'{DRIVE}/review22'
+FULL = {'val': f'{VAL_V4} {VAL_NEG_V4}', 'ext': EXT_VIEWS, 'ext2': EXT2, 'fresh': FRESH,
+        'ext3': f'{REP}/views_external3/test/views_clean.jsonl {REP}/external3/negatives/views_negatives_external3.jsonl',
+        'fresh26': f'{R22}/fresh26/views_clean.jsonl {R22}/fresh26/negatives.jsonl', 'main': f'{TEST_VIEWS} {TEST_NEG}'}
+need = [f for x in FULL.values() for f in x.split()] + [f'{a}/adapter_config.json' for a in TRAINED.values()]
+need += [f'{R(run_name(m, s))}/summary.json' for m in ('base', 'v4', 'v6') for s in FULL if s != 'val']
+missing = [f for f in need if not os.path.exists(f)]
+if missing:
+    raise SystemExit('Missing (has notebook 70 finished?):\n  ' + '\n  '.join(missing))
+sh('cd /content/medscope && python -m pytest -q tests/test_blend.py')
+
+# the views to answer: lesion cases (unedited, erased, control edit) and lesion-free images; validation is cut to 120 + 120
+order = lambda x: hashlib.sha256(x.encode()).hexdigest()
+SETS = {}
+for s, files in FULL.items():
+    rows = [json.loads(l) for f in files.split() for l in open(f)]
+    kinds = {}
+    for v in rows:
+        kinds.setdefault(v['case_id'], set()).add(v['kind'])
+    cases = sorted((c for c, k in kinds.items() if KINDS <= k), key=order)
+    free = sorted((v['view_id'] for v in rows if v['kind'] == 'natural_negative'), key=order)
+    if s == 'val':
+        cases, free = cases[:120], free[:120]
+    c, f = set(cases), set(free)
+    keep = [v for v in rows if (v['case_id'] in c and v['kind'] in KINDS) or v['view_id'] in f]
+    SETS[s] = f'{V16}/views_{s}.jsonl'
+    with open(SETS[s] + '.part', 'w') as fh:
+        fh.writelines(json.dumps(v) + '\n' for v in keep)
+    os.replace(SETS[s] + '.part', SETS[s])
+    print(f'{s}: {len(cases)} lesion cases, {len(free)} lesion-free images, {len(keep)} views')
+
+def adapter_of(model):
+    if model == 'base':
+        return ''
+    fam, _, share = model.partition('@')
+    if not share:
+        return TRAINED[fam]
+    out = f'{V16}/adapters/{fam}_{share}'
+    if not os.path.exists(f'{out}/adapter_config.json'):
+        sh(f'cd /content/medscope && python scripts/blend_adapter.py --adapter {TRAINED[fam]} --share {share} --out {out}')
+    return out
+
+def answer(model, s):
+    run = run_name(model, s)
+    if os.path.exists(f'{R(run)}/summary.json'):
+        print(run, 'already done')
+        return
+    t0, adapter = time.time(), adapter_of(model)
+    sh(f'cd /content/medscope && python scripts/evaluate.py --model {QWEN} ' + (f'--adapter {adapter} ' if adapter else '')
+       + f'--views {SETS[s]} --vocab-from {FULL[s]} --out {R(run)} --name {run} --split {s} --quant none --batch-size {BATCH}')
+    print(f'{run} finished in {round((time.time() - t0) / 60)} min')
+"""),
+        md("## 1. The six blends on the development sets, and the choice"),
+        code(r"""
+for m in ('base', 'v4', 'v6'):
+    answer(m, 'val')
+for s in DEV:
+    for m in blends():
+        answer(m, s)
+arg = lambda names: ' '.join(f'--set "{s}={SETS[s]}"' for s in names)
+sh(f'cd /content/medscope && python scripts/blend_check.py choose --results {RESULTS} {arg(DEV)} --out {RESULTS}/r56')
+CHOICE = json.load(open(f'{RESULTS}/r56/choice.json'))
+"""),
+        md("## 2. The chosen blend, tested once"),
+        code(r"""
+if CHOICE['goes_on']:
+    for s in (*CONFIRM, 'main'):
+        answer(CHOICE['chosen'], s)
+    sh(f'cd /content/medscope && python scripts/blend_check.py confirm --results {RESULTS} {arg((*CONFIRM, "main"))} --out {RESULTS}/r56')
+else:
+    open(f'{RESULTS}/r56/r56_test.md', 'w').write('No blend was tested: none beat the base and both trained models on the development sets.\n')
+    print('No blend beat the base and both trained models: the experiment ends here (Amendment 24).')
+"""),
+        publish("MedScope report - 71 blends", """
+    ('R56: the test', read_text(f'{RESULTS}/r56/r56_test.md')),
+    ('R56: the choice', read_text(f'{RESULTS}/r56/r56_choice.md')),
+"""),
+        md("## Done\n\nTell me when it has finished and I will read it with you."),
+        code(DONE_CELL),
+    ]
+
+
 NOTEBOOKS = {
     "00_sync_drive_to_hf.ipynb": nb00_sync,
     "01_build_slake_views.ipynb": nb01,
@@ -9168,6 +9277,7 @@ NOTEBOOKS = {
     "68_confirm_twin.ipynb": nb68_confirm_twin,
     "69_plain_check.ipynb": nb69_plain_check,
     "70_review_checks.ipynb": nb70_review_checks,
+    "71_blend.ipynb": nb71_blend,
     "25r_report.ipynb": nb25_part("report", "the summaries, paired tests and report (CPU; run after 25g and 25h)"),
 }
 
