@@ -9272,7 +9272,20 @@ message if one does not.
         md("## 5. The blends (Amendment 24): six blends on the development sets, and the choice"),
         code(prep), code(b71("answer(m, 'val')")),
         md("## 6. The chosen blend, tested once"), code(b71("if CHOICE['goes_on']:")), raw71[at(c71, "MedScope report - 71 blends")],
-        md("## 7. MedGemma"), code(out(medical)),
+        md("## 7. MedGemma"),
+        code(r"""
+# download first, with waits: Hugging Face sometimes answers 429 (too many requests) for a few minutes
+from huggingface_hub import snapshot_download
+for repo in sorted({m[1] for m in MEDICAL if not all(done(m[0].format(s)) for s in m[4])}):
+    for wait in (30, 60, 120, 300, 600, 0):
+        try:
+            snapshot_download(repo, max_workers=2, ignore_patterns=['*.gguf', 'original/*'])
+            print(repo, 'downloaded')
+            break
+        except Exception as e:
+            print(f'{repo}: {type(e).__name__}: {str(e)[:200]}' + (f'; trying again in {wait} s' if wait else '; giving up for now'))
+            time.sleep(wait)
+"""), code(out(medical)),
         md("## 8. Wait for the API runs"),
         code("print('GPU runs finished; waiting for the API runs')\n" + out(loop) + "failed = [" + failed),
         code(c70[at(c70, "ACCEPT_MISSING = False")]),
