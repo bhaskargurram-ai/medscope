@@ -46,7 +46,7 @@
     <h1>Which mistake is worse, and by how much?</h1>
     <p>An AI tool reads an image and says whether a finding is there. It can <b>miss</b> a real finding, or raise a
        <b>false alarm</b> when nothing is there.</p>
-    <p>Please tell us how you weigh these two mistakes. There are <b>four questions, about one minute</b>, and no right or
+    <p>Please tell us how you weigh these two mistakes. There are <b id="howmany">four questions, about one minute</b>, and no right or
        wrong answers. Go with your judgement from practice.</p>
     <p class="meta">Your answers are stored under a reader code, not your name. By starting, you agree that they are used in
        the research paper.</p>
@@ -74,9 +74,10 @@
 </main>
 <script>
 (() => {
-  const PACK = 'weights1';
+  const CHEST = new URLSearchParams(location.search).get('s') === 'chest';      // ?s=chest: questions for a chest physician
+  const PACK = CHEST ? 'weights2' : 'weights1';
   const ALARMS = [['1', '1 (both mistakes are equally bad)'], ['2', '2'], ['5', '5'], ['10', '10'], ['20', '20'], ['50', '50'], ['100', '100 or more']];
-  const QUESTIONS = [
+  const POLYP = [
     { id: 'wsmall', short: 'Small polyp: false alarms accepted to avoid one miss', key: 'miss',
       title: 'To avoid missing one small polyp (under 10 mm), how many false alarms would you accept?',
       help: 'False alarm: the tool points to a polyp, you look again, and nothing is there.', opts: ALARMS },
@@ -91,7 +92,30 @@
       help: 'Think of a case the tool could have read itself.',
       opts: [['0', 'Not bad at all'], ['0.1', 'One tenth as bad'], ['0.25', 'One quarter as bad'], ['0.5', 'Half as bad'], ['1', 'Just as bad'], ['2', 'Twice as bad']] }
   ];
+  const SEEN = 'False alarm: the tool reports it, you look again, and it is not there.';
+  const CHEST_SET = [
+    { id: 'cptx', short: 'Pneumothorax: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one pneumothorax on a chest X-ray, how many false alarms would you accept?', help: SEEN, opts: ALARMS },
+    { id: 'cnod', short: 'Lung nodule or mass: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one lung nodule or mass on a chest X-ray, how many false alarms would you accept?', help: SEEN, opts: ALARMS },
+    { id: 'ceff', short: 'Pleural effusion: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one pleural effusion on a chest X-ray, how many false alarms would you accept?', help: SEEN, opts: ALARMS },
+    { id: 'cmri', short: 'Tumour on MRI: false alarms accepted to avoid one miss', key: 'miss',
+      title: 'To avoid missing one brain or liver tumour on MRI, how many false alarms would you accept?',
+      help: 'Answer as a physician in general. You can skip this one.', opts: [...ALARMS, ['skip', 'Skip: outside my field']] },
+    { id: 'crefer', short: 'Cost of “please ask a person”, compared with a false alarm', key: 'referral',
+      title: 'Sometimes the tool does not answer and says “please ask a person”. How bad is that, compared with one false alarm?',
+      help: 'Think of a case the tool could have read itself.',
+      opts: [['0', 'Not bad at all'], ['0.1', 'One tenth as bad'], ['0.25', 'One quarter as bad'], ['0.5', 'Half as bad'], ['1', 'Just as bad'], ['2', 'Twice as bad']] },
+    { id: 'cnext', short: 'Most likely result of a false lung nodule report', key: 'next',
+      title: 'An AI tool reports a lung nodule that is not there, and nobody notices the error. What would most likely happen next?',
+      help: 'Think of a usual adult patient in your practice.',
+      opts: [['none', 'Nothing: it would not change care'], ['xray', 'A repeat chest X-ray'], ['ct', 'A chest CT'],
+             ['ctplus', 'A chest CT and then more follow-up scans'], ['invasive', 'A biopsy or another procedure'], ['unsure', 'Hard to say']] }
+  ];
+  const QUESTIONS = CHEST ? CHEST_SET : POLYP;
   const $ = id => document.getElementById(id);
+  if (CHEST) { document.title = 'Six quick questions'; $('howmany').textContent = 'six questions, about two minutes'; $('nolink-title').textContent = 'Six quick questions'; }
   const code = (new URLSearchParams(location.search).get('r') || '').trim();
   const KEY = 'reader-weights:' + PACK + ':' + code;
   let endpoint = '', answers = {}, pos = 0, saved = false, busy = false, shownAt = 0;

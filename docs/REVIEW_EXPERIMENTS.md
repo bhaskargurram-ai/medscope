@@ -1270,3 +1270,12 @@ test, ESG and each set alone are described.
 
 **Limits.** The base and trained models' results on both test sets were known when this was written, so a pass is
 encouraging and not a confirmation; that needs images no model of ours has been run on. No other shares are tried afterwards.
+
+### Second note on R50 (26 Dec 2026)
+
+A second clinician, a physician and research fellow in cardiothoracic radiology (not board-certified), is asked for weights on
+the chest version of the page (`?s=chest`): W for a pneumothorax, a lung nodule or mass and a pleural effusion on chest X-ray, W for a
+tumour on MRI (may be skipped), one R, and what would most likely follow an unnoticed false lung nodule report (described
+only). Each clinician's weights are used for the findings of his or her field and shown separately, not averaged. When this
+was written the table over a range of weights (R50) had been read by the study team, but it had not been sent to either
+clinician. The questions were fixed before any answer came in.
