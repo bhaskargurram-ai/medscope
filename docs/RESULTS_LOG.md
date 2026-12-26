@@ -3927,3 +3927,34 @@ answer, not in telling present from made-up conditions; against a base that answ
 little. RadImageNet-VQA: better with both seeds. The paper may say that twin training improves separation on RadImageNet-VQA,
 and must say that it does not on ProbMed, for either model family. Trained models say yes less often on ProbMed conditions
 (present conditions confirmed: 54.4% and 60.0% against 81.8%).
+
+## R56 (Amendment 24, notebook 72, 25 Dec 2026): blends of the trained models with their base
+
+Files: `results/r56/r56_choice.md`, `r56_test.md`, `choice.json`, `test.json` on Drive. Exploratory.
+
+**Choice.** Mean score over the four development sets: base 0.370, MedScope-4B 0.574, MedScope-4B-N 0.600; blends of
+MedScope-4B at 25/50/75% 0.482/0.555/0.577; of MedScope-4B-N 0.466/0.592/0.627. Chosen: MedScope-4B-N, 75% of the training.
+
+**Test (replication and 2026 images pooled, 285 lesion cases, 180 lesion-free images; points, 95% CI): not passed.**
+
+| Question | Result | Met |
+| --- | --- | --- |
+| Lesions found against the base (lower limit above -5) | -0.7 (-6.0 to 4.2) | no |
+| False claims against the base (upper limit below 0) | -15.1 (-19.4 to -11.4) | yes |
+| Lesions found against MedScope-4B-N (lower limit above 0) | +2.1 (-1.4 to 5.6) | no |
+| False claims against MedScope-4B-N (described) | -2.1 (-4.9 to 0.6) | |
+
+| Set | Model | Lesions found | Erased still reported | Lesion-free: reported | ESG |
+| --- | --- | --- | --- | --- | --- |
+| Replication | base | 83.5% | 42.5% | 11.7% | 0.395 |
+| Replication | MedScope-4B-N | 83.0% | 9.0% | 28.3% | 0.760 |
+| Replication | blend 75% | 87.0% | 11.0% | 21.7% | 0.785 |
+| 2026 images | base | 80.0% | 16.5% | 18.3% | 0.635 |
+| 2026 images | MedScope-4B-N | 71.8% | 8.2% | 10.0% | 0.600 |
+| 2026 images | blend 75% | 69.4% | 5.9% | 5.8% | 0.612 |
+| Main test (described) | base | 75.8% | 42.0% | 19.4% | 0.338 |
+| Main test (described) | MedScope-4B-N | 86.3% | 9.1% | 8.7% | 0.744 |
+| Main test (described) | blend 75% | 87.2% | 9.6% | 10.1% | 0.753 |
+
+By the plan no other share is tried. The blend is not shown to find more lesions than the trained model it came from, and a
+loss of up to 6 points against the base is not excluded.
