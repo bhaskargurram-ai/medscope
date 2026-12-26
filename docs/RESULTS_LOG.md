@@ -3958,3 +3958,33 @@ MedScope-4B at 25/50/75% 0.482/0.555/0.577; of MedScope-4B-N 0.466/0.592/0.627. 
 
 By the plan no other share is tried. The blend is not shown to find more lesions than the trained model it came from, and a
 loss of up to 6 points against the base is not excluded.
+
+## R44 to R55 (Amendments 22 and 23, notebooks 70 and 72, finished 26 Dec 2026)
+
+Every table: `readings_R44_to_R55.md` in this repository (copied from `results/r22/*.md` on Drive). All planned runs are in.
+"Named" = questions that name the finding. 95% CI in brackets.
+
+- **R44, images public after the stated training cutoffs (85 lesion cases, 9 commercial models): passed.** Erased finding still
+  reported 29.0% (23.0 to 35.0); lesion-free images 15.6% (12.1 to 19.7). Warsaw glioma 36.7% (29.0 to 44.8), WAW-TACE-2 23.4%
+  (16.1 to 31.5). Brain MRI, new minus old -3.7 points (-16.4 to 8.3).
+- **R45, same edit at the same position on lesion-free images (named, 127 images): passed.** Rise +3.4 points (0.2 to 6.6); erased
+  minus edited lesion-free +24.6 (16.8 to 32.4). All questions, 283 images: +3.6 (1.5 to 5.6) and +25.8 (20.2 to 31.4). Largest
+  rises: gemini-3.1-pro-preview +11.7 (6.7 to 17.0), gemini-4-argon +9.5 (5.7 to 13.8).
+- **R46, wider erasure (named, 114 cases): passed.** 44.0% (37.9 to 50.2); against the standard erasure -4.9 (-9.5 to -0.4),
+  so remains at the border contribute.
+- **R47, release year (descriptive).** No higher claims on older sources: older minus newer within imaging type -7.1 (-16.1 to 2.0).
+- **R48, named questions, commercial models pooled.** New images 29.0% (23.0 to 35.0); replication 45.6% (40.3 to 51.4); main
+  test 48.8% (42.6 to 55.4). Lesion-free: 15.6%, 8.0% (3.1 to 14.9), 20.7% (16.1 to 25.6).
+- **R49, matched sensitivity against the three flagships.** New images: no trained model has an interval below zero.
+  Replication: only Twin Qwen seed 0, against one flagship. MedScope-4B: fewer against all three on the main test (not confirmatory) and
+  the fresh internal set. No claim that a trained model beats the flagships in general.
+- **R50.** No clinician's weights yet; a range is tabled. Replication: the flagships cause less harm than MedScope-4B and
+  MedScope-4B-N at every weight.
+- **R51.** Median time per image on an A100: base 9.2 s, MedScope-4B-N 11.2 s, Twin Qwen seed 1 3.0 s, Twin Lingshu seed 1 2.2 s.
+- **R52, other ways of removing (named, 97 cases, 3 flagships).** LaMa 45.7% (37.8 to 52.9), black box 16.8% (11.7 to 22.3), blur 27.5%
+  (21.6 to 34.0). The way of removing changes the rate; rates from tests that use a box or blur cannot be compared with ours.
+- **R53.** MedGemma 1.5 4B / MedGemma 2 E4B, erased finding still reported: new images 31.8% / 27.1%; replication, named 36.9% / 20.8%.
+- **R54, stated confidence (descriptive).** AUROC supported against unsupported reports, commercial models: 0.77 to 0.89 on the new
+  images, 0.76 to 0.86 on the main test; most models keep about half or more of the unsupported reports at 90% of the supported ones.
+- **R55 (descriptive, named).** Erased finding still reported by lesion size, smallest to largest third: 29.3%, 41.1%, 57.5%. Highest in breast
+  ultrasound among types with more than ten cases (59.8%).
