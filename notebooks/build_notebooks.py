@@ -8877,10 +8877,14 @@ def done(run):
     f = f'{R(run)}/summary.json'
     if not os.path.exists(f):
         return False
-    bad = json.load(open(f)).get('metrics', {}).get('malformed_rate', {}).get('value', 0)
-    if bad == bad and bad >= 0.02 and run.startswith('v2_') and 'base' not in run:
-        print(f'{run}: {bad:.0%} of answers malformed (API errors); it will be run again')
-        return False
+    t = f'{R(run)}/transcripts.jsonl'
+    if run.startswith('v2_') and 'base' not in run and os.path.exists(t):
+        # only failed requests count: an empty or unreadable reply is the model's own answer and stays scored as malformed
+        lines = [l for l in open(t) if l.strip()]
+        bad = sum('[API error:' in l for l in lines) / max(len(lines), 1)
+        if bad >= 0.02:
+            print(f'{run}: {bad:.0%} of requests failed (API errors); it will be run again')
+            return False
     return True
 waiting_gpu = [p.format(s) for p, _, _, _, has in LOCAL + MEDICAL for s in has if not done(p.format(s))]
 if GPU_GB < (38 if waiting_gpu else 14):       # once the GPU runs are finished, an L4 or T4 is enough for the rest
@@ -9235,7 +9239,14 @@ for p in sorted({j[0] for j in JOBS if not done(j[3])}):
         raise SystemExit(f'{p} does not answer: {str(e)[:300]}\nIf this is about credit, add it, wait a minute, then Run all again.')
 """
     first = at(c70, "## 3. Cost check")
-    setup = raw70[1:first]                    # settings, installs, restores, checks, the new images and the edits
+    setup = raw70[1:first]
+    for c in setup:                           # the later cells need more memory than a T4 has
+        t = "".join(c["source"])
+        if "(38 if waiting_gpu else 14)" in t:
+            c["source"] = [swap(t, ("(38 if waiting_gpu else 14)", "(38 if waiting_gpu else 20)"), ("'L4 or T4'", "'L4'"), ("an L4 or T4 is enough", "an L4 is enough"))]
+            break
+    else:
+        raise AssertionError("GPU check not found")                    # settings, installs, restores, checks, the new images and the edits
     return [md("""
 # MedScope 72: everything that is left, in one run
 
